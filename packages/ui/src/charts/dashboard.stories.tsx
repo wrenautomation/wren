@@ -278,12 +278,9 @@ function Dashboard() {
                     onMouseLeave={() => setHot(null)}
                     onFocus={() => setHot(s.key)}
                     onBlur={() => setHot(null)}
-                    className="grid w-full grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2.5 px-2 py-1.5 text-left text-[13.5px] transition-[background-color] duration-200 [border-radius:3px_10px] hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash) aria-pressed:bg-(--ui-accent-wash) motion-reduce:transition-none"
+                    className="grid w-full grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2.5 px-2 py-1.5 text-left text-[13.5px] transition-[background-color] duration-200 rounded-(--ui-radius) hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash) aria-pressed:bg-(--ui-accent-wash) motion-reduce:transition-none"
                   >
-                    <i
-                      className="size-2.5 [border-radius:2px_5px]"
-                      style={{ background: COLOR[s.key] }}
-                    />
+                    <i className="size-2.5 rounded-[2px]" style={{ background: COLOR[s.key] }} />
                     {s.label}
                     <span className="text-(--ui-ink-2) tabular-nums">{short(s.value)}</span>
                   </button>

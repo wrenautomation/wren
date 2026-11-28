@@ -72,7 +72,7 @@ export function DueCards({
               className={cx(
                 CARD,
                 LIFT,
-                "flex h-full min-h-[92px] flex-col gap-2 px-4 py-3.5 max-sm:min-h-0 max-sm:gap-1 max-sm:px-3.5 max-sm:py-3 max-sm:[border-radius:6px_20px]",
+                "flex h-full min-h-[92px] flex-col gap-2 px-4 py-3.5 max-sm:min-h-0 max-sm:gap-1 max-sm:px-3.5 max-sm:py-3 max-sm:rounded-(--ui-radius-panel)",
               )}
             >
               <span className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-(--ui-ink-3) max-sm:gap-1.5 max-sm:font-normal">

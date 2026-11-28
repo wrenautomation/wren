@@ -4,7 +4,7 @@
  * computed styles, day and night, at 390 and 1280, and fails on any difference.
  *
  * A prop is one name, read on both sides, or a [artifact, story] pair when the two draw the same
- * thing another way (a border on one side, an inset shadow on the other: the colour is compared).
+ * thing another way. Structure only since 11-28: colour, face and material are the style set's.
  *
  * Rows pins the Design Language's queue table row (`#inbox`, `.nt`, list f1): one line, a 22px
  * avatar, 42px tall. It is the flat, dense row; the two-line row (f2, f4) and the people row
@@ -26,7 +26,8 @@ export type Part = {
 const DL = "2026-10-20-design-language/design-language.html";
 const ROW = "#storybook-root [data-row='0']";
 const ART = "#f1 .r";
-const TEXT = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "color"];
+// structure only: face and colour come from the style set (raycast-light D4, artifact-match.md)
+const TEXT = ["font-size", "font-weight", "line-height", "letter-spacing"];
 
 export const PARTS: readonly Part[] = [
   {
@@ -35,18 +36,7 @@ export const PARTS: readonly Part[] = [
     story: { id: "rows--default", at: { 390: `${ROW} > [data-face]`, 1280: ROW } },
     props: ["height"],
   },
-  {
-    name: "row rule",
-    artifact: { file: DL, at: `${ART} + .r` },
-    story: {
-      id: "rows--default",
-      at: {
-        390: "#storybook-root [data-row='1'] > [data-face]",
-        1280: "#storybook-root [data-row='1'] > td:nth-child(2)",
-      },
-    },
-    props: ["box-shadow"],
-  },
+  // no "row rule": it compared the rule's colour, now the style set's
   {
     name: "row name gap",
     artifact: { file: DL, at: `${ART} > span:nth-child(2)` },

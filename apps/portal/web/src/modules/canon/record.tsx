@@ -135,7 +135,7 @@ export function RecordBody({
           <Img
             src={r.picture}
             alt={r.title}
-            className="block h-auto max-h-[70vh] max-w-full bg-(--ui-band) object-contain ring-1 ring-(--ui-hair) [border-radius:4px_10px_4px_10px]"
+            className="block h-auto max-h-[70vh] max-w-full bg-(--ui-band) object-contain ring-1 ring-(--ui-hair) rounded-(--ui-radius)"
           />
         </a>
       )}
@@ -144,7 +144,7 @@ export function RecordBody({
       )}
       {note?.text && (
         <Section title="His note">
-          <p className="m-0 bg-(--ui-accent-tint) px-2.5 py-2 text-[13.5px] leading-normal whitespace-pre-line wrap-anywhere [border-radius:4px_10px_4px_10px]">
+          <p className="m-0 bg-(--ui-accent-tint) px-2.5 py-2 text-[13.5px] leading-normal whitespace-pre-line wrap-anywhere rounded-(--ui-radius)">
             {note.text}
           </p>
         </Section>
@@ -344,7 +344,7 @@ export function FileBody({ f, bare }: { f: FileWhole; bare?: boolean }) {
 
 export function Code({ text }: { text: string }) {
   return (
-    <pre className="m-0 overflow-x-auto bg-(--ui-band) p-3 text-[12.5px] leading-normal [border-radius:4px_10px_4px_10px]">
+    <pre className="m-0 overflow-x-auto bg-(--ui-band) p-3 text-[12.5px] leading-normal rounded-(--ui-radius)">
       {text}
     </pre>
   );

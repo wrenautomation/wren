@@ -115,7 +115,7 @@ const MD: Components = {
   ),
   li: ({ children }) => <li className="pl-0.5">{children}</li>,
   blockquote: ({ children }) => (
-    <blockquote className="my-2 bg-(--ui-band) px-3 py-1 [border-radius:4px_10px_4px_10px]">
+    <blockquote className="my-2 bg-(--ui-band) px-3 py-1 rounded-(--ui-radius)">
       {children}
     </blockquote>
   ),
@@ -123,7 +123,7 @@ const MD: Components = {
     <code className={cx("text-[0.92em] wrap-anywhere", className)}>{children}</code>
   ),
   pre: ({ children }) => (
-    <pre className="my-2 overflow-x-auto bg-(--ui-band) p-3 text-[12.5px] leading-normal [border-radius:4px_10px_4px_10px]">
+    <pre className="my-2 overflow-x-auto bg-(--ui-band) p-3 text-[12.5px] leading-normal rounded-(--ui-radius)">
       {children}
     </pre>
   ),

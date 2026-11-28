@@ -367,7 +367,7 @@ function FilterPill({
         aria-label={`Remove ${field.label} filter`}
         {...tipProps("Remove this filter", { as: "none" })}
         onClick={field.clear}
-        className="mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-inherit [border-radius:3px_8px_3px_8px] hover:bg-(--ui-accent-wash)"
+        className="mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-inherit rounded-(--ui-radius) hover:bg-(--ui-accent-wash)"
       >
         <Icon name="close" className="size-3.5" />
       </button>

@@ -330,7 +330,7 @@ function Key({ parts }: { parts: readonly { label: string; color: string }[] }) 
     <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[13px]">
       {parts.map((p) => (
         <li key={p.label} className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[1px_3px]" style={{ background: p.color }} />
+          <span className="size-2.5 rounded-[2px]" style={{ background: p.color }} />
           {p.label}
         </li>
       ))}

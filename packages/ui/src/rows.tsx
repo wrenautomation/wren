@@ -539,7 +539,7 @@ function NameCell<T>({
 
 // Over the title's end, not beside it: hidden, it would still take the title's room.
 const OPEN_CHIP =
-  "absolute top-1/2 right-0 -translate-y-1/2 inline-flex flex-none items-center gap-1 px-[7px] py-0.5 text-[11.5px] font-semibold text-(--ui-ink-2) no-underline opacity-0 transition-opacity duration-150 [border-radius:3px_8px_3px_8px] bg-(--ui-paper) shadow-[0_0_0_1px_var(--ui-hair)] group-hover:opacity-100 group-focus-within:opacity-100 group-data-cursor:opacity-100 max-[900px]:hidden";
+  "absolute top-1/2 right-0 -translate-y-1/2 inline-flex flex-none items-center gap-1 px-[7px] py-0.5 text-[11.5px] font-semibold text-(--ui-ink-2) no-underline opacity-0 transition-opacity duration-150 rounded-(--ui-radius) bg-(--ui-paper) shadow-[0_0_0_1px_var(--ui-hair)] group-hover:opacity-100 group-focus-within:opacity-100 group-data-cursor:opacity-100 max-[900px]:hidden";
 
 /** A gutter box shows on its row's hover or focus. Its look is the global checkbox's (tailwind.css). */
 const BOX =

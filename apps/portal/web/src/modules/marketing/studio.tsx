@@ -61,7 +61,7 @@ export function weekOf(now = new Date()): string {
 
 /** The board's trigger as a native select: paper, a hair ring; the menu is the device's. */
 const LINE_PICK =
-  "h-8 cursor-pointer appearance-none bg-(--ui-paper) py-0 pr-8 pl-3 text-[13px] font-semibold text-(--ui-ink) [border-radius:6px_14px] shadow-[inset_0_0_0_1px_var(--ui-hair)] transition-shadow duration-150 ease-(--ui-ease) hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-active)_60%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ui-focus) max-sm:h-11";
+  "h-8 cursor-pointer appearance-none bg-(--ui-paper) py-0 pr-8 pl-3 text-[13px] font-semibold text-(--ui-ink) rounded-(--ui-radius) shadow-[inset_0_0_0_1px_var(--ui-hair)] transition-shadow duration-150 ease-(--ui-ease) hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-active)_60%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ui-focus) max-sm:h-11";
 
 function StudioHome(props: PageProps) {
   const plan = usePlan();
@@ -176,7 +176,7 @@ function StudioHome(props: PageProps) {
       <a
         href={href("/campaigns/studio", { make: "post" }, props.params)}
         aria-label="New post"
-        className="fixed right-5 bottom-[calc(104px+env(safe-area-inset-bottom))] z-20 grid size-14 place-items-center bg-(--ui-primary) text-(--ui-on-accent) [border-radius:14px_28px] shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--ui-umbra)_50%,transparent)] transition-transform duration-200 ease-(--ui-spring) active:scale-95 motion-reduce:transition-none sm:hidden [:root:has([data-sonner-toast])_&]:[translate:0_min(0px,calc(24px+env(safe-area-inset-bottom)-var(--toast-bottom,22px)))]"
+        className="fixed right-5 bottom-[calc(104px+env(safe-area-inset-bottom))] z-20 grid size-14 place-items-center bg-(--ui-primary) text-(--ui-on-accent) rounded-(--ui-radius-sheet) shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--ui-umbra)_50%,transparent)] transition-transform duration-200 ease-(--ui-spring) active:scale-95 motion-reduce:transition-none sm:hidden [:root:has([data-sonner-toast])_&]:[translate:0_min(0px,calc(24px+env(safe-area-inset-bottom)-var(--toast-bottom,22px)))]"
       >
         <Icon name="plus" size={22} />
       </a>

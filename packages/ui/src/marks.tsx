@@ -234,7 +234,7 @@ export function StageSquare({ line, className }: { line: number; className?: str
   return (
     <span
       aria-hidden
-      className={cn("inline-block size-2 shrink-0 rounded-[1px_3px]", className)}
+      className={cn("inline-block size-2 shrink-0 rounded-[2px]", className)}
       style={{ background: lineColor(line) }}
     />
   );

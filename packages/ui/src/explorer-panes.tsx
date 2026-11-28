@@ -547,7 +547,7 @@ const galleryLevel = (cols: Column[], whole: Whole | undefined) => {
 function DefaultTile({ i }: { i: Item }) {
   return (
     // the hairline keeps a tile with no poster from melting into the page
-    <span className="relative block aspect-[4/3] overflow-hidden bg-(--ui-band) shadow-[inset_0_0_0_1px_var(--ui-hair)] [border-radius:4px_10px_4px_10px]">
+    <span className="relative block aspect-[4/3] overflow-hidden bg-(--ui-band) shadow-[inset_0_0_0_1px_var(--ui-hair)] rounded-(--ui-radius)">
       {i.poster ? (
         // posters come wide, tall or square: shown whole, never cropped
         <Img src={i.poster} alt="" loading="lazy" className="size-full object-contain" />

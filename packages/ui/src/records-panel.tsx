@@ -47,7 +47,7 @@ const ICON =
 
 /** The peek head's buttons, as the artifact's `.ib`: 28px, the control radius, the accent hover. */
 const PEEK_ICON =
-  "inline-grid size-7 flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-(--ui-ink-3) no-underline transition-[background-color,color,opacity] duration-150 [border-radius:4px_10px_4px_10px] hover:bg-(--ui-accent-tint) hover:text-(--ui-link) focus-visible:bg-(--ui-accent-tint) focus-visible:text-(--ui-link) disabled:opacity-30 disabled:hover:bg-transparent pointer-coarse:size-11 motion-reduce:transition-none [&_svg]:size-4 [&_svg]:[stroke-width:1.9]";
+  "inline-grid size-7 flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-(--ui-ink-3) no-underline transition-[background-color,color,opacity] duration-150 rounded-(--ui-radius) hover:bg-(--ui-accent-tint) hover:text-(--ui-link) focus-visible:bg-(--ui-accent-tint) focus-visible:text-(--ui-link) disabled:opacity-30 disabled:hover:bg-transparent pointer-coarse:size-11 motion-reduce:transition-none [&_svg]:size-4 [&_svg]:[stroke-width:1.9]";
 
 /** What the peek takes from the list: the same row actions and reply box the row itself uses. */
 export interface PeekWire {

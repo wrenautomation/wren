@@ -302,7 +302,7 @@ const LOOKS = {
   },
   // The artifact's `.tw` table (#diff): a raised panel with the card radius.
   framed: {
-    wrap: "bg-(--ui-paper) shadow-(--ui-raise) [border-radius:6px_24px_6px_24px]",
+    wrap: "bg-(--ui-paper) shadow-(--ui-raise) rounded-(--ui-radius-panel)",
     table: "w-full border-collapse text-[14px] [&_tbody>tr:last-child]:border-b-0",
     head: "",
     headRow: "border-b border-(--ui-hair)",

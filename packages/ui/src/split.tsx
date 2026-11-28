@@ -181,7 +181,7 @@ function SplitLine({ r, lit = false }: { r: SplitRow; lit?: boolean }) {
     <a
       href={r.href}
       className={cn(
-        "grid items-center gap-3 px-3 py-2.5 text-[15px] no-underline transition-[background-color] duration-200 outline-none [border-radius:4px_12px_4px_12px] hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash) motion-reduce:transition-none",
+        "grid items-center gap-3 px-3 py-2.5 text-[15px] no-underline transition-[background-color] duration-200 outline-none rounded-(--ui-radius) hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash) motion-reduce:transition-none",
         lit && "bg-(--ui-accent-wash)",
         r.icon
           ? "grid-cols-[10px_18px_minmax(0,1fr)_auto_12px]"
@@ -191,7 +191,7 @@ function SplitLine({ r, lit = false }: { r: SplitRow; lit?: boolean }) {
     >
       <i
         aria-hidden="true"
-        className={cn("size-2.5 [border-radius:2px_5px_2px_5px]", quiet && "opacity-50")}
+        className={cn("size-2.5 rounded-[2px]", quiet && "opacity-50")}
         style={{ background: r.color }}
       />
       {r.icon ? (
@@ -221,7 +221,7 @@ function SplitLine({ r, lit = false }: { r: SplitRow; lit?: boolean }) {
       </span>
       <b
         className={cn(
-          "min-w-7 px-2 py-0.5 text-center text-[15px] font-semibold tabular-nums [border-radius:3px_10px_3px_10px]",
+          "min-w-7 px-2 py-0.5 text-center text-[15px] font-semibold tabular-nums rounded-(--ui-radius)",
           quiet ? "text-(--ui-ink-3)" : "bg-(--ui-fill)",
         )}
       >

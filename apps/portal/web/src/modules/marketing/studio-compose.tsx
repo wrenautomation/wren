@@ -109,7 +109,7 @@ function Chip({
       aria-pressed={on}
       onClick={onClick}
       className={cx(
-        "inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-[5px] text-[12px] leading-4 font-semibold [border-radius:4px_10px] border border-solid transition-[background-color,border-color,color] duration-150 ease-(--ui-ease) pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ui-focus) motion-reduce:transition-none",
+        "inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-[5px] text-[12px] leading-4 font-semibold rounded-(--ui-radius) border border-solid transition-[background-color,border-color,color] duration-150 ease-(--ui-ease) pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ui-focus) motion-reduce:transition-none",
         on
           ? "border-[color-mix(in_srgb,var(--ui-active)_40%,transparent)] bg-(--ui-accent-tint) text-(--ui-ink)"
           : "border-(--ui-hair) bg-(--ui-paper) text-(--ui-ink-2) hover:bg-(--ui-hover) hover:text-(--ui-ink)",
@@ -494,7 +494,7 @@ function PlatformCard({
   return (
     <div
       className={cx(
-        "grid content-start gap-2 bg-(--ui-paper) px-3.5 py-3 [border-radius:6px_20px] shadow-(--ui-raise) transition-[opacity,background-color] duration-150 ease-(--ui-ease) hover:bg-(--ui-hover) motion-reduce:transition-none",
+        "grid content-start gap-2 bg-(--ui-paper) px-3.5 py-3 rounded-(--ui-radius-panel) shadow-(--ui-raise) transition-[opacity,background-color] duration-150 ease-(--ui-ease) hover:bg-(--ui-hover) motion-reduce:transition-none",
         !on && "opacity-55",
       )}
     >
@@ -564,7 +564,7 @@ function ThreadPreview({ text }: { text: string }) {
           <li
             // biome-ignore lint/suspicious/noArrayIndexKey: a post's place in the thread is its name.
             key={n}
-            className="grid gap-2 bg-(--ui-paper) px-3.5 py-3 [border-radius:6px_20px] shadow-(--ui-raise)"
+            className="grid gap-2 bg-(--ui-paper) px-3.5 py-3 rounded-(--ui-radius-panel) shadow-(--ui-raise)"
           >
             <div className="flex items-center justify-between gap-2">
               <Tag>

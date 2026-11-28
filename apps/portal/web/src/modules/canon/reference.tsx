@@ -39,7 +39,7 @@ export function Poster({
   return (
     <span
       className={cx(
-        "relative block aspect-[4/5] overflow-hidden bg-(--ui-band) [border-radius:4px_10px_4px_10px]",
+        "relative block aspect-[4/5] overflow-hidden bg-(--ui-band) rounded-(--ui-radius)",
         className,
       )}
     >
@@ -71,7 +71,7 @@ export function Poster({
 /** His note: whole, never clamped. */
 function NoteText({ note }: { note: NonNullable<Reference["note"]> }) {
   return (
-    <p className="m-0 bg-(--ui-accent-tint) px-2.5 py-2 text-[13.5px] leading-normal whitespace-pre-line text-(--ui-ink) wrap-anywhere [border-radius:4px_10px_4px_10px]">
+    <p className="m-0 bg-(--ui-accent-tint) px-2.5 py-2 text-[13.5px] leading-normal whitespace-pre-line text-(--ui-ink) wrap-anywhere rounded-(--ui-radius)">
       {note.text}
     </p>
   );
@@ -119,7 +119,7 @@ function Player({ r }: { r: ReferenceWhole }) {
       href={r.url}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-2 bg-(--ui-band) px-3 py-4 text-[13.5px] text-(--ui-ink-2) [border-radius:4px_10px_4px_10px]"
+      className="flex items-center gap-2 bg-(--ui-band) px-3 py-4 text-[13.5px] text-(--ui-ink-2) rounded-(--ui-radius)"
     >
       <Icon name="video" className="size-4 flex-none" />
       No file saved. Watch it on {platformName(r.platform)}.

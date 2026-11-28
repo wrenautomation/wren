@@ -296,7 +296,7 @@ function Whole({ t, params }: { t: TopicWhole; params: URLSearchParams }) {
 
       {t.notes != null && (
         <Section title="His notes" id="notes">
-          <div className="bg-(--ui-accent-tint) px-3 py-2 [border-radius:4px_10px_4px_10px]">
+          <div className="bg-(--ui-accent-tint) px-3 py-2 rounded-(--ui-radius)">
             <Markdown text={withoutTitle(t.notes)} />
           </div>
         </Section>
@@ -542,7 +542,7 @@ function Fold({
     <details
       id={id}
       open={open}
-      className="group scroll-mt-4 bg-(--ui-band) px-3 py-2 [border-radius:4px_10px_4px_10px]"
+      className="group scroll-mt-4 bg-(--ui-band) px-3 py-2 rounded-(--ui-radius)"
     >
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-2 text-[14px] [&::-webkit-details-marker]:hidden">
         <Icon

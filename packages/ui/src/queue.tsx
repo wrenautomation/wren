@@ -250,7 +250,7 @@ function Queue({
                     key={id}
                     className={cn(
                       // The rows part's band (rows.tsx): no lines, the wash on hover, the tint when open.
-                      "flex items-start gap-2.5 px-2.5 py-2 transition-[background-color] duration-150 [border-radius:4px_10px_4px_10px] motion-reduce:transition-none",
+                      "flex items-start gap-2.5 px-2.5 py-2 transition-[background-color] duration-150 rounded-(--ui-radius) motion-reduce:transition-none",
                       on ? "bg-(--ui-accent-tint)" : "hover:bg-(--ui-accent-wash)",
                     )}
                   >

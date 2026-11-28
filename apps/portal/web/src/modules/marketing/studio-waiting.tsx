@@ -215,7 +215,7 @@ function DraftCard({
   };
 
   return (
-    <div className="grid content-start gap-2 bg-(--ui-paper) px-3.5 py-3 [border-radius:6px_20px] shadow-(--ui-raise)">
+    <div className="grid content-start gap-2 bg-(--ui-paper) px-3.5 py-3 rounded-(--ui-radius-panel) shadow-(--ui-raise)">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5">
           <PlatformMark mark={d.platform} size={16} />
@@ -535,7 +535,7 @@ export function WaitingBoard(
           {only ? `No ${nameOf(only)} draft waits on you.` : "No draft waits on you."}
         </Empty>
       ) : (
-        <div className={cx(CARD, "overflow-hidden max-sm:[border-radius:6px_20px]")}>
+        <div className={cx(CARD, "overflow-hidden max-sm:rounded-(--ui-radius-panel)")}>
           <Rows<Waiting>
             label="drafts"
             noun="draft"
@@ -657,7 +657,7 @@ function KindMark({ idea, line }: { idea: Waiting; line: MetroLine | undefined }
   return (
     <span
       title={kind.name}
-      className="inline-flex size-7 flex-none items-center justify-center text-[11px] leading-none font-semibold [border-radius:5px_11px] max-sm:size-[30px]"
+      className="inline-flex size-7 flex-none items-center justify-center text-[11px] leading-none font-semibold rounded-(--ui-radius) max-sm:size-[30px]"
       style={{ color: colour, background: `color-mix(in srgb, ${colour} 12%, transparent)` }}
     >
       <span aria-hidden="true">{KIND_LETTER[kind.id]}</span>
@@ -668,7 +668,7 @@ function KindMark({ idea, line }: { idea: Waiting; line: MetroLine | undefined }
 
 /** A platform a draft goes to, as the board's small tag: 11 px, 600, a fill, rounded. */
 const PLATFORM_TAG =
-  "inline-flex items-center px-[7px] py-[3px] text-[11px] leading-[14px] font-semibold text-(--ui-ink-2) bg-(--ui-fill) [border-radius:4px_8px] whitespace-nowrap";
+  "inline-flex items-center px-[7px] py-[3px] text-[11px] leading-[14px] font-semibold text-(--ui-ink-2) bg-(--ui-fill) rounded-(--ui-radius) whitespace-nowrap";
 
 /** The draft: its kind's mark, the words and the hook. A phone's row adds the slot and the wait. */
 function draftName(narrow: boolean, lines: ReadonlyMap<string, MetroLine>): RowsName<Waiting> {

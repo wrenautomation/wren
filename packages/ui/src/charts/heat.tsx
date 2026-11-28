@@ -78,7 +78,7 @@ export function HeatChart({
                   key={c}
                   data-r={r}
                   data-c={c}
-                  className="block h-6 rounded-[1px_3px] transition-shadow duration-150 motion-reduce:transition-none"
+                  className="block h-6 rounded-[2px] transition-shadow duration-150 motion-reduce:transition-none"
                   style={{
                     background: fill(v),
                     boxShadow: lit ? "0 0 0 2px var(--ui-ink)" : undefined,
@@ -99,7 +99,7 @@ export function HeatChart({
       <div className="flex items-center gap-2 text-[12px] text-(--ui-ink-3)" aria-hidden="true">
         <span>Fewer</span>
         <span
-          className="h-2 w-24 rounded-[1px_3px]"
+          className="h-2 w-24 rounded-[2px]"
           style={{
             background: `linear-gradient(to right, ${fill(most * 0.01 || 1)}, ${fill(most || 1)})`,
           }}

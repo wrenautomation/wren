@@ -265,7 +265,7 @@ export function RecordOverview({
 }
 
 // A tile is the artifact's trend card (`.ix .tr`), flat on the page (10-21): no panel, no hairline.
-const TILE = "grid content-start gap-1 px-3.5 py-3 [border-radius:6px_18px]";
+const TILE = "grid content-start gap-1 px-3.5 py-3 rounded-(--ui-radius-panel)";
 
 function TileGhost() {
   return (
@@ -370,7 +370,7 @@ function TrendCard({
   return (
     <a
       href={tileHref(tile, meta)}
-      className="grid content-start gap-1 px-3.5 py-3 text-(--ui-ink) no-underline outline-none transition-[background-color] duration-200 [border-radius:6px_18px] hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash) motion-reduce:transition-none"
+      className="grid content-start gap-1 px-3.5 py-3 text-(--ui-ink) no-underline outline-none transition-[background-color] duration-200 rounded-(--ui-radius-panel) hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash) motion-reduce:transition-none"
     >
       <span className="text-[12.5px] text-(--ui-ink-3)">
         {tile.label}
@@ -519,7 +519,7 @@ function Trends({
               aria-selected={t === on}
               onClick={() => setPick(t.label)}
               className={cn(
-                "cursor-pointer border-0 px-[9px] py-1.5 text-[13px] font-semibold transition-colors duration-150 [border-radius:4px_10px_4px_10px] outline-none focus-visible:outline-2 focus-visible:outline-(--ui-focus)",
+                "cursor-pointer border-0 px-[9px] py-1.5 text-[13px] font-semibold transition-colors duration-150 rounded-(--ui-radius) outline-none focus-visible:outline-2 focus-visible:outline-(--ui-focus)",
                 t === on
                   ? "bg-(--ui-accent-tint) text-(--ui-active)"
                   : "bg-transparent text-(--ui-ink-3) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink)",
@@ -618,7 +618,7 @@ export function TopRecords({
                 href={open(r)}
                 // Counts that don't fit beside the title go under it, as on a phone.
                 className={cn(
-                  "flex flex-wrap items-center gap-x-4 gap-y-0.5 px-3 text-(--ui-ink) no-underline outline-none transition-[background-color] duration-150 [border-radius:4px_10px_4px_10px] hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash)",
+                  "flex flex-wrap items-center gap-x-4 gap-y-0.5 px-3 text-(--ui-ink) no-underline outline-none transition-[background-color] duration-150 rounded-(--ui-radius) hover:bg-(--ui-accent-wash) focus-visible:bg-(--ui-accent-wash)",
                   line ? "py-2.5" : "min-h-10 py-1.5",
                 )}
               >
