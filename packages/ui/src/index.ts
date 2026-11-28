@@ -591,6 +591,7 @@ export {
   type Wrote,
   writeThrough,
 } from "./save/index.js";
+export { SegPill, Steady, useGoing } from "./seg.js";
 export {
   NOT_SET,
   type SettingField,

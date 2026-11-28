@@ -37,6 +37,7 @@ import {
   tabOfPage,
   tapOf,
 } from "./phone-nav.js";
+import { useGoing } from "./seg.js";
 import type { DockItem, NavArea, NavHome, OpenApp, RailPins } from "./shell.js";
 import { PanelButton, type PanelDoor } from "./side-panel.js";
 
@@ -542,6 +543,7 @@ export function PhoneTabs({
   apps: boolean;
   onApps: () => void;
 }) {
+  const { lit, go: light } = useGoing(walk.current);
   return (
     <nav
       aria-label={app ? `${app.name} tabs` : "Tabs"}
@@ -553,7 +555,7 @@ export function PhoneTabs({
     >
       <ul className="mx-auto grid h-[54px] max-w-[640px] list-none grid-flow-col auto-cols-fr">
         {walk.tabs.map((t) => {
-          const on = !apps && t.id === walk.current;
+          const on = !apps && t.id === lit;
           const go = walk.tap(t);
           return (
             <li key={t.id} className="contents">
@@ -569,6 +571,7 @@ export function PhoneTabs({
                   }
                   moving(app || t.id === HOME ? "tab" : "apps");
                   if (!on) landBack();
+                  light(t.id)(e);
                 }}
               >
                 <TabFace icon={t.icon} label={t.label} count={t.count} />

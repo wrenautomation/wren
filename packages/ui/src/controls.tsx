@@ -14,6 +14,7 @@ import { buttonVariants, Button as ShadButton } from "./components/ui/button.js"
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
 import { RingSlot } from "./motion.js";
+import { SegPill, Steady } from "./seg.js";
 
 /**
  * `primary` is the one action on a screen (the accent), named where it is used; `secondary`, the
@@ -292,6 +293,7 @@ export function Seg<T extends string>({
       data-fill={fill || undefined}
       className={cn("ui-seg", className)}
     >
+      <SegPill />
       {items.map((i) => (
         <button
           key={i.value}
@@ -299,7 +301,7 @@ export function Seg<T extends string>({
           aria-pressed={i.value === value}
           onClick={() => onChange(i.value)}
         >
-          {i.label}
+          {typeof i.label === "string" ? <Steady>{i.label}</Steady> : i.label}
           <RingSlot on={!!i.busy} />
         </button>
       ))}

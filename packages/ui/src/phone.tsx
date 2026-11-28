@@ -23,6 +23,7 @@ import { num } from "./format.js";
 import { tipProps } from "./hint.js";
 import { RingSlot } from "./motion.js";
 import { rubber, settle, swipeEnd } from "./phone-nav.js";
+import { SegPill, Steady, useGoing } from "./seg.js";
 
 /** Apple's sheet curve: quick off the mark, long soft landing. */
 export const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
@@ -714,7 +715,7 @@ export function Segmented({
   className?: string | undefined;
 }) {
   const track = useRef<HTMLDivElement>(null);
-  const on = items.find((i) => i.on)?.id;
+  const { lit: on, go } = useGoing(items.find((i) => i.on)?.id);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new choice scrolls again.
   useEffect(() => {
     const el = track.current;
@@ -728,15 +729,17 @@ export function Segmented({
     // The kit's switch (`Seg`, the artifact's `.seg`) as links: the page each choice opens.
     <nav aria-label={label} className={cn("min-w-0", className)}>
       <div ref={track} className="ui-seg [&::-webkit-scrollbar]:hidden" data-fill="">
+        <SegPill />
         {items.map((i) => (
           <a
             key={i.id}
             href={i.href}
-            aria-current={i.on ? "page" : undefined}
+            aria-current={i.id === on ? "page" : undefined}
+            onClick={go(i.id)}
             {...tipProps(i.tip)}
             className="gap-1.5 [--ui-gap:6px]"
           >
-            {i.label}
+            <Steady>{i.label}</Steady>
             {i.count !== undefined ? (
               <span className="text-[12.5px] font-normal text-(--ui-ink-2) tabular-nums">
                 {num(i.count)}

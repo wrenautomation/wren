@@ -1021,6 +1021,7 @@ html[data-morph="cards"]::view-transition-new(*) {
 /* A segmented switch (artifact `.seg`): a fill well, 3 px in, 2 px apart. The pressed one is
    paper with the raise. */
 .ui-seg {
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   background: var(--ui-fill);
@@ -1042,15 +1043,50 @@ html[data-morph="cards"]::view-transition-new(*) {
   justify-content: center;
   white-space: nowrap;
   text-decoration: none;
-  transition:
-    background 0.2s var(--ui-ease),
-    color 0.2s;
+  /* over the pill (seg.tsx SegPill), which sits first in the row */
+  position: relative;
+  transition: color 0.2s var(--ui-ease);
 }
-.ui-seg > :is(button, a):is([aria-pressed="true"], [aria-current="page"]) {
-  background: var(--ui-paper);
+.ui-seg > :is(button, a):is([aria-pressed="true"], [aria-current="page"], [data-lit]) {
   color: var(--ui-ink);
   font-weight: 600;
+}
+/* The lit ground: one pill that slides to the lit choice. A row without one lights the choice itself. */
+.ui-seg-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--ui-leaf-seg);
+  background: var(--ui-paper);
   box-shadow: var(--ui-raise);
+  pointer-events: none;
+}
+.ui-seg-pill[data-ready] {
+  transition:
+    transform 0.3s var(--ui-spring),
+    width 0.3s var(--ui-spring),
+    height 0.3s var(--ui-spring),
+    opacity 0.2s var(--ui-ease);
+}
+.ui-seg:not(:has(> .ui-seg-pill))
+  > :is(button, a):is([aria-pressed="true"], [aria-current="page"], [data-lit]) {
+  background: var(--ui-paper);
+  box-shadow: var(--ui-raise);
+}
+/* Words that keep their width lit (seg.tsx Steady): a bold copy, hidden, holds the room. */
+.ui-steady {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ui-steady::after {
+  /* hidden from assistive tech: the words are read once */
+  content: attr(data-text) / "";
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+  user-select: none;
 }
 .ui-seg > :is(button, a):focus-visible {
   outline: 2px solid var(--ui-focus);

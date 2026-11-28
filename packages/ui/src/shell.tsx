@@ -48,6 +48,7 @@ import {
   useScrollKeep,
 } from "./phone-shell.js";
 import { useHoverMenu } from "./safe-triangle.js";
+import { SegPill, Steady, useGoing } from "./seg.js";
 import { AgentCircle, PanelButton, PanelDock, type PanelDoor } from "./side-panel.js";
 import { type Theme, usePageTheme } from "./theme.js";
 
@@ -1073,12 +1074,19 @@ function Pills({
   app: OpenApp | null;
 }) {
   const shown = new Set(pills.map((p) => p.id));
-  const elsewhere = !!app?.id && !shown.has(app.id);
+  const { lit, go } = useGoing(app?.id);
+  const elsewhere = !!lit && !shown.has(lit);
   return (
     <nav aria-label="Places" className="ui-seg flex-nowrap">
+      <SegPill />
       {pills.map((p) => (
-        <a key={p.id} href={p.href} aria-current={app?.id === p.id ? "page" : undefined}>
-          {p.label}
+        <a
+          key={p.id}
+          href={p.href}
+          aria-current={lit === p.id ? "page" : undefined}
+          onClick={go(p.id)}
+        >
+          <Steady>{p.label}</Steady>
         </a>
       ))}
       <AppsMenu areas={areas} home={home} app={app} label="More" on={elsewhere} />
@@ -1104,11 +1112,7 @@ function AppsMenu({
   return (
     <Popover>
       {label ? (
-        <PopoverTrigger
-          className={cx(
-            on && "bg-(--ui-paper)! font-semibold text-(--ui-ink)! shadow-(--ui-raise)",
-          )}
-        >
+        <PopoverTrigger data-lit={on ? "" : undefined}>
           {app && on ? app.name : label}
           <Icon name="down" size={14} className="ml-1" />
         </PopoverTrigger>
