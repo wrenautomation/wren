@@ -7,7 +7,6 @@
  */
 import {
   type Action,
-  AskAgent,
   Button,
   cx,
   Empty,
@@ -106,7 +105,6 @@ const BATCHES_LIST: ListPage = {
     all: "No batches yet. Start a subject in the chat; its batches land here.",
   },
   actions: BATCH_ACTIONS,
-  head: () => <AskAgent setup="vireo" ask="Start variants for " />,
 };
 
 export function BatchesPage(props: PageProps) {
