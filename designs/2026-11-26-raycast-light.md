@@ -8,8 +8,9 @@ Earlier (via the sidecar session): "we're not gonna make a whole new ui system, 
 
 ## Target state
 
-- Wren's own portal can wear Raycast light: a pastel wallpaper, a glass sidebar, a white page, white cards, Schibsted Grotesk, ink buttons, colour in words. Purple only in the map's line-0.
-- Clients keep their plain looks. Nothing they see changes.
+- Every workspace wears Raycast light: a white page, white cards, soft greys, Schibsted Grotesk, ink buttons, colour in words, 8 px corners. Purple only in the map's line-0 (D4, 11-28).
+- Wren's own workspace adds the glass: a pastel wallpaper and a glass sidebar. Clients get no glass.
+- Two looks remain: light and night. The rest are retired.
 - Aerie Tasks has Board and List. The List docks the open task in a pane on the right, the way the Backlog.md terminal board does.
 - The shell keeps its shape (side nav, top bar, one window). The change is tokens plus one blur layer in `shell.tsx`.
 - Later (William, 11-26, newest): "the enevutal state should look like our variants int he past batches rightlike the final variants and aerie view". The end state is v116's shape too: top-nav pills, Anton as a docked panel, Aerie columns as v116 draws them. That work is the Redesign doc (`designs/2026-11-26-redesign.md`, WA-1456). This doc stays the look's tokens.
@@ -17,7 +18,7 @@ Earlier (via the sidecar session): "we're not gonna make a whole new ui system, 
 ## Non-goals
 
 - No new UI kit. The style set's CSS is not ported. The Redesign doc builds v116's shape from `@wren/ui` parts, not from the style set's CSS.
-- No look change for clients, and no flip of Wren's default in this work. William switches in Settings → Look.
+- ~~No look change for clients.~~ Superseded by D4 (11-28): clients get Raycast light without the glass.
 - No new mark. The orb and the bird stay out of wren; WA-1451 brings a mark.
 - No change to shared `Rows` hover or to the kit sheet's default timing.
 
@@ -33,7 +34,7 @@ The style set's v116 (`raycast-light-jira`) and v119 (`raycast-jira`) give colou
 | B. Rewrite the base | `BASE` and `tailwind.css` `:root` become Raycast light | one look | every client gets glass and a wallpaper at once |
 | C. A new kit from the style set | port `layouts-f.mjs` CSS into new parts | the closest copy of v116 | "not a whole new ui system"; two token sources |
 
-Ranked by: clients unaffected > one token source > easy undo > less code. **Picked A.**
+Ranked by: clients unaffected > one token source > easy undo > less code. **Picked A.** Superseded by D4 (11-28): B without the glass.
 
 The values live in `packages/ui/src/theme.tsx` (`SHOWCASE.raycast`, `SHOWCASE["raycast-night"]`). The doc lists only where they leave v116, and what is ours.
 
@@ -42,7 +43,7 @@ The values live in `packages/ui/src/theme.tsx` (`SHOWCASE.raycast`, `SHOWCASE["r
 - `window-blur`: `blur(36px) saturate(1.6)`, v116's glass. It sits on its own layer under the sidebar. On the window it would trap the window's fixed children.
 - `numeric`: the figure style. BASE `tabular-nums`; raycast `normal`. Schibsted's tnum sets `,` `.` `:` at figure width (9.53 px), which opens a gap in "1,234" and "10:30". Table number columns (`records-columns.tsx`) read the token, so in raycast their figures are proportional.
 
-**The Quiet Client Rule.** `setLook` refuses showcase looks for clients. `SHOWCASE_LOOKS` lists both raycast looks, and `showcaseIn` flags a manual look that sets `window` or `window-blur` (`packages/core/src/console/api/requests.ts`).
+**The Quiet Client Rule** (until 11-28; D4 keeps only the glass-key guard). `setLook` refuses showcase looks for clients. `SHOWCASE_LOOKS` lists both raycast looks, and `showcaseIn` flags a manual look that sets `window` or `window-blur` (`packages/core/src/console/api/requests.ts`).
 
 **Ours, not v116:**
 
@@ -114,6 +115,57 @@ Copy the structure only. Backlog's priority stripe, left-edge status glyphs, mon
 
 Moved to its own doc. To approve is the shared records page clients also see at `/today/approve`, so the bento is scoped to Wren's workspace. Start points: the kit's Shop template and `Rows` `cards` mode.
 
+## D4. Raycast light for every workspace (11-28)
+
+William, 11-28: "good enough for us to port over wren fully to new raycast light look". His answers: "Everyone, no glass" (Raycast light is the base for all workspaces; clients get no wallpaper and no glass sidebar; the old `wren` look retires) and "Retire, keep dark" (keep Raycast light and Raycast night; drop night, soft, editorial, aurora, synthwave, terminal, gilded, riso and brutal).
+
+**Target.** `BASE` and the `tailwind.css` `:root` hold Raycast light minus the glass. `PRESETS` holds `wren` (the base) and `night` (Raycast night minus the glass). `SHOWCASE` goes. Glass is a layer Wren's workspace adds, not a look.
+
+### D4a. How the glass reaches Wren's workspace
+
+| Option | How | For | Against |
+|---|---|---|---|
+| A. Two Wren-only looks | `raycast` and `raycast-night` stay names that carry glass; the gallery shows them in Wren's workspace only | no new code path; the client guard exists | glass is a look again, so every look question has a glass twin; a brand look in Wren's workspace loses glass |
+| B. A stored glass switch | a `glass` flag beside the look in Wren's pref; Settings → Look shows a switch | Wren can turn it off | new stored state, a new control and its tests, for a switch nobody asked for |
+| C. A workspace layer | `withGlass(theme)` in `theme.tsx` adds the glass tokens for the theme's scheme; App.tsx calls it for Wren's workspace only | one seam; glass follows any look, brand and typed too; nothing stored | Wren can't turn glass off without a code change |
+
+Ranked by: one seam > nothing new stored > Wren's control. **Picked C.** B can follow if William asks for a switch.
+
+- `withGlass` reads the theme's `scheme`: light glass (v116's wall and veil) or dark glass (v119's graphite). Under a brand or typed look in Wren's workspace, the glass for that look's scheme goes on top.
+- Callers: App.tsx (Wren's workspace), the Storybook frame (a `glass` toolbar switch), the story tests' `looks.ts` and `scripts/contrast.ts`. Nothing else adds glass tokens.
+- The client guard stays: `showcaseIn` refuses a stored look that sets `backdrop`, `grain`, `window` or `window-blur`. `SHOWCASE_LOOKS` goes with the names.
+- Stored names map at read; no row changes. `raycast` reads as `wren`, `raycast-night` as `night`. Any other retired name falls to the base. Prod today: 2 client rows, one brand look and one unset. None names a retired look.
+
+### D4b. Tokens that must follow a look
+
+Raycast set some derived tokens as literals. In the base they would stick under a look that sets its own colours (a brand, a typed look), since `brandTheme` sets only the core colours.
+
+| Token | Base | Under a look with its own colours |
+|---|---|---|
+| `hair`, `edge`, `fill`, `hover` | `ink` at 8%, 14%, 5%, 4% (a mix, not black at a fixed alpha) | follow that look's ink, light or dark |
+| `link`, `focus`, `live`, `chart-1` | blue (`#2450c4`, `#3a6df0`): an ink accent can't mark these | `readTheme` sets them back to `var(--ui-accent)` when the look sets `accent` and not them |
+| `press-edge` | `var(--ui-accent)`: flat, no lip | follows the accent |
+| `numeric` | `normal`: Schibsted's tnum widens `,` `.` `:` | `readTheme` sets `tabular-nums` when the look sets `font` and not `numeric` |
+
+### D4c. Leaf corners and the sweep
+
+| Option | How | For | Against |
+|---|---|---|---|
+| A. Keep the leaf tokens, set them plain | base `leaf-*` = the radius tokens; `sweep` = 0 | smallest diff | 11 tokens and a sweep part that do nothing; a later reader can't tell |
+| B. Delete them | each `--ui-leaf-*` use becomes its radius token (the `PLAIN` map); the 27 hard-coded leaf corners become radius tokens; `sweep.tsx`, `.ui-sweep`, `.ui-nav-sweep`, `PLAIN` go | one corner system | a wide diff over shared files |
+
+**Picked B** (one seam, no stale paths). The `PLAIN` map is what raycast draws today, so Wren's workspace sees no corner change.
+
+**Ours, with no v116 source** (no wallpaper under them):
+
+| Token | Value | Why |
+|---|---|---|
+| `canvas` | a soft cool grey, set from the shots | the frame around the window; "mostly white, soft greys" |
+| `ground` | the default mix of canvas and paper | the sidebar, a shade off the page |
+| font | Schibsted Grotesk only; Figtree goes | one face |
+
+**Risks.** Every client sees a new look at once (2 rows today). ui and portal unit and story tests only report in CI, so this work runs the touched test files itself. Proof: the page stories at 390 and 1280 in four states: client light, client night, Wren with glass, one brand look.
+
 ## Proof
 
 - Contrast test (`contrast.ts`): both raycast looks, with the grounds `ground/window` and `window/canvas`.
@@ -132,3 +184,4 @@ Moved to its own doc. To approve is the shared records page clients also see at 
 - 11-26: goldfish review (critic, reader, zoom-out): 41 findings, 36 applied (most in the smaller zoom-out form), 5 rejected (Explorer as a D2 option, the wallpaper-stop contrast test, three reader points the code disproves); open: Columns, the default flip.
 - 11-26: D1a picked A after the proof shots: whole-window glass showed paper blocks on glass. New token `numeric` after the shots showed wide comma gaps in table figures.
 - 11-26: William asked for v116 as the end state. This doc kept the side nav and changed only tokens: smaller than he meant by "transfering wren over to that". The shape moves to the Redesign doc (WA-1456).
+- 11-28: D4 written after William's port answers ("Everyone, no glass", "Retire, keep dark"). D4a picked C (glass is a workspace layer), D4c picked B (delete the leaf and the sweep). Supersedes D1's pick and the client non-goal.
