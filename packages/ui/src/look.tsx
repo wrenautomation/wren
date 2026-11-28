@@ -19,13 +19,12 @@ import {
   VARIANTS,
 } from "./palette-brand.js";
 import {
-  isShowcase,
+  LOOK_NAMES,
   LOOK_NOTES,
   PRESETS,
   type PresetName,
+  RETIRED,
   readTheme,
-  SHOWCASE,
-  type ShowcaseName,
   type Token,
   themeVars,
   wholeVars,
@@ -38,14 +37,14 @@ type Mode = "preset" | "manual" | "brand";
 
 /** Wren's colors as tailwind.css ships them, so a typed look starts from real values. */
 export const WREN_COLORS: Partial<Record<Token, string>> = {
-  canvas: "#f3f1ec",
+  canvas: "#eef0f3",
   paper: "#ffffff",
-  ink: "#0e0e0e",
-  "ink-2": "#40403c",
-  accent: "#6a5a93",
-  "on-accent": "#faf7f2",
+  ink: "#16161a",
+  "ink-2": "#3a3a42",
+  accent: "#1d1d22",
+  "on-accent": "#ffffff",
   good: "#17803d",
-  bad: "#c31c15",
+  bad: "#a8150f",
 };
 const TYPED = Object.keys(WREN_COLORS) as Token[];
 
@@ -88,7 +87,7 @@ const words = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replace
 
 const LABEL = "flex flex-col gap-1.5 text-[13px] text-(--ui-ink-2)";
 const SELECT =
-  "h-8 w-full min-w-0 rounded-[6px_10px_6px_10px] border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus-visible:border-(--ui-focus)";
+  "h-8 w-full min-w-0 rounded-(--ui-radius) border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus-visible:border-(--ui-focus)";
 const ROW = "flex flex-wrap items-center gap-2";
 
 /** A stored look as the editor holds it; anything `readTheme` can't read is Wren's. */
@@ -101,12 +100,15 @@ export function lookOf(raw: unknown): Look {
 
 const modeOf = (l: Look): Mode =>
   l === null || typeof l === "string" ? "preset" : l.brand ? "brand" : "manual";
-type Named = PresetName | ShowcaseName;
+type Named = PresetName;
+const NAMES_LIST = Object.keys(PRESETS) as PresetName[];
+/** A stored look's preset, retired names read as their heirs (readTheme's `RETIRED`). */
 const baseOf = (l: Look): Named | undefined => {
-  const p = typeof l === "string" ? l : l?.preset;
-  if (isShowcase(p)) return p;
+  const raw = typeof l === "string" ? l : l?.preset;
+  const p = typeof raw === "string" && Object.hasOwn(RETIRED, raw) ? RETIRED[raw] : raw;
   return typeof p === "string" && Object.hasOwn(PRESETS, p) ? (p as PresetName) : undefined;
 };
+const home: Named = "wren";
 /** `#abc` and `#aabbcc` as the color box takes them; anything else isn't one. */
 function hex6(v: unknown): string | null {
   if (typeof v !== "string") return null;
@@ -150,21 +152,12 @@ export function settledDraft(now: Look, from: Look, sent: Look): Look {
 export function LookEditor({
   look,
   onSave,
-  showcase,
-  home = "wren",
 }: {
   look: unknown;
-  /** Stores it; a throw shows its message. Null is `home`. */
+  /** Stores it; a throw shows its message. Null is the base look. */
   onSave: (look: Look) => Promise<unknown>;
-  /** Wren's own dashboard: the loud looks too. A client's look never offers them. */
-  showcase?: boolean;
-  /** The look null stands for: Wren's workspace wears raycast unless he saves another. */
-  home?: Named;
 }) {
-  const names = [
-    ...(Object.keys(PRESETS) as PresetName[]),
-    ...(showcase ? (Object.keys(SHOWCASE) as ShowcaseName[]) : []),
-  ];
+  const names = NAMES_LIST;
   const [saved, setSaved] = useState(() => lookOf(look));
   // The look being made waits on the device until it's saved (a reload or another page keeps it).
   const kept = useEdit("look:draft", JSON.stringify(saved));
@@ -174,7 +167,7 @@ export function LookEditor({
   const [busy, setBusy] = useState<"save" | "reset" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picks, setPicks] = useState<string[] | null>(null);
-  const theme = useMemo(() => readTheme(draft ?? home), [draft, home]);
+  const theme = useMemo(() => readTheme(draft ?? home), [draft]);
   const mode = modeOf(draft);
   // null is home; an object with no preset starts from BASE, which is wren
   const base: Named = draft === null ? home : (baseOf(draft) ?? "wren");
@@ -224,7 +217,7 @@ export function LookEditor({
       // Changed while it saved: what he typed since stays.
       if (settledDraft(live.current, from, next) === next) kept.discard();
       else kept.saved(JSON.stringify(next));
-      toast.success(next === null ? `Back to ${words(home)}` : "Look saved");
+      toast.success(next === null ? `Back to ${LOOK_NAMES[home]}` : "Look saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -273,7 +266,7 @@ export function LookEditor({
                   aria-pressed={base === p}
                   onClick={() => setDraft(p === home ? null : p)}
                 >
-                  {words(p)}
+                  {LOOK_NAMES[p]}
                 </Button>
               ))}
             </div>
@@ -287,7 +280,7 @@ export function LookEditor({
               >
                 {names.map((p) => (
                   <option key={p} value={p}>
-                    {words(p)}
+                    {LOOK_NAMES[p]}
                   </option>
                 ))}
               </select>
@@ -400,7 +393,7 @@ export function LookEditor({
               disabled={!!busy || saved === null}
               onClick={() => void save(null)}
             >
-              Reset to {words(home)}
+              Reset to {LOOK_NAMES[home]}
             </Button>
             {changed ? <span className="text-[13px] text-(--ui-ink-2)">Not saved yet</span> : null}
           </div>
@@ -591,28 +584,17 @@ function Preview({ vars }: { vars: Record<string, string> }) {
 export function ThemeGallery({
   current,
   onPick,
-  showcase,
-  home = "wren",
 }: {
   current: unknown;
   onPick: (look: Look) => Promise<unknown>;
-  showcase?: boolean;
-  /** The look null stands for, as LookEditor's. */
-  home?: Named;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const worn = baseOf(lookOf(current)) ?? (lookOf(current) === null ? home : undefined);
-  const groups: [string, Named[]][] = [
-    ["Everyday", Object.keys(PRESETS) as PresetName[]],
-    ...(showcase
-      ? [["Showcase", Object.keys(SHOWCASE) as ShowcaseName[]] as [string, Named[]]]
-      : []),
-  ];
   const wear = async (name: Named) => {
     setBusy(name);
     try {
       await onPick(name === home ? null : name);
-      toast.success(`Wearing ${words(name)}`);
+      toast.success(`Wearing ${LOOK_NAMES[name]}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -620,39 +602,32 @@ export function ThemeGallery({
     }
   };
   return (
-    <div className="grid gap-8">
-      {groups.map(([title, list]) => (
-        <section key={title} className="grid gap-3">
-          <h2 className="text-[13px] font-semibold text-(--ui-ink-2)">{title}</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
-            {list.map((name) => (
-              <div key={name} className="grid content-start gap-2">
-                <div className="pointer-events-none overflow-hidden rounded-(--ui-radius-panel) shadow-(--ui-raise) select-none">
-                  <Preview vars={wholeVars(readTheme(name))} />
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block text-[14px] font-medium">{words(name)}</span>
-                    <span className="block text-[13px] text-(--ui-ink-2)">{LOOK_NOTES[name]}</span>
-                  </span>
-                  {worn === name ? (
-                    <Tag tone="accent">Wearing</Tag>
-                  ) : (
-                    <Button
-                      size="dense"
-                      tone="secondary"
-                      busy={busy === name}
-                      disabled={!!busy}
-                      onClick={() => void wear(name)}
-                    >
-                      Wear
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
+      {NAMES_LIST.map((name) => (
+        <div key={name} className="grid content-start gap-2">
+          <div className="pointer-events-none overflow-hidden rounded-(--ui-radius-panel) shadow-(--ui-raise) select-none">
+            <Preview vars={wholeVars(readTheme(name))} />
           </div>
-        </section>
+          <div className="flex items-center justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-[14px] font-medium">{LOOK_NAMES[name]}</span>
+              <span className="block text-[13px] text-(--ui-ink-2)">{LOOK_NOTES[name]}</span>
+            </span>
+            {worn === name ? (
+              <Tag tone="accent">Wearing</Tag>
+            ) : (
+              <Button
+                size="dense"
+                tone="secondary"
+                busy={busy === name}
+                disabled={!!busy}
+                onClick={() => void wear(name)}
+              >
+                Wear
+              </Button>
+            )}
+          </div>
+        </div>
       ))}
     </div>
   );

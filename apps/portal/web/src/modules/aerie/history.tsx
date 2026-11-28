@@ -226,7 +226,7 @@ function FeedLine({ e }: { e: FeedRow }) {
   const text = eventText(e);
   const at = new Date(e.at);
   return (
-    <article className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-2.5 rounded-(--ui-leaf-button) px-3 py-2.5 text-[13.5px] leading-[20px]">
+    <article className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-2.5 rounded-(--ui-radius) px-3 py-2.5 text-[13.5px] leading-[20px]">
       <Icon
         name={mark.icon}
         aria-hidden

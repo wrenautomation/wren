@@ -59,7 +59,7 @@ export function weekOf(now = new Date()): string {
   return `week of ${monday.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
-/** The board's trigger as a native select: paper, a hair ring, a leaf; the menu is the device's. */
+/** The board's trigger as a native select: paper, a hair ring; the menu is the device's. */
 const LINE_PICK =
   "h-8 cursor-pointer appearance-none bg-(--ui-paper) py-0 pr-8 pl-3 text-[13px] font-semibold text-(--ui-ink) [border-radius:6px_14px] shadow-[inset_0_0_0_1px_var(--ui-hair)] transition-shadow duration-150 ease-(--ui-ease) hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-active)_60%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--ui-focus) max-sm:h-11";
 

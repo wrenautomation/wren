@@ -5,7 +5,7 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="skeleton"
       className={cn(
-        "ui-skeleton relative overflow-hidden rounded-(--ui-leaf-line) bg-(--ui-fill)",
+        "ui-skeleton relative overflow-hidden rounded-(--ui-radius) bg-(--ui-fill)",
         className,
       )}
       {...props}

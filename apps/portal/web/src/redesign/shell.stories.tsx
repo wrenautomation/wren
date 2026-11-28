@@ -1,17 +1,17 @@
 /**
  * Redesign › Shell: Wren's own workspace in v116's shape (designs/2026-11-26-redesign.md D2): the
- * bar on top, its places as pills, the rest under More, in the raycast look. Fake server: `mocks/`.
+ * bar on top, its places as pills, the rest under More, under the glass. Fake server: `mocks/`.
  */
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { ADMIN, OWNER } from "../mocks/data/me.js";
 import { pageAt } from "../mocks/page.js";
 
-const meta: Meta = { title: "Shell", globals: { look: "raycast" } };
+const meta: Meta = { title: "Shell", globals: { look: "glass" } };
 export default meta;
 
-/** His prefs as the drafts set them: the bar on top, Raycast light. */
-const PREFS = { "console/prefs": () => ({ display: { sidebar: "top" }, look: "raycast" }) };
+/** His prefs as the drafts set them: the bar on top, the light look. */
+const PREFS = { "console/prefs": () => ({ display: { sidebar: "top" } }) };
 
 const onPhone = () => matchMedia("(max-width: 900px)").matches;
 
@@ -35,10 +35,10 @@ export const Today = wren("/today", pillsLit("Today"));
 export const TodayNight: StoryObj = {
   ...pageAt("/today", {
     me: ADMIN,
-    answers: { "console/prefs": () => ({ display: { sidebar: "top" }, look: "raycast-night" }) },
+    answers: { "console/prefs": () => ({ display: { sidebar: "top" }, look: "night" }) },
     check: pillsLit("Today"),
   }),
-  globals: { look: "raycast", theme: "dark" },
+  globals: { look: "glass", theme: "dark" },
 };
 export const AerieTasks = wren("/aerie/tasks", pillsLit("Aerie"));
 export const Variants = wren("/variants", pillsLit("Variants"));

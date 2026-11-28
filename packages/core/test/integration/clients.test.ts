@@ -226,9 +226,14 @@ describe("setLook", () => {
     expect(await lookOf("acme")).toBeNull();
   });
 
-  it("a showcase look never lands on a client, not even from an operator", async () => {
+  it("the glass never lands on a client, not even from an operator", async () => {
     const operator = { email: "ops@wren.example", operator: true };
-    for (const bad of ["aurora", { preset: "brutal" }, { backdrop: "none" }, { grain: "0.1" }])
+    for (const bad of [
+      { backdrop: "none" },
+      { grain: "0.1" },
+      { window: "#fff" },
+      { "window-blur": "none" },
+    ])
       await expect(
         api().setLook({ viewer: operator, client: "acme", look: bad }),
       ).rejects.toMatchObject({ status: 400 });

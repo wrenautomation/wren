@@ -67,11 +67,11 @@ const GHOST = "h-3";
 const WIDTHS = ["w-[92%]", "w-[92%]", "w-[74%]", "w-[58%]"];
 
 /**
- * A state in a hairline frame, a leaf of 6 and 14 (the artifact's `.stt`): no ground, so it reads
+ * A state in a hairline frame, the panel radius (the artifact's `.stt`): no ground, so it reads
  * as a place to fill. Its title in ink (in red when it failed), then one line, then its button.
  */
 const STATE =
-  "grid gap-1 rounded-[6px_14px_6px_14px] border border-(--ui-hair) p-4 text-[13.5px] leading-[1.55] text-(--ui-ink)";
+  "grid gap-1 rounded-(--ui-radius-panel) border border-(--ui-hair) p-4 text-[13.5px] leading-[1.55] text-(--ui-ink)";
 const STATE_TITLE = "text-[14.5px] font-semibold text-(--ui-ink)";
 const STATE_BUTTON = "mt-1.5 justify-self-start";
 
@@ -111,7 +111,7 @@ export function InDevelopment({
   return (
     <div
       className={cx(
-        "flex max-w-[72ch] flex-wrap items-baseline gap-x-3 gap-y-1.5 rounded-[6px_14px_6px_14px] border border-(--ui-hair) px-4 py-3 text-[13.5px] text-pretty text-(--ui-ink)",
+        "flex max-w-[72ch] flex-wrap items-baseline gap-x-3 gap-y-1.5 rounded-(--ui-radius-panel) border border-(--ui-hair) px-4 py-3 text-[13.5px] text-pretty text-(--ui-ink)",
         className,
       )}
     >
@@ -123,7 +123,7 @@ export function InDevelopment({
 
 /**
  * A standing note on how this screen works ("Nothing sends until you approve it"): the artifact's
- * `.qb`, a wash with a leaf of 6 and 24. `warn` takes the amber tint in place of the wash.
+ * `.qb`, a wash with the panel radius. `warn` takes the amber tint in place of the wash.
  */
 export function Callout({
   tone,
@@ -138,7 +138,7 @@ export function Callout({
   return (
     <p
       className={cx(
-        "mb-5 grid w-fit max-w-[72ch] gap-2 rounded-[6px_24px_6px_24px] px-[18px] py-4 text-[15px] leading-[1.55] text-pretty text-(--ui-ink)",
+        "mb-5 grid w-fit max-w-[72ch] gap-2 rounded-(--ui-radius-panel) px-[18px] py-4 text-[15px] leading-[1.55] text-pretty text-(--ui-ink)",
         tone === "warn" ? "bg-(--ui-warn-tint)" : "bg-(--ui-accent-wash)",
         className,
       )}

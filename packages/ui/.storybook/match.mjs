@@ -88,7 +88,7 @@ async function read(page, at, props) {
         const v = s.getPropertyValue(n);
         // A radius of half the box or more draws the same circle as 50%.
         if (n === "border-radius" && parseFloat(v) >= Math.min(r.width, r.height) / 2) return "50%";
-        // The face, not its fallbacks: "Figtree Variable" is Figtree's variable build.
+        // the face only, not its fallbacks
         if (n === "font-family")
           return v
             .split(",")[0]
@@ -141,7 +141,7 @@ for (const part of parts)
       const art = await pageOf(`${designs.base}/${part.artifact.file}`, width, theme, true);
       const story = await pageOf(
         // the artifact is the wren look; raycast is only the toolbar default
-        `${storyBase}/iframe.html?id=${part.story.id}&viewMode=story&globals=look:wren;theme:${theme}`,
+        `${storyBase}/iframe.html?id=${part.story.id}&viewMode=story&globals=look:plain;theme:${theme}`,
         width,
         theme,
         false,

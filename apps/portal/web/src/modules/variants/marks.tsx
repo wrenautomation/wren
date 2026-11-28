@@ -143,7 +143,7 @@ const TONES = [
   { v: "bad", label: "Breaks", icon: "close", on: "bg-(--ui-bad-tint) text-(--ui-bad)" },
 ] as const;
 const TONE_CHIP =
-  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-(--ui-leaf-chip) border-0 bg-(--ui-fill) px-2.5 text-[13px] font-semibold text-(--ui-ink-2) transition-colors hover:text-(--ui-ink) pointer-coarse:h-11";
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-(--ui-radius) border-0 bg-(--ui-fill) px-2.5 text-[13px] font-semibold text-(--ui-ink-2) transition-colors hover:text-(--ui-ink) pointer-coarse:h-11";
 
 /** The note on a waiting anchor: where, works or breaks, why. Enter saves, Esc drops it. */
 function NoteStrip({

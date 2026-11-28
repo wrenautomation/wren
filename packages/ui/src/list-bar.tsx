@@ -300,9 +300,9 @@ export function useLastUsed(
   }, [keep, json, key, meta.id]);
 }
 
-/** A view's tab: a small pill (the artifact's `.nt-top` buttons), 13 px 600, a leaf of 4 and 10; the row's `TabBar` slides the tint behind the one on screen. */
+/** A view's tab: a small pill (the artifact's `.nt-top` buttons), 13 px 600, the control radius; the row's `TabBar` slides the tint behind the one on screen. */
 export const TAB =
-  "relative isolate flex shrink-0 items-center gap-1.5 rounded-[4px_10px_4px_10px] px-[9px] py-1.5 text-[13px] font-semibold no-underline transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-accent-wash) motion-reduce:transition-none";
+  "relative isolate flex shrink-0 items-center gap-1.5 rounded-(--ui-radius) px-[9px] py-1.5 text-[13px] font-semibold no-underline transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-accent-wash) motion-reduce:transition-none";
 export const tabTone = (on: boolean) =>
   on ? "text-(--ui-active) hover:bg-transparent" : "text-(--ui-ink-3) hover:text-(--ui-ink)";
 
@@ -570,10 +570,10 @@ function PhoneViews({ tabs, more, menu }: { tabs: ViewTab[]; more: ViewTab[]; me
 }
 
 const ITEM =
-  "flex h-8 pointer-coarse:h-11 w-full items-center gap-2 rounded-(--ui-leaf-nav) border-0 bg-transparent px-1.5 text-left text-[13px] text-(--ui-ink) hover:bg-(--ui-accent-wash) disabled:opacity-40";
-/** A field in the bar (the artifact's `.finp`): a hairline, a leaf of 6 and 10. */
+  "flex h-8 pointer-coarse:h-11 w-full items-center gap-2 rounded-(--ui-radius) border-0 bg-transparent px-1.5 text-left text-[13px] text-(--ui-ink) hover:bg-(--ui-accent-wash) disabled:opacity-40";
+/** A field in the bar (the artifact's `.finp`): a hairline, the control radius. */
 const INPUT =
-  "h-8 pointer-coarse:h-11 w-full rounded-[6px_10px_6px_10px] border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus-visible:border-(--ui-focus) focus-visible:shadow-[0_0_0_1px_var(--ui-focus)]";
+  "h-8 pointer-coarse:h-11 w-full rounded-(--ui-radius) border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus-visible:border-(--ui-focus) focus-visible:shadow-[0_0_0_1px_var(--ui-focus)]";
 /** A view's name box: the bar's field over the kit's input. */
 const NAME_BOX = cn(INPUT, "md:text-[13px]");
 const sayOf = (err: unknown) => (err instanceof Error ? err.message : String(err));

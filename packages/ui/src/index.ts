@@ -652,7 +652,6 @@ export {
 } from "./sources.js";
 export { SplitGhost, SplitPanel, type SplitRow, sliceColor } from "./split.js";
 export { HOLD, type JobStep, type StepCard, type StepState, Steps } from "./steps.js";
-export { Sweep } from "./sweep.js";
 export { RecordSwitch, type SwitchWait } from "./switch-bar.js";
 export { TabBar } from "./tab-bar.js";
 export {
@@ -673,19 +672,20 @@ export {
   applyTheme,
   BASE,
   dropPreloadedLook,
-  isShowcase,
+  GLASS,
+  LOOK_NAMES,
   LOOK_NOTES,
   PRESETS,
   type PresetName,
+  RETIRED,
   readTheme,
-  SHOWCASE,
-  type ShowcaseName,
   type Theme,
   TOKENS,
   type Token,
   themeVars,
   usePageTheme,
   wholeVars,
+  withGlass,
 } from "./theme.js";
 export {
   type MiniLine,

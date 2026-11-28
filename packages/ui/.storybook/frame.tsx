@@ -3,22 +3,23 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
 import { QUERIES } from "../src/data/query.js";
 import { HintLayer } from "../src/hint-layer.js";
-import { PRESETS, SHOWCASE, type Theme, usePageTheme } from "../src/theme.js";
+import { PRESETS, type Theme, usePageTheme, withGlass } from "../src/theme.js";
 import { Feedback } from "./feedback.js";
 
 /**
  * The frame every story renders in, shared by each Storybook (`@wren/ui/storybook/frame`): the
- * portal's look (the `look` toolbar picks the pair, the `theme` toolbar its light or dark), the one query
+ * portal's look (the `look` toolbar picks Wren's workspace or a client's, the `theme` toolbar light or dark), the one query
  * client and the hover-text layer. Each Storybook's preview adds its own stylesheet. The cache is
  * cleared on each story, so one story's answer never shows in the next.
  */
-/** Each look in the toolbar, light and dark. */
+/** Each workspace in the toolbar, light and dark: Wren's wears the glass, a client's none. */
 const LOOKS = {
-  wren: { light: PRESETS.wren, dark: PRESETS.night },
-  raycast: { light: SHOWCASE.raycast, dark: SHOWCASE["raycast-night"] },
+  glass: { light: withGlass(PRESETS.wren), dark: withGlass(PRESETS.night) },
+  plain: { light: PRESETS.wren, dark: PRESETS.night },
 } satisfies Record<string, { light: Theme; dark: Theme }>;
 type LookName = keyof typeof LOOKS;
-const lookName = (v: unknown): LookName => (v === "wren" ? "wren" : "raycast");
+// old links: wren was a client's look, raycast Wren's
+const lookName = (v: unknown): LookName => (v === "plain" || v === "wren" ? "plain" : "glass");
 
 function Frame({
   id,
@@ -90,12 +91,12 @@ export const preview: Preview = {
   decorators: [frame],
   globalTypes: {
     look: {
-      description: "The look pair: wren (wren and night) or raycast (raycast and raycast-night)",
+      description: "Wren's workspace (glass) or a client's (plain)",
       toolbar: {
         title: "Look",
         items: [
-          { value: "wren", title: "Wren" },
-          { value: "raycast", title: "Raycast" },
+          { value: "glass", title: "Wren's" },
+          { value: "plain", title: "A client's" },
         ],
         dynamicTitle: true,
       },
@@ -113,7 +114,7 @@ export const preview: Preview = {
       },
     },
   },
-  initialGlobals: { look: "raycast", theme: "light" }, // Wren's own look (2026-11-27)
+  initialGlobals: { look: "glass", theme: "light" }, // Wren's workspace
   parameters: {
     // Frame pads the story itself (24px), or not for `layout: "fullscreen"`.
     layout: "padded",

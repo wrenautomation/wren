@@ -300,7 +300,7 @@ const LOOKS = {
     row: "border-b border-(--ui-hair) align-middle",
     td: "py-[7px] pr-2.5",
   },
-  // The artifact's `.tw` table (#diff): a raised panel on the leaf corners.
+  // The artifact's `.tw` table (#diff): a raised panel with the card radius.
   framed: {
     wrap: "bg-(--ui-paper) shadow-(--ui-raise) [border-radius:6px_24px_6px_24px]",
     table: "w-full border-collapse text-[14px] [&_tbody>tr:last-child]:border-b-0",

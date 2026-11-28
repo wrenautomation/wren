@@ -10,7 +10,7 @@ import { ADMIN } from "../mocks/data/me.js";
 import { pageAt, storyHref } from "../mocks/page.js";
 import { docked, LONG, onPhone, PREFS } from "./docked.js";
 
-const meta: Meta = { title: "Aerie Tasks", globals: { look: "raycast" } };
+const meta: Meta = { title: "Aerie Tasks", globals: { look: "glass" } };
 export default meta;
 
 const WAIT = { timeout: 5000 };

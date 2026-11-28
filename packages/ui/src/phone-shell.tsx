@@ -496,10 +496,10 @@ function useEdgeBack(link: RefObject<HTMLAnchorElement | null> | null) {
 // --- The bottom tabs ------------------------------------------------------------------------
 
 const TAB =
-  "group relative flex min-w-0 flex-col items-center justify-center gap-[2px] border-0 bg-transparent p-0 text-[10.5px] leading-none font-medium text-(--ui-ink-2) no-underline [-webkit-tap-highlight-color:transparent] aria-[current=page]:font-semibold aria-[current=page]:text-(--ui-ink) aria-expanded:font-semibold aria-expanded:text-(--ui-ink)";
-/** The icon's seat: the sidebar's leaf (3 and 12) in the tint under the tab on screen; it gives a little under a thumb. */
+  "group relative flex flex-col items-center justify-center gap-[2px] border-0 bg-transparent p-0 text-[10.5px] leading-none font-medium whitespace-nowrap text-(--ui-ink-2) no-underline [-webkit-tap-highlight-color:transparent] aria-[current=page]:font-semibold aria-[current=page]:text-(--ui-ink) aria-expanded:font-semibold aria-expanded:text-(--ui-ink)";
+/** The icon's seat: the sidebar's radius in the tint under the tab on screen; it gives a little under a thumb. */
 const SEAT =
-  "relative grid h-[30px] w-[52px] place-items-center rounded-(--ui-leaf-nav) transition-[background-color,scale] duration-150 ease-(--ui-ease) group-active:scale-[0.9] group-aria-[current=page]:bg-(--ui-accent-tint) group-aria-expanded:bg-(--ui-accent-tint)";
+  "relative grid h-[30px] w-[min(52px,100%)] place-items-center rounded-(--ui-radius) transition-[background-color,scale] duration-150 ease-(--ui-ease) group-active:scale-[0.9] group-aria-[current=page]:bg-(--ui-accent-tint) group-aria-expanded:bg-(--ui-accent-tint)";
 /** What waits under a tab: the sidebar's count pill (the artifact's `.nav .n`) at the icon's top right. */
 const BADGE =
   "absolute top-[-3px] left-[30px] h-[17px] min-w-[17px] rounded-full bg-(--ui-primary) px-[5px] text-center text-[11px]/[17px] font-semibold text-(--ui-on-accent) tabular-nums in-data-[counts=off]:hidden";
@@ -519,7 +519,8 @@ function TabFace({
         <Icon name={icon} size={22} />
         {count ? <span className={BADGE}>{count > 99 ? "99+" : num(count)}</span> : null}
       </span>
-      <span className="max-w-full wrap-anywhere whitespace-normal px-1">{label}</span>
+      {/* one line: a column grows to its word, never splits it */}
+      <span>{label}</span>
     </>
   );
 }
@@ -553,7 +554,7 @@ export function PhoneTabs({
         !hidden && "max-[900px]:block",
       )}
     >
-      <ul className="mx-auto grid h-[54px] max-w-[640px] list-none grid-flow-col auto-cols-fr">
+      <ul className="mx-auto grid h-[54px] max-w-[640px] list-none grid-flow-col auto-cols-[minmax(min-content,1fr)]">
         {walk.tabs.map((t) => {
           const on = !apps && t.id === lit;
           const go = walk.tap(t);
@@ -601,7 +602,7 @@ export function PhoneTabs({
 
 /** A sheet's row: the sidebar's row at a thumb's height, the page on screen in the tint. */
 const SHEET_ROW =
-  "mx-2 flex min-h-12 items-center gap-3 rounded-(--ui-leaf-nav) px-2 text-[16px] text-(--ui-ink) no-underline active:bg-(--ui-accent-wash) aria-[current=page]:bg-(--ui-accent-tint) aria-[current=page]:font-semibold";
+  "mx-2 flex min-h-12 items-center gap-3 rounded-(--ui-radius) px-2 text-[16px] text-(--ui-ink) no-underline active:bg-(--ui-accent-wash) aria-[current=page]:bg-(--ui-accent-tint) aria-[current=page]:font-semibold";
 /** A sheet's group heading: the sidebar's `.nl`, held at the top while its rows pass under. */
 const SHEET_HEAD =
   "sticky top-0 z-1 bg-(--ui-paper) px-4 pt-3 pb-1 text-[12px] leading-[1.55] font-semibold text-(--ui-ink-3)";
@@ -641,9 +642,9 @@ const TILE_BADGE =
   "absolute -top-2 -right-2 min-w-[18px] rounded-full bg-(--ui-primary) px-[5px] text-center text-[11px]/[17px] font-semibold text-(--ui-on-accent) tabular-nums in-data-[counts=off]:hidden";
 const TILE =
   "flex min-w-0 flex-col items-center gap-1.5 py-2 text-center text-[12px] leading-tight font-medium text-(--ui-ink) no-underline active:opacity-60";
-/** An app's mark: paper on the raise with the cards' leaf (4 and 14); the open app in the tint. */
+/** An app's mark: paper on the raise with the card radius; the open app in the tint. */
 const TILE_MARK =
-  "relative grid size-14 place-items-center rounded-[4px_14px_4px_14px] bg-(--ui-paper) text-(--ui-ink-2) shadow-(--ui-raise) in-aria-[current=page]:bg-(--ui-accent-tint) in-aria-[current=page]:text-(--ui-ink)";
+  "relative grid size-14 place-items-center rounded-(--ui-radius-panel) bg-(--ui-paper) text-(--ui-ink-2) shadow-(--ui-raise) in-aria-[current=page]:bg-(--ui-accent-tint) in-aria-[current=page]:text-(--ui-ink)";
 
 /**
  * Every app, as a phone's home screen: by area, a grid of marks. Whose workspace it is and his

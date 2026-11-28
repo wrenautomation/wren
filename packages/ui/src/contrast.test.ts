@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { failingPairs, lookColors, NEED, pairsOf, ratioOf } from "./contrast.js";
 import { VARIANTS } from "./palette-brand.js";
-import { NIGHT_CHARTS, NIGHT_LINES, PRESETS, readTheme, SHOWCASE, type Theme } from "./theme.js";
+import { NIGHT_CHARTS, NIGHT_LINES, PRESETS, readTheme, type Theme, withGlass } from "./theme.js";
 
 const said = (look: Theme) =>
   failingPairs(look).map((p) => `${p.text} on ${p.on} ${p.ratio.toFixed(2)}:1`);
 
 describe("every text color on every ground", () => {
-  it.each(Object.entries({ ...PRESETS, ...SHOWCASE }))("reads at 4.5:1 in %s", (_name, look) => {
+  it.each(
+    Object.entries({
+      ...PRESETS,
+      glass: withGlass(PRESETS.wren),
+      "glass-night": withGlass(PRESETS.night),
+    }),
+  )("reads at 4.5:1 in %s", (_name, look) => {
     expect(said(look)).toEqual([]);
   });
 
@@ -18,7 +24,7 @@ describe("every text color on every ground", () => {
     "reads at 4.5:1 in a look made from %s, %s",
     (color, variant) => {
       for (const scheme of ["light", "dark"] as const)
-        for (const preset of ["wren", "riso"])
+        for (const preset of ["wren", "night"])
           expect(
             said(readTheme({ preset, brand: { color, variant, scheme } })),
             `${scheme} ${preset}`,

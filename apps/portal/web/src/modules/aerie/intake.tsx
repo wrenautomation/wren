@@ -322,7 +322,7 @@ function Pending({ words }: { words: string }) {
     <article
       aria-busy="true"
       aria-label="Filing"
-      className="grid gap-3 rounded-(--ui-leaf-button) bg-(--ui-wash) p-4 [animation:ui-fade_.15s_both]"
+      className="grid gap-3 rounded-(--ui-radius) bg-(--ui-wash) p-4 [animation:ui-fade_.15s_both]"
     >
       <header className="flex items-center gap-x-2 text-[13.5px] leading-[20px]">
         <span className="font-semibold text-(--ui-ink)">You</span>
@@ -371,7 +371,7 @@ function stateLine(r: Receipt): ReactNode {
 function ReceiptCard({ r }: { r: Receipt }) {
   const line = stateLine(r);
   return (
-    <article className="grid gap-3 rounded-(--ui-leaf-button) bg-(--ui-wash) p-4 max-sm:p-3">
+    <article className="grid gap-3 rounded-(--ui-radius) bg-(--ui-wash) p-4 max-sm:p-3">
       <header className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px] leading-[20px]">
         <Icon
           name={r.kind === "voice" ? "mic" : "edit"}
@@ -421,7 +421,7 @@ function ReceiptCard({ r }: { r: Receipt }) {
 function TaskLine({ t }: { t: TaskRow }) {
   const dup = t.labels.includes("maybe-dup");
   return (
-    <div className="grid gap-1 rounded-(--ui-leaf-button) px-2 py-1.5 text-[13.5px] leading-[20px] hover:bg-(--ui-fill)">
+    <div className="grid gap-1 rounded-(--ui-radius) px-2 py-1.5 text-[13.5px] leading-[20px] hover:bg-(--ui-fill)">
       <a
         href={href(TASKS, { task: t.id })}
         className="font-medium wrap-anywhere text-(--ui-link) no-underline underline-offset-2 hover:underline focus-visible:underline"

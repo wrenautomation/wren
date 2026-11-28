@@ -11,7 +11,7 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex size-full flex-col overflow-hidden rounded-(--ui-leaf-sheet)! bg-popover p-1 text-popover-foreground",
+        "flex size-full flex-col overflow-hidden rounded-(--ui-radius-sheet)! bg-popover p-1 text-popover-foreground",
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ function CommandDialog({
       </DialogHeader>
       <DialogContent
         className={cn(
-          "top-1/3 translate-y-0 overflow-hidden rounded-(--ui-leaf-sheet)! p-0 data-open:animate-none data-closed:animate-none",
+          "top-1/3 translate-y-0 overflow-hidden rounded-(--ui-radius-sheet)! p-0 data-open:animate-none data-closed:animate-none",
           className,
         )}
         showCloseButton={showCloseButton}
@@ -63,7 +63,7 @@ function CommandInput({
 }) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-auto! min-h-[38px] rounded-(--ui-leaf-button)! border-(--ui-hair) bg-transparent shadow-none! *:data-[slot=input-group-addon]:pl-3!">
+      <InputGroup className="h-auto! min-h-[38px] rounded-(--ui-radius)! border-(--ui-hair) bg-transparent shadow-none! *:data-[slot=input-group-addon]:pl-3!">
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
@@ -154,7 +154,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-3 rounded-(--ui-leaf-button) px-1 py-2.5 text-[14px]/[1.55] font-semibold outline-hidden select-none border-t border-(--ui-hair) first:border-t-0 data-selected:border-transparent [[data-selected]+&]:border-transparent data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-(--ui-wash) data-selected:text-(--ui-ink) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
+        "group/command-item relative flex cursor-default items-center gap-3 rounded-(--ui-radius) px-1 py-2.5 text-[14px]/[1.55] font-semibold outline-hidden select-none border-t border-(--ui-hair) first:border-t-0 data-selected:border-transparent [[data-selected]+&]:border-transparent data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-(--ui-wash) data-selected:text-(--ui-ink) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
         className,
       )}
       {...props}
@@ -173,7 +173,7 @@ function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) 
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto rounded-(--ui-leaf-chip) bg-(--ui-fill) px-2.5 py-[3px] text-[12.5px]/[1.55] font-semibold text-(--ui-ink-2)",
+        "ml-auto rounded-(--ui-radius) bg-(--ui-fill) px-2.5 py-[3px] text-[12.5px]/[1.55] font-semibold text-(--ui-ink-2)",
         className,
       )}
       {...props}

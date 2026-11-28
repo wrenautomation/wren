@@ -47,6 +47,7 @@ import {
   useHand,
   usePref,
   type Viewer,
+  withGlass,
 } from "@wren/ui";
 import { preloadMetro } from "@wren/ui/metro";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
@@ -59,7 +60,7 @@ import { dictation } from "./dictation/index.js";
 import { useShareFlags } from "./flags.js";
 import { useCall } from "./load.js";
 import { keep, recall } from "./local.js";
-import { LookProvider, WREN_HOME_LOOK } from "./look-pref.js";
+import { LookProvider, THEME_KEY } from "./look-pref.js";
 import { FocusPage } from "./map/FocusPage.js";
 import { type FocusAt, focusAtOf, focusKey } from "./map/focus.js";
 import { MapHome } from "./map/Home.js";
@@ -82,7 +83,6 @@ import { openViewAs, VIEW_AS_HREF, ViewAsPicker, ViewAsStrip } from "./view-as.j
 import { appTotal, useWaiting } from "./waiting.js";
 
 const WORKSPACE_KEY = "wren.portal.workspace";
-const THEME_KEY = "wren.portal.theme";
 /** The look last shown, painted by public/look.js before `me` answers on the next load. */
 const LOOK_KEY = "wren.portal.look";
 /** A link under the Layout settings. */
@@ -440,10 +440,12 @@ export function App() {
     keep(WORKSPACE_KEY, named);
   }, [named]);
 
-  const theme = useLook(
+  const look = useLook(
     route.params,
-    wren ? (myLook.value ?? WREN_HOME_LOOK) : clients.find((c) => c.id === current?.id)?.look,
+    wren ? myLook.value : clients.find((c) => c.id === current?.id)?.look,
   );
+  // Wren's own workspace wears the glass over its look; a client's never does (D4a).
+  const theme = wren ? withGlass(look) : look;
   // Once this login's look is known, it replaces the preloaded one and is kept for the next load.
   const lookKnown = me.data !== null && (!operator || myLook.ready);
   const lookVars = JSON.stringify(themeVars(theme));

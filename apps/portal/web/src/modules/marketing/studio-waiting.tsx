@@ -666,7 +666,7 @@ function KindMark({ idea, line }: { idea: Waiting; line: MetroLine | undefined }
   );
 }
 
-/** A platform a draft goes to, as the board's small tag: 11 px, 600, a fill, a leaf. */
+/** A platform a draft goes to, as the board's small tag: 11 px, 600, a fill, rounded. */
 const PLATFORM_TAG =
   "inline-flex items-center px-[7px] py-[3px] text-[11px] leading-[14px] font-semibold text-(--ui-ink-2) bg-(--ui-fill) [border-radius:4px_8px] whitespace-nowrap";
 

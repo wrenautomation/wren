@@ -37,12 +37,12 @@ interface ButtonLook {
 }
 
 /**
- * shadcn's button as the artifact's `.btn`: a leaf hint for corners, sentence case, accent. The
+ * shadcn's button as the artifact's `.btn`: the control radius, sentence case, accent. The
  * primary keeps a press edge under it and sinks 3 px when pressed; the secondary (`.btn.q`) is
  * paper with a hairline and a hairline edge. No hover fill: the press is the feedback.
  */
 const BUTTON =
-  "h-auto gap-[0.8em] px-4 py-[9px] border-0 rounded-(--ui-leaf-button) bg-(--ui-primary) text-(--ui-on-accent) font-(family-name:--ui-font) font-(--ui-button-weight) text-[14px]/[1.55] tracking-(--ui-button-tracking) [text-transform:var(--ui-button-case)] no-underline whitespace-nowrap cursor-pointer transition-[transform,box-shadow] duration-[120ms] ease-[ease] hover:bg-(--ui-primary) disabled:opacity-40 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)";
+  "h-auto gap-[0.8em] px-4 py-[9px] border-0 rounded-(--ui-radius) bg-(--ui-primary) text-(--ui-on-accent) font-(family-name:--ui-font) font-(--ui-button-weight) text-[14px]/[1.55] tracking-(--ui-button-tracking) [text-transform:var(--ui-button-case)] no-underline whitespace-nowrap cursor-pointer transition-[transform,box-shadow] duration-[120ms] ease-[ease] hover:bg-(--ui-primary) disabled:opacity-40 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)";
 const BUTTON_SIZE = {
   md: "",
   sm: "px-3.5 [--ui-act-pad:14px] py-1.5 text-[13px]/[1.55]",
@@ -182,7 +182,7 @@ export function ButtonLink({
 export type TagTone = "neutral" | "accent" | "needs" | "warn" | "green" | "bad";
 
 const TAG =
-  "h-auto w-auto max-w-full gap-1.5 [--ui-gap:6px] px-2.5 py-[3px] border-0 rounded-(--ui-leaf-chip) text-[12.5px]/[1.55] font-semibold whitespace-nowrap overflow-visible [&_b]:font-semibold";
+  "h-auto w-auto max-w-full gap-1.5 [--ui-gap:6px] px-2.5 py-[3px] border-0 rounded-(--ui-radius) text-[12.5px]/[1.55] font-semibold whitespace-nowrap overflow-visible [&_b]:font-semibold";
 const TAG_TONE: Record<TagTone, string> = {
   neutral: "bg-(--ui-fill) text-(--ui-ink-2) [&_b]:text-(--ui-ink)",
   accent: "bg-(--ui-accent-tint) text-(--ui-live)",

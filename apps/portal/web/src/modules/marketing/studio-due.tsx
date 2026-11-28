@@ -2,7 +2,7 @@
  * Studio's head: what the plan still asks for this week, a card per piece, and the New row, a card
  * per kind. A due card opens where that piece gets made; a New card opens compose with that kind.
  * The look is the Studio board's (artifact 5kYdr7PN, "Studio · this week" and "Studio on the
- * phone"): leaf cards raised on the canvas, a 5-wide grid on a desk, a row that scrolls on a phone.
+ * phone"): cards raised on the canvas, a 5-wide grid on a desk, a row that scrolls on a phone.
  */
 import type { Platform } from "@wren/core/autobrowse/platforms";
 import type { MetroLine } from "@wren/pipeline/metro";
@@ -12,9 +12,9 @@ import { href } from "../../route.js";
 import { type Due, placeName } from "./cadence.js";
 import { offeredFor } from "./studio-common.js";
 
-/** A leaf card raised on the canvas: paper, the panel's corners, the raise's ring and shade. */
+/** A card raised on the canvas: paper, the panel's corners, the raise's ring and shade. */
 export const CARD =
-  "block min-w-0 bg-(--ui-paper) rounded-(--ui-leaf-panel) shadow-(--ui-raise) text-(--ui-ink) no-underline";
+  "block min-w-0 bg-(--ui-paper) rounded-(--ui-radius-panel) shadow-(--ui-raise) text-(--ui-ink) no-underline";
 
 /**
  * A card that opens something (New, a due piece): it lifts 1 px on hover with an accent ring, on

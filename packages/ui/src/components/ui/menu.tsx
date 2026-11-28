@@ -36,7 +36,7 @@ function MenuContent({
           ref={popup}
           data-slot="menu-content"
           className={cn(
-            "z-50 flex w-60 origin-(--transform-origin) flex-col rounded-(--ui-leaf-box) bg-popover p-1 text-sm text-popover-foreground shadow-(--ui-float) outline-hidden duration-100 ease-(--ui-ease) data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "z-50 flex w-60 origin-(--transform-origin) flex-col rounded-(--ui-radius-panel) bg-popover p-1 text-sm text-popover-foreground shadow-(--ui-float) outline-hidden duration-100 ease-(--ui-ease) data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
             SHEET,
           )}
@@ -69,7 +69,7 @@ function MenuRadioItem({
     <MenuPrimitive.RadioItem
       closeOnClick={closeOnClick}
       className={cn(
-        "flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-[calc(var(--ui-leaf-box)-4px)] px-2 py-1 text-left text-[13px] text-(--ui-ink) outline-none select-none data-highlighted:bg-(--ui-hover) max-[900px]:min-h-11",
+        "flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-[calc(var(--ui-radius-panel)-4px)] px-2 py-1 text-left text-[13px] text-(--ui-ink) outline-none select-none data-highlighted:bg-(--ui-hover) max-[900px]:min-h-11",
         className,
       )}
       {...props}

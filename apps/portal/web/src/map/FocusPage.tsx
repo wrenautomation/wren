@@ -87,7 +87,7 @@ function AttachRow({ a, onRemove }: { a: Attach; onRemove?: (() => void) | undef
   const name = a.label ?? a.ref;
   return (
     <li className="flex items-center gap-2.5 text-[13px]">
-      <span className="min-w-[34px] rounded-(--ui-leaf-chip) bg-(--ui-wash) px-1.5 py-1 text-center text-[10px] font-bold tracking-[.04em] text-(--ui-link) uppercase">
+      <span className="min-w-[34px] rounded-(--ui-radius) bg-(--ui-wash) px-1.5 py-1 text-center text-[10px] font-bold tracking-[.04em] text-(--ui-link) uppercase">
         {KIND_WORD[a.kind]}
       </span>
       <span className="min-w-0 flex-1">
@@ -285,7 +285,7 @@ function Attached({
           <ul className="grid list-none gap-2">
             {apps.map(([label, to]) => (
               <li key={label} className="flex items-center gap-2.5 text-[13px]">
-                <span className="min-w-[34px] rounded-(--ui-leaf-chip) bg-(--ui-wash) px-1.5 py-1 text-center text-[10px] font-bold tracking-[.04em] text-(--ui-ink-2) uppercase">
+                <span className="min-w-[34px] rounded-(--ui-radius) bg-(--ui-wash) px-1.5 py-1 text-center text-[10px] font-bold tracking-[.04em] text-(--ui-ink-2) uppercase">
                   App
                 </span>
                 <a href={to} className="font-semibold text-(--ui-ink) no-underline hover:underline">
@@ -314,7 +314,7 @@ function Attached({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="mt-1.5 cursor-pointer rounded-(--ui-leaf-button) border border-dashed border-(--ui-ink-3) bg-transparent px-2.5 py-[7px] text-left text-[13px] font-[650] text-(--ui-link)"
+            className="mt-1.5 cursor-pointer rounded-(--ui-radius) border border-dashed border-(--ui-ink-3) bg-transparent px-2.5 py-[7px] text-left text-[13px] font-[650] text-(--ui-link)"
           >
             + Attach
           </button>
@@ -356,7 +356,7 @@ function PartsBar({
           <li
             key={`${p.kind}:${p.id}`}
             className={cx(
-              "inline-flex h-8 items-center gap-0.5 rounded-(--ui-leaf-chip) bg-(--ui-wash) pl-2.5 text-[13px] font-semibold pointer-coarse:h-11",
+              "inline-flex h-8 items-center gap-0.5 rounded-(--ui-radius) bg-(--ui-wash) pl-2.5 text-[13px] font-semibold pointer-coarse:h-11",
               focus.parts.length > 1 ? "pr-1" : "pr-2.5",
             )}
           >
@@ -367,7 +367,7 @@ function PartsBar({
               <button
                 type="button"
                 onClick={() => onParts(focus.parts.filter((x) => x !== p))}
-                className="inline-flex size-6 cursor-pointer items-center justify-center rounded-(--ui-leaf-chip) border-0 bg-transparent text-(--ui-ink-3) hover:bg-(--ui-hover) hover:text-(--ui-ink)"
+                className="inline-flex size-6 cursor-pointer items-center justify-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-3) hover:bg-(--ui-hover) hover:text-(--ui-ink)"
                 {...tipProps(`Drop ${name}`, { as: "name" })}
               >
                 <Icon name="close" size={13} />

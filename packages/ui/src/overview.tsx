@@ -346,7 +346,7 @@ function useTileStat(
 }
 
 /**
- * A period tile under Overview E (artifact `.tr`): a leaf card with its label and stretch, the
+ * A period tile under Overview E (artifact `.tr`): a card with its label and stretch, the
  * number, a bar a day and the change against the stretch before.
  */
 function TrendCard({
@@ -560,7 +560,7 @@ export function Spark({ series, slots }: { series: RecordsStat["series"]; slots:
           // biome-ignore lint/suspicious/noArrayIndexKey: the seven slots never move
           key={i}
           className={cn(
-            "block flex-1 rounded-[1px_3px_1px_3px]",
+            "block flex-1 rounded-[2px]",
             v ? "bg-(--ui-chart-1) opacity-75" : "h-0.5 bg-(--ui-fill)",
           )}
           style={v ? { height: `${Math.round((v / max) * 100)}%` } : undefined}

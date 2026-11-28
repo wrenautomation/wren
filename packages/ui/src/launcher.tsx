@@ -1,6 +1,6 @@
 /**
  * The launcher: one card per app, each opening into that app's pages. More apps make more cards,
- * never a longer menu. A card is the artifact's `.links a`: paper on the raise, a leaf of 4 and 14,
+ * never a longer menu. A card is the artifact's `.links a`: paper on the raise, the panel radius,
  * its name in 650, one line in ink-2; it lifts 2 px with an accent ring under the pointer.
  */
 import type { ReactNode } from "react";
@@ -43,7 +43,7 @@ export function AppCard({
   return (
     <li>
       <a
-        className="flex h-full flex-col gap-0.5 rounded-[4px_14px_4px_14px] bg-(--ui-paper) px-4 py-3 text-[15px] leading-[1.55] text-(--ui-ink) no-underline shadow-(--ui-raise) transition-[transform,box-shadow] duration-200 ease-(--ui-ease) hover:-translate-y-0.5 hover:shadow-[var(--ui-raise),0_0_0_2px_var(--ui-focus)] focus-visible:-translate-y-0.5 focus-visible:shadow-[var(--ui-raise),0_0_0_2px_var(--ui-focus)] focus-visible:outline-none"
+        className="flex h-full flex-col gap-0.5 rounded-(--ui-radius-panel) bg-(--ui-paper) px-4 py-3 text-[15px] leading-[1.55] text-(--ui-ink) no-underline shadow-(--ui-raise) transition-[transform,box-shadow] duration-200 ease-(--ui-ease) hover:-translate-y-0.5 hover:shadow-[var(--ui-raise),0_0_0_2px_var(--ui-focus)] focus-visible:-translate-y-0.5 focus-visible:shadow-[var(--ui-raise),0_0_0_2px_var(--ui-focus)] focus-visible:outline-none"
         href={href}
       >
         <span className="flex min-w-0 items-center gap-[9px]">

@@ -229,7 +229,7 @@ export const tintWash = (tint: number) => `color-mix(in srgb, ${tintColor(tint)}
 export const lineColor = (line: number) =>
   line < 0 ? "var(--ui-ink-3)" : `var(--ui-line-${((line % 8) + 8) % 8})`;
 
-/** A stage's mark: an 8px leaf square in its lane's colour, before the stage's label. */
+/** A stage's mark: an 8px rounded square in its lane's colour, before the stage's label. */
 export function StageSquare({ line, className }: { line: number; className?: string }) {
   return (
     <span

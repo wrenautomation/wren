@@ -7,7 +7,7 @@ import { pageAt } from "../mocks/page.js";
 import { fakeRelay } from "../mocks/relay.js";
 import { PANEL_KEYS } from "../modules/agent/panel.js";
 
-export const PREFS = { "console/prefs": () => ({ display: { sidebar: "top" }, look: "raycast" }) };
+export const PREFS = { "console/prefs": () => ({ display: { sidebar: "top" } }) };
 export const STORED = "00000000-0000-4000-8000-000000000001";
 export const LONG = { timeout: 30_000 };
 export const onPhone = () => matchMedia("(max-width: 900px)").matches;

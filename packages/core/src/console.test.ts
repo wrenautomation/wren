@@ -18,7 +18,7 @@ import {
   loopsOf,
   makeConsolePortal,
   nowAtLabels,
-  SHOWCASE_LOOKS,
+  setsGlass,
   settingShown,
   toCsv,
 } from "./console.js";
@@ -597,13 +597,19 @@ describe("nowAtLabels", () => {
   });
 });
 
-describe("SHOWCASE_LOOKS", () => {
-  it("names the same looks as @wren/ui's SHOWCASE", async () => {
+describe("setsGlass", () => {
+  it("refuses every token @wren/ui's GLASS sets, and nothing else", async () => {
     const { readFileSync } = await import("node:fs");
     const ui = readFileSync(new URL("../../ui/src/theme.tsx", import.meta.url), "utf8");
-    const start = ui.indexOf("export const SHOWCASE = {");
+    const start = ui.indexOf("export const GLASS = {");
     const block = ui.slice(start, ui.indexOf("} satisfies", start));
-    const names = [...block.matchAll(/^ {2}"?([a-z-]+)"?: \{/gm)].map((m) => m[1]);
-    expect(names).toEqual([...SHOWCASE_LOOKS]);
+    const keys = new Set([...block.matchAll(/^ {4}"?([a-z-]+)"?:/gm)].map((m) => m[1] as string));
+    // canvas, tile and ground are plain colours a client may set; the rest are glass
+    for (const k of ["canvas", "tile", "ground"]) keys.delete(k);
+    for (const k of keys) expect(setsGlass({ [k]: "x" }), k).toBe(true);
+    expect(setsGlass({ grain: "0.1" })).toBe(true);
+    expect(setsGlass("raycast")).toBe(false);
+    expect(setsGlass({ preset: "night", accent: "#123456" })).toBe(false);
+    expect(setsGlass(null)).toBe(false);
   });
 });

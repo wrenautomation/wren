@@ -25,8 +25,8 @@ export const GROUP_LABEL = `${LABEL_TYPE} text-(--ui-ink-3)`;
  */
 export const FLAT_HEAD = "flex flex-wrap items-center justify-between gap-x-6 gap-y-2";
 
-/** A part on the page: a raised panel on paper, its rim in the shadow, its corners a leaf. */
-export const FRAME = "relative rounded-(--ui-leaf-panel) bg-(--ui-paper) shadow-(--ui-raise)";
+/** A part on the page: a raised panel on paper, its rim in the shadow, its corners the panel radius. */
+export const FRAME = "relative rounded-(--ui-radius-panel) bg-(--ui-paper) shadow-(--ui-raise)";
 /**
  * What a framed part is headed by (artifact `.panel`): on the paper, no band and no rule, 18 px
  * from the top and 20 from the side. `ui-head` is the mark the body reads to close the gap to 12.
@@ -46,12 +46,12 @@ const ACTIONS = "flex flex-wrap items-center gap-2.5";
 export const NAV_LABEL =
   "px-2 pt-3 pb-1 text-[12px] leading-[1.55] font-semibold text-(--ui-ink-3)";
 /**
- * A row in the sidebar (the artifact's `.nav`): 6 px by 8, 14 px ink (text roles, 11-16), a leaf of 3 and 12; the
- * row on screen is tinted and bolder, and `ui-nav-sweep` draws its arc. Hover is the wash a task
+ * A row in the sidebar (the artifact's `.nav`): 6 px by 8, 14 px ink (text roles, 11-16), 8 px corners; the
+ * row on screen is tinted and bolder. Hover is the wash a task
  * row takes. Snug density takes 3 px off each side.
  */
 export const NAV_ROW =
-  "ui-nav-sweep flex w-full min-w-0 items-center gap-[9px] rounded-(--ui-leaf-nav) px-2 py-1.5 in-data-[density=snug]:py-[3px] text-[14px] leading-[1.55] text-(--ui-ink) no-underline transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink) [&>svg]:[stroke-width:1.8]";
+  "flex w-full min-w-0 items-center gap-[9px] rounded-(--ui-radius) px-2 py-1.5 in-data-[density=snug]:py-[3px] text-[14px] leading-[1.55] text-(--ui-ink) no-underline transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink) [&>svg]:[stroke-width:1.8]";
 /** The sidebar row on screen (`.nav[aria-current]`). */
 export const NAV_ON =
   "aria-[current=page]:bg-(--ui-accent-tint) aria-[current=page]:font-semibold aria-[current=page]:text-(--ui-ink) aria-[current=true]:bg-(--ui-accent-tint) aria-[current=true]:font-semibold aria-[current=true]:text-(--ui-ink)";
@@ -101,8 +101,8 @@ export function ProductMark({ name, className }: { name: string; className?: str
   return (
     <span
       className={cx(
-        // Tag's metrics and leaf; the ring from ink-3, so it holds on the dark look
-        "inline-flex flex-none items-center rounded-(--ui-leaf-chip) px-2.5 py-[3px] text-[12.5px]/[1.55] font-semibold whitespace-nowrap text-(--ui-ink-2) shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-ink-3)_55%,transparent)]",
+        // Tag's metrics and corners; the ring from ink-3, so it holds on the dark look
+        "inline-flex flex-none items-center rounded-(--ui-radius) px-2.5 py-[3px] text-[12.5px]/[1.55] font-semibold whitespace-nowrap text-(--ui-ink-2) shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-ink-3)_55%,transparent)]",
         className,
       )}
       {...tipProps(`Runs on ${name}`)}

@@ -971,9 +971,9 @@ function AppCrumb({
   );
 }
 
-/** A tab in the top bar: the sidebar row's leaf and tint, on one line. */
+/** A tab in the top bar: the sidebar row's radius and tint, on one line. */
 const TOP_TAB = cx(
-  "ui-nav-sweep inline-flex h-8 flex-none items-center gap-1.5 rounded-(--ui-leaf-nav) border-0 bg-transparent px-2.5 text-[14px] whitespace-nowrap text-(--ui-ink-2) no-underline transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink) data-[popup-open]:bg-(--ui-accent-wash) data-[popup-open]:text-(--ui-ink)",
+  "inline-flex h-8 flex-none items-center gap-1.5 rounded-(--ui-radius) border-0 bg-transparent px-2.5 text-[14px] whitespace-nowrap text-(--ui-ink-2) no-underline transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink) data-[popup-open]:bg-(--ui-accent-wash) data-[popup-open]:text-(--ui-ink)",
   NAV_ON,
 );
 

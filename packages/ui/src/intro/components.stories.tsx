@@ -9,7 +9,7 @@ export const Intro: StoryObj = {
       group="Components"
       lede="The shared parts every page is built from, one story per part, grouped by where they sit in the UI."
       sections={[
-        ["Shell and nav", "The frame's own marks: the leaf corner and the sweep."],
+        ["Shell and nav", "The frame and its nav."],
         ["Lists", "Records lists, rows, tables, the list bar and the peek."],
         ["Forms", "Edit forms, the draft box and account pickers."],
         ["Controls and feedback", "Buttons, actions, busy and done, confirm, steps and diffs."],

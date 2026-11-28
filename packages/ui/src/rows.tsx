@@ -1,7 +1,7 @@
 /**
  * One rows part for every list (designs/2026-10-21-crm-rows-everywhere.md): the design language's
  * Inbox F2, F3 and F4 in one. No column lines and no row lines: one hairline under the head, and
- * rows told apart by their height, the hover wash and the open tint, each a leaf-cornered band. A
+ * rows told apart by their height, the hover wash and the open tint, each a rounded band. A
  * glyph before each label; a gutter box that shows on hover; a name and an Open chip, over a
  * message's first words (F4; no avatars, L5.4); one quiet icon at the row's end; a
  * count foot. A group is a fold (F2); a click opens the peek beside the list (F3). A phone draws
@@ -358,7 +358,7 @@ const RULE =
 
 /** `cards`: the row's cells draw one outlined, rounded box; the table's spacing parts the rows. */
 const CARD_CELLS =
-  "[&>td]:border-y [&>td]:border-(--ui-hair) [&>td:first-child]:rounded-l-(--ui-leaf-panel) [&>td:first-child]:border-l [&>td:last-child]:rounded-r-(--ui-leaf-panel) [&>td:last-child]:border-r";
+  "[&>td]:border-y [&>td]:border-(--ui-hair) [&>td:first-child]:rounded-l-(--ui-radius-panel) [&>td:first-child]:border-l [&>td:last-child]:rounded-r-(--ui-radius-panel) [&>td:last-child]:border-r";
 /** px between cards: the table's border spacing and the phone list's gap; the long list counts it */
 const CARD_GAP = 6;
 
@@ -693,7 +693,7 @@ export function Rows<T>(p: RowsProps<T>) {
                     // The artifact's row hairline (`.r+.r, .gh+.r`) stays on a phone; `cards`: an outline
                     "cursor-pointer [&>[data-face]]:flex [&>[data-face]]:min-h-[42px] [&>[data-face]]:items-center active:[&>[data-face]]:bg-(--ui-accent-wash)",
                     p.cards
-                      ? "rounded-(--ui-leaf-panel) border border-(--ui-hair)"
+                      ? "rounded-(--ui-radius-panel) border border-(--ui-hair)"
                       : "[li+&>[data-face]]:shadow-[inset_0_1px_0_var(--ui-hair)]",
                     r.isOpen && "[&>[data-face]]:bg-(--ui-fill)",
                     r.picked && "[&>[data-face]]:bg-(--ui-accent-tint)",

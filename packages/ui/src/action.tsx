@@ -363,7 +363,7 @@ export function typedOf(
 }
 
 const SELECT =
-  "h-8 w-full min-w-0 rounded-[6px_10px_6px_10px] border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus-visible:border-(--ui-focus)";
+  "h-8 w-full min-w-0 rounded-(--ui-radius) border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus-visible:border-(--ui-focus)";
 
 /** One box of a form: its label, the control its type asks for, its hint. */
 export function FormBox({

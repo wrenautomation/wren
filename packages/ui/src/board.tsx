@@ -130,13 +130,13 @@ const STRIP_W = 44;
 /** least height a wide board keeps when the window is short: the page scrolls past it */
 const LEAST = 420;
 const FADE = "animate-[ui-fade_150ms_var(--ui-ease)] motion-reduce:animate-none";
-// DESIGN.md cards: the panel leaf, paper, raise; one hover signal (a fill)
+// DESIGN.md cards: the panel's corners, paper, raise; one hover signal (a fill)
 const CARD =
-  "group/card block rounded-(--ui-leaf-panel) bg-(--ui-paper) p-3 text-(--ui-ink) no-underline shadow-(--ui-raise) transition-[background-color,opacity] duration-150 ease-(--ui-ease) hover:bg-[color-mix(in_srgb,var(--ui-link)_4%,var(--ui-paper))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none";
+  "group/card block rounded-(--ui-radius-panel) bg-(--ui-paper) p-3 text-(--ui-ink) no-underline shadow-(--ui-raise) transition-[background-color,opacity] duration-150 ease-(--ui-ease) hover:bg-[color-mix(in_srgb,var(--ui-link)_4%,var(--ui-paper))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none";
 const CARD_OPEN = "bg-[color-mix(in_srgb,var(--ui-ink)_5%,var(--ui-paper))]!";
 // wide: shows on the card's hover and focus within; a coarse pointer has no hover, so always
 const MOVE =
-  "absolute top-2 right-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-(--ui-leaf-button) border-0 bg-transparent text-(--ui-ink-3) opacity-0 transition-opacity duration-150 ease-(--ui-ease) group-hover/card:opacity-100 group-focus-within/card:opacity-100 hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--ui-focus) data-popup-open:opacity-100 data-popup-open:bg-(--ui-hover) disabled:cursor-default pointer-coarse:opacity-100 pointer-coarse:size-11 pointer-coarse:top-0 pointer-coarse:right-0 motion-reduce:transition-none";
+  "absolute top-2 right-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-3) opacity-0 transition-opacity duration-150 ease-(--ui-ease) group-hover/card:opacity-100 group-focus-within/card:opacity-100 hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--ui-focus) data-popup-open:opacity-100 data-popup-open:bg-(--ui-hover) disabled:cursor-default pointer-coarse:opacity-100 pointer-coarse:size-11 pointer-coarse:top-0 pointer-coarse:right-0 motion-reduce:transition-none";
 const arrival = (id: string, lane: string) => `${id}\u0000${lane}`;
 
 /** a plain click opens in place; a modified one keeps the link's own way (new tab, window) */
@@ -516,7 +516,7 @@ function Lane<T>({
       className={cn(
         // open: ends at its last card, up to the board's height (v116); shut: the whole strip
         shut ? "h-full" : "max-h-full self-start",
-        "flex flex-none flex-col rounded-(--ui-leaf-panel) transition-[width,background-color,box-shadow] duration-200 ease-(--ui-ease) data-over:bg-[color-mix(in_srgb,var(--ui-active)_8%,transparent)] data-over:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ui-active)_55%,transparent)] motion-reduce:transition-none",
+        "flex flex-none flex-col rounded-(--ui-radius-panel) transition-[width,background-color,box-shadow] duration-200 ease-(--ui-ease) data-over:bg-[color-mix(in_srgb,var(--ui-active)_8%,transparent)] data-over:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ui-active)_55%,transparent)] motion-reduce:transition-none",
         !lane.color && WELL,
       )}
     >
@@ -529,7 +529,7 @@ function Lane<T>({
           onClick={toggle}
           className={cn(
             FADE,
-            "flex h-full w-full cursor-pointer flex-col items-center gap-2.5 rounded-(--ui-leaf-panel) border-0 bg-transparent px-0 pt-3.5 text-[13px] text-(--ui-ink-3) select-none hover:bg-(--ui-accent-wash) focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ui-focus)",
+            "flex h-full w-full cursor-pointer flex-col items-center gap-2.5 rounded-(--ui-radius-panel) border-0 bg-transparent px-0 pt-3.5 text-[13px] text-(--ui-ink-3) select-none hover:bg-(--ui-accent-wash) focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ui-focus)",
           )}
         >
           <Icon name="down" size={15} className="-rotate-90 [stroke-width:1.8]" />
@@ -543,7 +543,7 @@ function Lane<T>({
             aria-expanded
             data-lane-head
             onClick={toggle}
-            className="flex w-full flex-none cursor-pointer items-center gap-2.5 rounded-t-(--ui-leaf-panel) border-0 bg-transparent px-2 pt-3 pb-2 text-left text-[13px] text-(--ui-ink-3) select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ui-focus)"
+            className="flex w-full flex-none cursor-pointer items-center gap-2.5 rounded-t-(--ui-radius-panel) border-0 bg-transparent px-2 pt-3 pb-2 text-left text-[13px] text-(--ui-ink-3) select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ui-focus)"
           >
             <Icon name="down" size={15} className="shrink-0 [stroke-width:1.8]" />
             {/* long names wrap: whole text, no clip */}
@@ -684,7 +684,7 @@ function LoadingLanes({ narrow }: { narrow: boolean }) {
       {[0, 1, 2].map((k) => (
         <div
           key={k}
-          className="grid gap-2 rounded-(--ui-leaf-panel) bg-(--ui-paper) p-3 shadow-(--ui-raise)"
+          className="grid gap-2 rounded-(--ui-radius-panel) bg-(--ui-paper) p-3 shadow-(--ui-raise)"
         >
           <Skeleton className="h-3.5 w-3/4" />
           <Skeleton className="h-3 w-1/3" />

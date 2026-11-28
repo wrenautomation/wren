@@ -107,32 +107,16 @@ export interface WorkflowTestRequest extends PortalRequest {
 }
 
 /**
- * Wren's loud looks (`SHOWCASE` in @wren/ui's theme.tsx; a test keeps the names the same) and
- * the tokens only they use. A client's portal stays plain: none of these on a client.
+ * The glass tokens (`GLASS` in @wren/ui's theme.tsx): only Wren's own workspace wears them, so a
+ * client's stored look may not set one.
  */
-export const SHOWCASE_LOOKS: readonly string[] = [
-  "aurora",
-  "synthwave",
-  "terminal",
-  "gilded",
-  "riso",
-  "brutal",
-  "raycast",
-  "raycast-night",
-];
+const GLASS_KEYS = ["backdrop", "grain", "window", "window-blur"] as const;
 
-export const showcaseIn = (look: unknown): boolean => {
-  if (typeof look === "string") return SHOWCASE_LOOKS.includes(look);
-  if (!look || typeof look !== "object") return false;
-  const l = look as Record<string, unknown>;
-  return (
-    (typeof l.preset === "string" && SHOWCASE_LOOKS.includes(l.preset)) ||
-    "backdrop" in l ||
-    "grain" in l ||
-    "window" in l ||
-    "window-blur" in l
-  );
-};
+export const setsGlass = (look: unknown): boolean =>
+  !!look &&
+  typeof look === "object" &&
+  !Array.isArray(look) &&
+  GLASS_KEYS.some((k) => k in (look as Record<string, unknown>));
 
 /** One record of Wren's that declares edits. */
 interface RecordRequest extends PortalRequest {

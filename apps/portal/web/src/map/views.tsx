@@ -136,7 +136,7 @@ export function ViewsMenu({
   const isHome = !!current && home.value === current.id;
   const whole = href("/", { window: params.get("window"), client: params.get("client"), whole: 1 });
   const row =
-    "flex min-h-8 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-(--ui-leaf-nav) px-1.5 py-1 text-left text-[13px] text-(--ui-ink) no-underline hover:bg-(--ui-accent-wash) aria-[current=true]:bg-(--ui-accent-tint) aria-[current=true]:text-(--ui-active)";
+    "flex min-h-8 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-(--ui-radius) px-1.5 py-1 text-left text-[13px] text-(--ui-ink) no-underline hover:bg-(--ui-accent-wash) aria-[current=true]:bg-(--ui-accent-tint) aria-[current=true]:text-(--ui-active)";
   return (
     <div className="flex items-center gap-1">
       <Popover open={open} onOpenChange={setOpen}>

@@ -159,7 +159,7 @@ function Poster({ r }: { r: FeedPost }) {
       alt=""
       decoding="async"
       onError={pic.fail}
-      className="block max-h-[320px] w-full rounded-[4px_8px_4px_8px] bg-(--ui-hover) object-cover"
+      className="block max-h-[320px] w-full rounded-(--ui-radius) bg-(--ui-hover) object-cover"
     />
   ) : null;
 }

@@ -18,7 +18,7 @@ import {
   stepToPass,
   VARIANTS,
 } from "./palette-brand.js";
-import { readTheme, TOKENS, type Token } from "./theme.js";
+import { PRESETS, readTheme, TOKENS, type Token } from "./theme.js";
 
 const COLORS = {
   "very light": "#f6f3e8",
@@ -154,7 +154,9 @@ describe("readTheme with a brand", () => {
     expect(t.wash).toBeUndefined();
     expect(t.scrim).toBeUndefined();
     expect(t.canvas).toBe(brandTheme(brand("#1d5a45")).theme.canvas);
-    expect(readTheme({ preset: "soft", brand: { color: "#1d5a45" } }).radius).toBe("12px");
+    expect(readTheme({ preset: "night", brand: { color: "#1d5a45" } }).lift).toBe(
+      PRESETS.night.lift,
+    );
   });
 
   it("ignores a brand it can't read", () => {

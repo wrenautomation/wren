@@ -34,16 +34,6 @@ export const TOKENS = [
   "button-tracking",
   "button-weight",
   "radius",
-  "leaf-panel",
-  "leaf-button",
-  "leaf-chip",
-  "leaf-nav",
-  "leaf-sheet",
-  "leaf-box",
-  "leaf-seg",
-  "leaf-bar",
-  "leaf-line",
-  "sweep",
   "frame",
   "main-width",
   "ease",
@@ -58,7 +48,7 @@ export const TOKENS = [
   "line-6",
   "line-7",
   "line-out",
-  // Showcase only: image layers behind the window (gradients, never a fetch) and film grain.
+  // Glass only (Wren's workspace, `withGlass`): image layers behind the window (gradients, never a fetch) and film grain.
   "backdrop",
   "grain",
   "lift",
@@ -68,6 +58,7 @@ export const TOKENS = [
   "term-dim",
   "term-prompt",
   "term-bad",
+  "scroll-thumb",
   // Made from the ones above by default.
   "tile",
   "window",
@@ -139,42 +130,32 @@ const LENGTHS: ReadonlySet<string> = new Set([
  */
 export const BASE: Theme = {
   scheme: "light",
-  canvas: "#f3f1ec",
+  canvas: "#eef0f3",
   paper: "#fff",
-  ink: "#0e0e0e",
-  "ink-2": "#40403c",
-  "ink-3": "#56564f",
-  accent: "#6a5a93",
-  "on-accent": "#faf7f2",
+  ink: "#16161a",
+  "ink-2": "#3a3a42",
+  "ink-3": "color-mix(in srgb, #55555e 68%, #16161a)", // v116's deepInk3
+  accent: "#1d1d22", // v116's ink button; blue marks links and live things (tailwind.css)
+  "on-accent": "#fff",
   good: "#17803d",
-  "good-ink": "#136b33",
-  bad: "#c31c15",
+  "good-ink": "#0f5f2c",
+  bad: "#a8150f",
   needs: "#ad1457",
   warn: "#b7791f",
-  "warn-ink": "#895911",
-  shade: "#0e0e0e",
-  font: '"Figtree Variable", ui-sans-serif, system-ui, sans-serif',
+  "warn-ink": "#74490a",
+  shade: "#14182a",
+  font: '"Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif',
   "font-display": "var(--ui-font)",
-  numeric: "tabular-nums",
-  "display-weight": "500",
-  "display-squeeze": "1",
+  numeric: "normal", // Schibsted's tnum sets , . : at figure width; readTheme brings tnum back for another font
+  "display-weight": "600",
+  "display-squeeze": "0.6",
   "label-case": "none",
   "label-tracking": "0",
   "button-case": "none",
   "button-tracking": "0",
-  "button-weight": "650",
-  radius: "6px",
-  "leaf-panel": "6px 24px",
-  "leaf-button": "6px 10px",
-  "leaf-chip": "3px 10px",
-  "leaf-nav": "3px 12px",
-  "leaf-sheet": "6px 18px",
-  "leaf-box": "6px 14px",
-  "leaf-seg": "3px 9px",
-  "leaf-bar": "2px 8px",
-  "leaf-line": "3px 8px",
-  sweep: "1",
-  frame: "10px",
+  "button-weight": "600",
+  radius: "8px",
+  frame: "12px",
   "main-width": "1240px",
   ease: "cubic-bezier(0.16, 1, 0.3, 1)",
   spring: "cubic-bezier(0.2, 0.9, 0.25, 1.12)",
@@ -189,7 +170,7 @@ export const BASE: Theme = {
   "line-out": "#3d4785",
   backdrop: "none",
   grain: "0",
-  lift: "0 0 #0000",
+  lift: "0 0 0 1px color-mix(in srgb, var(--ui-paper) 60%, transparent), 0 10px 30px rgb(40 50 90 / 0.08)",
 };
 
 /** The line colours at night: lighter, each 3:1 or more on the night paper. */
@@ -213,323 +194,24 @@ export const NIGHT_CHARTS = {
   "chart-5": "#d55181",
 } satisfies Theme;
 
-/**
- * What a look gets when it wants capitals: the case and tracking Wren had before it went to
- * sentence case. A look that wants capitals spreads this first, then sets what differs.
- */
-const CAPS = {
-  "label-case": "uppercase",
-  "label-tracking": "0.09em",
-  "button-case": "uppercase",
-  "button-tracking": "0.08em",
-  "button-weight": "600",
-} satisfies Theme;
-
-/** Ready-made looks. `wren` is the kit as it ships. */
+/** Ready-made looks. `wren` is the kit as it ships: Raycast light (v116, without its glass). */
 export const PRESETS = {
   wren: {},
+  // v119 (raycast-jira) without its glass, with an opaque paper: v119's see-through card would leave menus see-through.
   night: {
     scheme: "dark",
-    canvas: "#0d0d0c",
-    paper: "#171716",
-    ink: "#f2f0ea",
-    "ink-2": "#bfbdb6",
-    "ink-3": "#a9a79f",
-    accent: "#a596d6",
-    "on-accent": "#15121f",
-    "press-edge": "#7a69ad",
-    good: "#4cc27a",
-    "good-ink": "#6fd394",
-    bad: "#ff6b5e",
-    needs: "#ff80ab",
-    warn: "#e0a64a",
-    "warn-ink": "#ebbd6e",
-    shade: "#000",
-    scrim: "rgb(0 0 0 / 0.5)",
-    raise: "0 0 0 1px var(--ui-hair), 0 6px 18px -8px rgb(0 0 0 / 0.6)",
-    ...NIGHT_LINES,
-    ...NIGHT_CHARTS,
-  },
-  soft: {
-    canvas: "#eef1f6",
-    paper: "#fff",
-    ink: "#111827",
-    "ink-2": "#3a4351",
-    "ink-3": "#4b5563",
-    accent: "#3552d4",
-    "on-accent": "#fff",
-    "warn-ink": "#86570e",
-    shade: "#1e2a4a",
-    font: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
-    "display-weight": "600",
-    "display-squeeze": "0.5",
-    "button-weight": "600",
-    radius: "12px",
-  },
-  editorial: {
-    ...CAPS,
-    canvas: "#f4f1ea",
-    paper: "#fffdf8",
-    ink: "#1a1a17",
-    "ink-2": "#46453f",
-    "ink-3": "#595850",
-    accent: "#1d5a45",
-    "on-accent": "#fffdf8",
-    bad: "#bf1913",
-    "warn-ink": "#86570e",
-    "font-display": '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
-    "display-weight": "400",
-    "display-squeeze": "0.2",
-    radius: "6px", // its own, so it keeps plain corners (themeVars)
-    frame: "0",
-  },
-} satisfies Record<string, Theme>;
-
-/**
- * Wren's own workspace, never a client's (Settings → Look; `setLook` refuses them for a client).
- * Fonts are ones a Mac has, each with a plain fallback; raycast's Schibsted Grotesk is self-hosted
- * (tailwind.css), fetched only when the look is on.
- */
-export const SHOWCASE = {
-  aurora: {
-    ...CAPS,
-    scheme: "dark",
-    canvas: "#07080f",
-    paper: "#0f111f",
-    tile: "rgb(255 255 255 / 0.045)",
-    ink: "#eef0ff",
-    "ink-2": "#babed8",
-    "ink-3": "#a3a8c7",
-    accent: "#7cf5c8",
-    "on-accent": "#04140e",
-    good: "#5be38f",
-    "good-ink": "#7eeaa8",
-    bad: "#ff6b8b",
-    needs: "#c49bff",
-    warn: "#ffc46b",
-    "warn-ink": "#ffd391",
-    shade: "#000",
-    scrim: "rgb(0 0 0 / 0.55)",
-    font: '"Avenir Next", "Figtree Variable", system-ui, sans-serif',
-    "display-weight": "600",
-    "label-case": "none",
-    "label-tracking": "0.02em",
-    radius: "14px",
-    frame: "14px",
-    backdrop:
-      "radial-gradient(55% 60% at 4% 4%, rgb(124 245 200 / 0.42), transparent 70%), radial-gradient(50% 65% at 96% 10%, rgb(155 107 255 / 0.5), transparent 70%), radial-gradient(70% 60% at 50% 115%, rgb(64 120 255 / 0.45), transparent 70%)",
-    grain: "0.08",
-    lift: "0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 90px -20px rgb(124 245 200 / 0.35)",
-  },
-  synthwave: {
-    ...CAPS,
-    scheme: "dark",
-    canvas: "#120726",
-    paper: "#1a0b34",
-    tile: "rgb(255 47 214 / 0.06)",
-    ink: "#fbeaff",
-    "ink-2": "#d8bceb",
-    "ink-3": "#c9a8e2",
-    accent: "#ff2fd6",
-    "on-accent": "#1a0326",
-    good: "#2ef2c2",
-    "good-ink": "#6ff6d6",
-    bad: "#ff4d6d",
-    needs: "#5ee6ff",
-    warn: "#ffb84d",
-    "warn-ink": "#ffcc7a",
-    shade: "#000",
-    scrim: "rgb(8 0 20 / 0.6)",
-    font: '"Avenir Next", "Figtree Variable", system-ui, sans-serif',
-    "font-display": 'Futura, "Century Gothic", "Figtree Variable", sans-serif',
-    "display-weight": "700",
-    "button-tracking": "0.16em",
-    radius: "4px",
-    frame: "14px",
-    backdrop:
-      "radial-gradient(45% 38% at 50% 100%, rgb(255 140 60 / 0.38), transparent 70%), linear-gradient(180deg, transparent 50%, rgb(255 47 214 / 0.2)), repeating-linear-gradient(90deg, rgb(46 242 194 / 0.07) 0 1px, transparent 1px 56px)",
-    grain: "0.06",
-    lift: "0 0 0 1px rgb(255 47 214 / 0.5), 0 0 70px -8px rgb(255 47 214 / 0.55)",
-  },
-  terminal: {
-    ...CAPS,
-    scheme: "dark",
-    canvas: "#020603",
-    paper: "#050d07",
-    tile: "#08140b",
-    ink: "#b6ffc4",
-    "ink-2": "#84dd99",
-    "ink-3": "#6fcf86",
-    accent: "#39ff6a",
-    "on-accent": "#021006",
-    good: "#39ff6a",
-    "good-ink": "#7dff9c",
-    bad: "#ff5f56",
-    needs: "#ff79c6",
-    warn: "#ffd75f",
-    "warn-ink": "#ffe28a",
-    shade: "#000",
-    scrim: "rgb(0 0 0 / 0.6)",
-    font: '"SF Mono", Menlo, ui-monospace, monospace',
-    "font-display": '"SF Mono", Menlo, ui-monospace, monospace',
-    "display-weight": "600",
-    "display-squeeze": "0",
-    "label-tracking": "0.14em",
-    radius: "0px",
-    backdrop:
-      "repeating-linear-gradient(0deg, rgb(57 255 106 / 0.04) 0 1px, transparent 1px 3px), radial-gradient(80% 70% at 50% 40%, rgb(57 255 106 / 0.08), transparent 75%)",
-    grain: "0.05",
-    lift: "0 0 0 1px rgb(57 255 106 / 0.35), 0 0 40px -6px rgb(57 255 106 / 0.35)",
-    frame: "14px",
-  },
-  gilded: {
-    ...CAPS,
-    scheme: "dark",
-    canvas: "#0b0a08",
-    paper: "#131210",
-    tile: "#1b1916",
-    ink: "#f3ead7",
-    "ink-2": "#c8bda5",
-    "ink-3": "#b5a98f",
-    accent: "#d4af37",
-    "on-accent": "#1a1405",
-    good: "#8fbf7a",
-    "good-ink": "#a9d394",
-    bad: "#e0705a",
-    needs: "#f48fb1",
-    warn: "#e3b25a",
-    "warn-ink": "#ecc57e",
-    shade: "#000",
-    scrim: "rgb(0 0 0 / 0.55)",
-    "font-display": 'Didot, "Bodoni 72", "Iowan Old Style", Georgia, serif',
-    "display-weight": "400",
-    "display-squeeze": "0.1",
-    "label-tracking": "0.22em",
-    "button-tracking": "0.18em",
-    radius: "6px", // its own, so it keeps plain corners (themeVars)
-    backdrop:
-      "radial-gradient(80% 60% at 50% -10%, rgb(212 175 55 / 0.16), transparent 70%), radial-gradient(40% 40% at 100% 100%, rgb(212 175 55 / 0.07), transparent 70%)",
-    grain: "0.06",
-    lift: "0 0 0 1px rgb(212 175 55 / 0.45), 0 24px 70px -30px rgb(212 175 55 / 0.4)",
-    frame: "16px",
-  },
-  riso: {
-    ...CAPS,
-    radius: "6px", // its own, so it keeps plain corners (themeVars)
-    canvas: "#f1ece1",
-    paper: "#fbf8f1",
-    tile: "#f3eee3",
-    ink: "#1f1a3a",
-    "ink-2": "#3f3960",
-    "ink-3": "#4c4670",
-    accent: "#b60075",
-    "on-accent": "#fff8fb",
-    good: "#00804f",
-    bad: "#b71416",
-    needs: "#1a4fa8",
-    "warn-ink": "#83540b",
-    shade: "#1f1a3a",
-    "font-display": 'Futura, "Century Gothic", "Figtree Variable", sans-serif',
-    "display-weight": "700",
-    "display-squeeze": "0.4",
-    backdrop:
-      "radial-gradient(circle at 92% 0%, rgb(232 57 155 / 0.2), transparent 42%), radial-gradient(circle at 0% 100%, rgb(0 120 191 / 0.2), transparent 46%)",
-    grain: "0.16",
-    lift: "10px 10px 0 rgb(0 120 191 / 0.55)",
-    frame: "18px",
-  },
-  brutal: {
-    ...CAPS,
-    canvas: "#ffe94d",
-    paper: "#fff",
-    tile: "#fff7c2",
-    ink: "#000",
-    "ink-2": "#262626",
-    "ink-3": "#59595a",
-    accent: "#0038ff",
-    "on-accent": "#fff",
-    "good-ink": "#0d6730",
-    bad: "#b50d0b",
-    needs: "#b0105a",
-    "warn-ink": "#7e5005",
-    hair: "#000",
-    edge: "#000",
-    shade: "#000",
-    shadow: "6px 6px 0 #000",
-    font: '"Helvetica Neue", Helvetica, Arial, sans-serif',
-    "font-display": '"Arial Black", "Helvetica Neue", Arial, sans-serif',
-    "display-weight": "900",
-    "display-squeeze": "0.6",
-    radius: "0px",
-    frame: "18px",
-    backdrop: "repeating-linear-gradient(45deg, rgb(0 0 0 / 0.07) 0 2px, transparent 2px 14px)",
-    lift: "0 0 0 2px #000, 10px 10px 0 #000",
-  },
-  // Wren's own look from the style set's v116 (raycast-light-jira): a glass window on a pastel wall,
-  // opaque white cards, ink buttons; colour in words. Purple only in the map's line-0.
-  raycast: {
-    canvas: "#e2e6ef",
-    // the style set's veil (deepInk3 in its variants.mjs) over WALL.light: the wall at about half
-    backdrop:
-      "linear-gradient(rgb(244 246 250 / 0.55), rgb(244 246 250 / 0.55)), radial-gradient(70% 90% at 8% 8%, #adc6f4 0, transparent 62%), radial-gradient(60% 80% at 92% 18%, #f4c4d8 0, transparent 60%), radial-gradient(70% 70% at 58% 104%, #bfe3c6 0, transparent 62%)",
-    window: "rgb(255 255 255 / 0.62)",
-    "window-blur": "blur(36px) saturate(1.6)",
-    paper: "#fff",
-    tile: "#f5f6f8",
-    ground: "transparent", // the sidebar is the bare glass, as v116's side panel
-    ink: "#16161a",
-    "ink-2": "#3a3a42",
-    "ink-3": "color-mix(in srgb, #55555e 68%, #16161a)", // deepInk3, as v116
-    accent: "#1d1d22",
-    "on-accent": "#fff",
-    "good-ink": "#0f5f2c", // the status inks, deepened for the cooler canvas
-    bad: "#a8150f",
-    "warn-ink": "#74490a",
-    "press-edge": "#1d1d22", // flat, as v116: no lip under the ink button
-    link: "#2450c4", // v116's #3a6df0, deepened to 4.5:1 on the grey washes
-    focus: "#3a6df0",
-    "chart-1": "#3a6df0", // chart-1 follows accent by default; ink is no series colour
-    live: "#2450c4", // the run pulse and live wash; it follows accent, and an ink pulse reads dead
-    hair: "rgb(0 0 0 / 0.08)",
-    edge: "rgb(0 0 0 / 0.14)",
-    fill: "rgb(0 0 0 / 0.05)",
-    hover: "rgb(0 0 0 / 0.04)",
-    shade: "#14182a",
-    font: '"Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif',
-    numeric: "normal", // its tnum sets , . : at figure width; .tabular-nums follows it (tailwind.css)
-    "display-weight": "600",
-    "display-squeeze": "0.6",
-    "button-weight": "600",
-    radius: "8px", // its own, so it keeps plain corners (themeVars); panel 12, sheet 16
-    frame: "12px",
-    raise: "0 0 0 1px var(--ui-hair), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px rgb(20 30 60 / 0.06)",
-    lift: "0 0 0 1px rgb(255 255 255 / 0.6), 0 10px 30px rgb(40 50 90 / 0.08)",
-  },
-  // v119 (raycast-jira): graphite glass on a dark radial. The dark twin of raycast.
-  "raycast-night": {
-    scheme: "dark",
     canvas: "#0c0c0e",
-    backdrop:
-      "linear-gradient(rgb(14 15 20 / 0.5), rgb(14 15 20 / 0.5)), radial-gradient(120% 90% at 30% 20%, #2e3034, #141416 55%, #0b0b0d)",
-    window: "rgb(28 28 31 / 0.94)",
-    "window-blur": "blur(36px) saturate(1.6)",
     paper: "#232326",
     tile: "#1a1a1d",
-    ground: "rgb(0 0 0 / 0.16)",
     ink: "#f2f2f2",
     "ink-2": "#bdbdc2",
     "ink-3": "color-mix(in srgb, #9a9aa2 68%, #f2f2f2)",
     accent: "#f2f2f2",
     "on-accent": "#111",
-    "press-edge": "#f2f2f2",
     link: "#8aa8ff",
     focus: "#fff",
     "chart-1": "#7f9dff",
     live: "#7f9dff",
-    hair: "rgb(255 255 255 / 0.08)",
-    edge: "rgb(255 255 255 / 0.14)",
-    fill: "rgb(255 255 255 / 0.06)",
-    hover: "rgb(255 255 255 / 0.05)",
     good: "#5fb37c",
     "good-ink": "#7cc796",
     bad: "#ff8a80",
@@ -538,13 +220,6 @@ export const SHOWCASE = {
     "warn-ink": "#ebb377",
     shade: "#000",
     scrim: "rgb(0 0 0 / 0.55)",
-    font: '"Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif',
-    numeric: "normal", // its tnum sets , . : at figure width; .tabular-nums follows it (tailwind.css)
-    "display-weight": "600",
-    "display-squeeze": "0.6",
-    "button-weight": "600",
-    radius: "8px",
-    frame: "12px",
     raise: "0 0 0 1px var(--ui-hair), 0 6px 18px -8px rgb(0 0 0 / 0.6)",
     lift: "0 0 0 1px rgb(255 255 255 / 0.1), 0 30px 80px -24px rgb(0 0 0 / 0.7)",
     ...NIGHT_LINES,
@@ -552,26 +227,52 @@ export const SHOWCASE = {
   },
 } satisfies Record<string, Theme>;
 
+/** Names a look had before 11-28 that still read as one: the rest fall to the base. */
+export const RETIRED: Readonly<Record<string, PresetName>> = {
+  raycast: "wren",
+  "raycast-night": "night",
+};
+
+/**
+ * The glass Wren's own workspace wears over any look (never a client's): v116's pastel wall and
+ * glass sidebar by day, v119's graphite at night. `setLook` refuses these tokens for a client.
+ */
+export const GLASS = {
+  light: {
+    canvas: "#e2e6ef",
+    tile: "#f5f6f8", // the wall's canvas would darken the derived tile
+    // the style set's veil (deepInk3 in its variants.mjs) over WALL.light: the wall at about half
+    backdrop:
+      "linear-gradient(rgb(244 246 250 / 0.55), rgb(244 246 250 / 0.55)), radial-gradient(70% 90% at 8% 8%, #adc6f4 0, transparent 62%), radial-gradient(60% 80% at 92% 18%, #f4c4d8 0, transparent 60%), radial-gradient(70% 70% at 58% 104%, #bfe3c6 0, transparent 62%)",
+    window: "rgb(255 255 255 / 0.62)",
+    "window-blur": "blur(36px) saturate(1.6)",
+    ground: "transparent", // the sidebar is the bare glass, as v116's side panel
+  },
+  dark: {
+    backdrop:
+      "linear-gradient(rgb(14 15 20 / 0.5), rgb(14 15 20 / 0.5)), radial-gradient(120% 90% at 30% 20%, #2e3034, #141416 55%, #0b0b0d)",
+    window: "rgb(28 28 31 / 0.94)",
+    "window-blur": "blur(36px) saturate(1.6)",
+    ground: "rgb(0 0 0 / 0.16)",
+  },
+} satisfies Record<"light" | "dark", Theme>;
+
+/** `theme` under the glass for its scheme: Wren's workspace only. */
+export const withGlass = (theme: Theme): Theme => ({
+  ...theme,
+  ...GLASS[theme.scheme === "dark" ? "dark" : "light"],
+});
+
+/** Each look's name in the gallery. */
+export const LOOK_NAMES: Readonly<Record<PresetName, string>> = { wren: "Light", night: "Night" };
+
 /** One line each, for the gallery. */
-export const LOOK_NOTES: Readonly<Record<PresetName | ShowcaseName, string>> = {
-  wren: "Soft corners, warm paper, lavender.",
-  night: "Wren after dark.",
-  soft: "Rounded and blue.",
-  editorial: "A serif and a deep green.",
-  aurora: "Glass over a slow northern glow.",
-  synthwave: "Neon on a grid at dusk.",
-  terminal: "Phosphor green and scanlines.",
-  gilded: "Black, gold leaf and a Didot.",
-  riso: "Two-ink print, grain and all.",
-  brutal: "Hard edges, yellow, no apologies.",
-  raycast: "Glass on a pastel wall, ink buttons.",
-  "raycast-night": "Graphite glass, white ink.",
+export const LOOK_NOTES: Readonly<Record<PresetName, string>> = {
+  wren: "White pages, soft greys, ink buttons.",
+  night: "Graphite, white ink.",
 };
 
 export type PresetName = keyof typeof PRESETS;
-export type ShowcaseName = keyof typeof SHOWCASE;
-export const isShowcase = (name: unknown): name is ShowcaseName =>
-  typeof name === "string" && Object.hasOwn(SHOWCASE, name);
 
 /** Characters a token never needs, so stored data can't reach past its own value. */
 const UNSAFE = /[;{}<>!\\]|@import/i;
@@ -637,29 +338,10 @@ export function readTheme(raw: unknown): Theme {
 }
 
 function preset(name: unknown): Theme {
-  if (isShowcase(name)) return { ...SHOWCASE[name] };
-  return typeof name === "string" && Object.hasOwn(PRESETS, name)
-    ? { ...PRESETS[name as PresetName] }
-    : {};
+  if (typeof name !== "string") return {};
+  const n = Object.hasOwn(RETIRED, name) ? RETIRED[name] : name;
+  return n && Object.hasOwn(PRESETS, n) ? { ...PRESETS[n as PresetName] } : {};
 }
-
-/**
- * The Quiet Client Rule for corners: a look that sets its own `radius` keeps plain corners, so
- * its leaf tokens read that radius (a panel's derived one) and its sweep is off. Leaf corners
- * and the sweep are the Wren look and its night.
- */
-const PLAIN: Theme = {
-  "leaf-panel": "var(--ui-radius-panel)",
-  "leaf-button": "var(--ui-radius)",
-  "leaf-chip": "var(--ui-radius)",
-  "leaf-nav": "var(--ui-radius)",
-  "leaf-sheet": "var(--ui-radius-sheet)",
-  "leaf-box": "var(--ui-radius-panel)",
-  "leaf-seg": "var(--ui-radius)",
-  "leaf-bar": "var(--ui-radius)",
-  "leaf-line": "var(--ui-radius)",
-  sweep: "0",
-};
 
 function varsOf(theme: Theme): Record<string, string> {
   const vars: Record<string, string> = {};
@@ -669,18 +351,21 @@ function varsOf(theme: Theme): Record<string, string> {
   return vars;
 }
 
-/**
- * The theme as CSS custom properties: {"--ui-accent": "#3552d4"}. A look that sets `radius` gets
- * plain corners and no sweep (the Quiet Client Rule).
- */
-export function themeVars(theme: Theme): Record<string, string> {
-  return varsOf(theme.radius ? { ...PLAIN, ...theme } : theme);
-}
+/** What the base colours blue, since its accent is ink: a look with its own accent takes them back. */
+const ACCENT_MARKS = ["link", "focus", "live", "chart-1"] as const;
 
 /**
- * A look whole, for a preview or a scan: `BASE` under the look. The Quiet Client Rule reads the
- * look's own `radius`, not `BASE`'s, so the Wren look and its night keep the leaf.
+ * The theme as CSS custom properties: {"--ui-accent": "#3552d4"}. The base's blue marks and
+ * Schibsted figures suit only its own accent and font (D4b): a look that sets its own takes them back.
  */
+export function themeVars(theme: Theme): Record<string, string> {
+  const follows: Theme = {};
+  if (theme.accent) for (const t of ACCENT_MARKS) follows[t] = "var(--ui-accent)";
+  if (theme.font) follows.numeric = "tabular-nums";
+  return varsOf({ ...follows, ...theme });
+}
+
+/** A look whole, for a preview or a scan: `BASE` under the look. */
 export function wholeVars(look: Theme): Record<string, string> {
   return { ...varsOf(BASE), ...themeVars(look) };
 }

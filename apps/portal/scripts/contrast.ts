@@ -18,7 +18,7 @@
 /// <reference lib="dom.iterable" />
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { PRESETS, readTheme, SHOWCASE, type Theme, wholeVars } from "@wren/ui/theme";
+import { PRESETS, readTheme, type Theme, wholeVars, withGlass } from "@wren/ui/theme";
 import { type BrowserContext, chromium, type Page } from "playwright-core";
 
 const arg = (name: string) => {
@@ -44,7 +44,12 @@ const BRANDS: Record<string, Theme> = {
   "client-light": readTheme({ brand: { color: "#1d5a45" } }),
   "client-dark": readTheme({ brand: { color: "#d4af37", scheme: "dark" } }),
 };
-const LOOKS: Record<string, Theme> = { ...PRESETS, ...SHOWCASE, ...BRANDS };
+const LOOKS: Record<string, Theme> = {
+  ...PRESETS,
+  glass: withGlass(PRESETS.wren),
+  "glass-night": withGlass(PRESETS.night),
+  ...BRANDS,
+};
 const looks = (arg("looks")?.split(",") ?? Object.keys(LOOKS)).filter((l) => l in LOOKS);
 
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");

@@ -196,12 +196,12 @@ export function Tile({
   const secs = length ?? r.seconds;
   return (
     <article
-      className="group/tile relative grid content-start gap-1.5 rounded-[4px_10px_4px_10px]"
+      className="group/tile relative grid content-start gap-1.5 rounded-(--ui-radius)"
       {...clip.on}
     >
       <div
         className={cn(
-          "relative aspect-[4/5] overflow-hidden rounded-[4px_10px_4px_10px] bg-(--ui-hover)",
+          "relative aspect-[4/5] overflow-hidden rounded-(--ui-radius) bg-(--ui-hover)",
           hot && "outline-2 outline-(--ui-active) outline-offset-2",
         )}
       >
@@ -234,7 +234,7 @@ export function Tile({
           <span className="absolute top-2 left-2 flex items-center gap-1.5">
             {canon ? (
               // paper under the tint: it sits on a picture
-              <span className="rounded-(--ui-leaf-chip) bg-(--ui-paper)">
+              <span className="rounded-(--ui-radius) bg-(--ui-paper)">
                 <CanonTag canon={canon} />
               </span>
             ) : null}

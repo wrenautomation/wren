@@ -142,7 +142,7 @@ export function Thumb({ p, open, className }: { p: BoardPage; open: string; clas
     <a
       href={open}
       className={cx(
-        "relative block overflow-hidden rounded-[4px_8px_4px_8px] bg-(--ui-hover) outline-offset-2 transition-[opacity] duration-150 ease-(--ui-ease) hover:opacity-85 focus-visible:outline-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none",
+        "relative block overflow-hidden rounded-(--ui-radius) bg-(--ui-hover) outline-offset-2 transition-[opacity] duration-150 ease-(--ui-ease) hover:opacity-85 focus-visible:outline-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none",
         className ?? "size-14",
       )}
     >

@@ -43,7 +43,7 @@ export function PickBar({
     >
       <section
         aria-label="Picked"
-        className="ui-rise pointer-events-auto grid max-w-[min(100%,640px)] gap-1.5 rounded-[6px_14px_6px_14px] border border-(--ui-hair) bg-(--ui-paper) px-3 py-2 text-[13px] text-(--ui-ink) shadow-(--ui-shadow)"
+        className="ui-rise pointer-events-auto grid max-w-[min(100%,640px)] gap-1.5 rounded-(--ui-radius-panel) border border-(--ui-hair) bg-(--ui-paper) px-3 py-2 text-[13px] text-(--ui-ink) shadow-(--ui-shadow)"
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span aria-live="polite" className="font-semibold tabular-nums whitespace-nowrap">

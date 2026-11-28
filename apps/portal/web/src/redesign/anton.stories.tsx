@@ -6,7 +6,7 @@ import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { docked, LONG, onPhone, STORED } from "./docked.js";
 
-const meta: Meta = { title: "Anton", globals: { look: "raycast" } };
+const meta: Meta = { title: "Anton", globals: { look: "glass" } };
 export default meta;
 
 /** Shut: the circle; a click opens Anton on this page, close hands focus back to the circle. */

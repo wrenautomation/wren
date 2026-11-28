@@ -33,7 +33,6 @@ import {
   words,
 } from "./records-types.js";
 import { RowActions } from "./row-acts.js";
-import { Sweep } from "./sweep.js";
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
@@ -46,7 +45,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 const ICON =
   "inline-flex size-8 pointer-coarse:size-11 border-0 bg-transparent items-center justify-center text-(--ui-ink-2) hover:bg-(--ui-hover) hover:text-(--ui-ink) disabled:opacity-30 transition-[background-color,color,scale] duration-150 ease-(--ui-ease) active:scale-[0.94]";
 
-/** The peek head's buttons, as the artifact's `.ib`: 28px, the leaf corner, the accent hover. */
+/** The peek head's buttons, as the artifact's `.ib`: 28px, the control radius, the accent hover. */
 const PEEK_ICON =
   "inline-grid size-7 flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-(--ui-ink-3) no-underline transition-[background-color,color,opacity] duration-150 [border-radius:4px_10px_4px_10px] hover:bg-(--ui-accent-tint) hover:text-(--ui-link) focus-visible:bg-(--ui-accent-tint) focus-visible:text-(--ui-link) disabled:opacity-30 disabled:hover:bg-transparent pointer-coarse:size-11 motion-reduce:transition-none [&_svg]:size-4 [&_svg]:[stroke-width:1.9]";
 
@@ -218,15 +217,9 @@ export function Panel({
           ? // Beside the flat list: a raised panel that stays in view while the page scrolls the rows.
             "sticky top-4 flex min-w-0 flex-col overflow-clip rounded-(--ui-radius-panel) bg-(--ui-paper) shadow-(--ui-raise)"
           : // Off a phone it floats: inset from the edges, a sheet's corners, clipped to them.
-            "fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-(--ui-paper) shadow-(--ui-shadow) sm:inset-y-2 sm:right-2 sm:w-[440px] sm:overflow-clip sm:rounded-(--ui-leaf-sheet)",
+            "fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-(--ui-paper) shadow-(--ui-shadow) sm:inset-y-2 sm:right-2 sm:w-[440px] sm:overflow-clip sm:rounded-(--ui-radius-sheet)",
       )}
     >
-      {docked ? null : (
-        // A floating panel is a leaf (artifact `.modal`): the sweep on its round tips.
-        <div className="max-sm:hidden">
-          <Sweep radius={18} />
-        </div>
-      )}
       {peek ? (
         // The peek's head (artifact `.pk header`): who it is, then its row's actions (William,
         // 10-24: in place of the walk, which J and K still do), the whole record and the close.

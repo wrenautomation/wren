@@ -45,11 +45,11 @@ const EYEBROW =
   "m-0 text-[13px] leading-[18px] font-semibold text-(--ui-ink-3) outline-none [letter-spacing:var(--ui-label-tracking)] [text-transform:var(--ui-label-case)] max-sm:text-[12px]";
 // one key column for every row of a card (subgrid): "keep" and "a" share the text edge
 const ROW =
-  "col-span-2 grid w-full grid-cols-subgrid items-baseline rounded-(--ui-leaf-button) px-3 py-2.5 text-left";
+  "col-span-2 grid w-full grid-cols-subgrid items-baseline rounded-(--ui-radius) px-3 py-2.5 text-left";
 const ACCENT = "shadow-[inset_0_0_0_1.5px_var(--ui-active)] bg-(--ui-accent-wash)";
 const HOVER = "[@media(hover:hover)_and_(pointer:fine)]:hover:bg-(--ui-hover)";
 const FIELD =
-  "w-full rounded-(--ui-leaf-button) border-0 bg-(--ui-paper) px-3 py-2 text-[13.5px] text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair)] outline-none placeholder:text-(--ui-ink-3) focus:shadow-[inset_0_0_0_1px_var(--ui-ink-3)]";
+  "w-full rounded-(--ui-radius) border-0 bg-(--ui-paper) px-3 py-2 text-[13.5px] text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair)] outline-none placeholder:text-(--ui-ink-3) focus:shadow-[inset_0_0_0_1px_var(--ui-ink-3)]";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -222,7 +222,7 @@ function DecisionCard({
       ref={refOf}
       tabIndex={-1}
       aria-labelledby={q}
-      className="grid min-w-0 gap-3 rounded-(--ui-leaf-panel) bg-(--ui-paper) p-4 shadow-(--ui-raise) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) max-sm:p-3.5"
+      className="grid min-w-0 gap-3 rounded-(--ui-radius-panel) bg-(--ui-paper) p-4 shadow-(--ui-raise) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) max-sm:p-3.5"
     >
       <p className="m-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] font-medium text-(--ui-ink-3)">
         {d.area ? <span className="wrap-anywhere">{d.area}</span> : null}
@@ -235,7 +235,7 @@ function DecisionCard({
             <span aria-hidden="true">·</span>
             <span
               className={cx(
-                "rounded-(--ui-leaf-chip) transition-colors duration-300",
+                "rounded-(--ui-radius) transition-colors duration-300",
                 late && "bg-(--ui-warn-tint) px-1.5 text-(--ui-warn-ink)",
               )}
             >

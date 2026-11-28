@@ -78,12 +78,12 @@ export function SplitPanel({
           bar.map((r) => (
             <i
               key={r.key}
-              className="block min-w-1 rounded-[2px_6px_2px_6px]"
+              className="block min-w-1 rounded-[4px]"
               style={{ flex: r.weight, background: r.color }}
             />
           ))
         ) : (
-          <i className="block flex-1 rounded-[2px_6px_2px_6px] bg-(--ui-fill)" />
+          <i className="block flex-1 rounded-[4px] bg-(--ui-fill)" />
         )}
       </div>
       <ul className="-mx-3 m-0 grid list-none p-0 [&>li+li>a]:shadow-[0_-1px_0_var(--ui-hair)]">

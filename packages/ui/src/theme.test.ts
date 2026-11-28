@@ -5,15 +5,15 @@ import {
   applyTheme,
   BASE,
   dropPreloadedLook,
-  isShowcase,
+  GLASS,
   NIGHT_LINES,
   PRESETS,
   type PresetName,
+  RETIRED,
   readTheme,
-  SHOWCASE,
   TOKENS,
   themeVars,
-  wholeVars,
+  withGlass,
 } from "./theme.js";
 
 const PRESET_NAMES = Object.keys(PRESETS) as PresetName[];
@@ -33,11 +33,8 @@ describe("readTheme", () => {
       const t = readTheme("night");
       t.accent = "red";
       t.font = "serif";
-      expect(PRESETS.night.accent).toBe("#a596d6");
+      expect(PRESETS.night.accent).toBe("#f2f2f2");
       expect("font" in PRESETS.night).toBe(false);
-      const u = readTheme({ preset: "soft" });
-      u.accent = "red";
-      expect(PRESETS.soft.accent).toBe("#3552d4");
     });
 
     it("returns {} for an unknown, wrong-case or non-string preset", () => {
@@ -234,8 +231,8 @@ describe("readTheme", () => {
 
 describe("themeVars", () => {
   it("maps each token to --ui-<token>", () => {
-    expect(themeVars({ accent: "#3552d4", "ink-2": "#4b5563" })).toEqual({
-      "--ui-accent": "#3552d4",
+    expect(themeVars({ ink: "#3552d4", "ink-2": "#4b5563" })).toEqual({
+      "--ui-ink": "#3552d4",
       "--ui-ink-2": "#4b5563",
     });
   });
@@ -243,16 +240,16 @@ describe("themeVars", () => {
   it("drops unknown keys, empty and non-string values", () => {
     expect(themeVars({})).toEqual({});
     expect(
-      themeVars({ accent: "red", colour: "blue", "--ui-ink": "#000" } as Record<string, string>),
-    ).toEqual({ "--ui-accent": "red" });
+      themeVars({ canvas: "red", colour: "blue", "--ui-ink": "#000" } as Record<string, string>),
+    ).toEqual({ "--ui-canvas": "red" });
     const theme = {
       accent: "",
       ink: 0,
       paper: null,
       canvas: undefined,
-      font: "serif",
+      "font-display": "serif",
     } as unknown as Record<string, string>;
-    expect(themeVars(theme)).toEqual({ "--ui-font": "serif" });
+    expect(themeVars(theme)).toEqual({ "--ui-font-display": "serif" });
   });
 
   it("drops a __proto__ key from parsed JSON", () => {
@@ -275,82 +272,36 @@ describe("themeVars", () => {
       "--ui-main-width": "0.5",
       "--ui-radius": "18px",
     });
-    for (const key of ["display-squeeze", "display-weight", "accent"] as const)
+    for (const key of ["display-squeeze", "display-weight", "canvas"] as const)
       expect(themeVars({ [key]: "0" }), key).toEqual({ [`--ui-${key}`]: "0" });
-    expect(themeVars(PRESETS.editorial)["--ui-frame"]).toBe("0px");
   });
 });
 
-// The Quiet Client Rule: a look that sets its own corners shows plain corners and no sweep, and
-// a look that wanted uppercase says so. Only the Wren look and its night wear the leaf and sweep.
-describe("the Quiet Client Rule", () => {
-  const LEAF = ["leaf-panel", "leaf-button", "leaf-chip", "leaf-nav"] as const;
-
-  it("gives plain corners to a look that sets radius", () => {
-    const vars = themeVars({ radius: "6px" });
-    expect(vars["--ui-leaf-panel"]).toBe("var(--ui-radius-panel)");
-    for (const k of ["button", "chip", "nav"])
-      expect(vars[`--ui-leaf-${k}`]).toBe("var(--ui-radius)");
-    expect(vars["--ui-sweep"]).toBe("0");
+// D4b: the base marks links and live things blue and sets Schibsted's figures; a look with its
+// own accent or font takes them back.
+describe("tokens that follow a look", () => {
+  it("gives the blue marks back to a look that sets its own accent", () => {
+    const v = themeVars({ accent: "#3552d4" });
+    for (const k of ["link", "focus", "live", "chart-1"])
+      expect(v[`--ui-${k}`], k).toBe("var(--ui-accent)");
+    expect(themeVars({})).toEqual({});
   });
 
-  it("leaves the leaf and sweep to the base when radius is unset", () => {
-    const vars = themeVars({ accent: "#3552d4" });
-    for (const k of LEAF) expect(vars[`--ui-${k}`]).toBeUndefined();
-    expect(vars["--ui-sweep"]).toBeUndefined();
+  it("keeps a mark the look sets itself, and night's own blues", () => {
+    expect(themeVars({ accent: "#3552d4", link: "#123456" })["--ui-link"]).toBe("#123456");
+    expect(themeVars(readTheme("night"))["--ui-link"]).toBe(PRESETS.night.link);
   });
 
-  it("lets a look keep its own leaf or sweep when it sets them", () => {
-    const vars = themeVars({ radius: "6px", "leaf-panel": "4px 8px", sweep: "1" });
-    expect(vars["--ui-leaf-panel"]).toBe("4px 8px");
-    expect(vars["--ui-sweep"]).toBe("1");
+  it("gives a look with its own font tabular figures back", () => {
+    expect(themeVars({ font: "Georgia, serif" })["--ui-numeric"]).toBe("tabular-nums");
+    expect(themeVars({ font: "Georgia, serif", numeric: "normal" })["--ui-numeric"]).toBe("normal");
+    expect(themeVars({ accent: "#3552d4" })["--ui-numeric"]).toBeUndefined();
   });
 
-  it.each([
-    ["soft", PRESETS.soft],
-    ["editorial", PRESETS.editorial],
-  ] as const)("gives the %s look plain corners and no sweep", (_name, look) => {
-    const vars = themeVars(look);
-    expect(vars["--ui-leaf-panel"]).toBe("var(--ui-radius-panel)");
-    expect(vars["--ui-sweep"]).toBe("0");
-  });
-
-  it("gives the editorial look its uppercase labels and buttons back", () => {
-    const vars = themeVars(PRESETS.editorial);
-    expect(vars["--ui-label-case"]).toBe("uppercase");
-    expect(vars["--ui-button-case"]).toBe("uppercase");
-  });
-
-  it("keeps the soft look sentence case, as it was", () => {
-    const vars = themeVars(PRESETS.soft);
-    expect(vars["--ui-label-case"]).toBeUndefined();
-    expect(vars["--ui-button-case"]).toBeUndefined();
-    expect(PRESETS.soft.radius).toBe("12px");
-  });
-
-  it("keeps the base and the night look on the leaf and sweep", () => {
-    expect(BASE["leaf-panel"]).toBe("6px 24px");
-    expect(BASE.sweep).toBe("1");
-    const night = themeVars(PRESETS.night);
-    expect(night["--ui-leaf-panel"]).toBeUndefined();
-    expect(night["--ui-sweep"]).toBeUndefined();
-  });
-
-  it("keeps the leaf in the Wren and night previews and plain corners in editorial's", () => {
-    // wholeVars puts BASE (which has a radius) under the look: the rule reads the look's own radius.
-    for (const name of ["wren", "night"] as const) {
-      const vars = wholeVars(readTheme(name));
-      expect(vars["--ui-leaf-panel"], name).toBe("6px 24px");
-      expect(vars["--ui-sweep"], name).toBe("1");
-    }
-    const editorial = wholeVars(readTheme("editorial"));
-    expect(editorial["--ui-leaf-panel"]).toBe("var(--ui-radius-panel)");
-    expect(editorial["--ui-sweep"]).toBe("0");
-  });
-
-  it("gives every showcase look that sets radius no sweep", () => {
-    for (const look of Object.values(SHOWCASE))
-      if (look.radius) expect(themeVars(look)["--ui-sweep"]).toBe("0");
+  it("marks a brand look in its own accent", () => {
+    const v = themeVars(readTheme({ preset: "night", brand: { color: "#1d5a45" } }));
+    expect(v["--ui-link"]).toBe("var(--ui-accent)");
+    expect(v["--ui-chart-1"]).toBe("var(--ui-accent)");
   });
 
   it("gives a dark client brand the night lines and a light one the day lines", () => {
@@ -386,8 +337,8 @@ describe("applyTheme", () => {
 
   it("sets each token as a custom property", () => {
     const { el, props } = fakeElement();
-    applyTheme({ accent: "red", frame: "0" }, el);
-    expect(Object.fromEntries(props)).toEqual({ "--ui-accent": "red", "--ui-frame": "0px" });
+    applyTheme({ canvas: "red", frame: "0" }, el);
+    expect(Object.fromEntries(props)).toEqual({ "--ui-canvas": "red", "--ui-frame": "0px" });
   });
 
   it("leaves unrelated properties alone", () => {
@@ -437,13 +388,13 @@ describe("applyTheme", () => {
   });
 
   it("nested applies undo back to the original in reverse order", () => {
-    const { el, props } = fakeElement({ "--ui-accent": "blue" });
-    const undoA = applyTheme({ accent: "red" }, el);
-    const undoB = applyTheme({ accent: "green", ink: "#111" }, el);
+    const { el, props } = fakeElement({ "--ui-canvas": "blue" });
+    const undoA = applyTheme({ canvas: "red" }, el);
+    const undoB = applyTheme({ canvas: "green", ink: "#111" }, el);
     undoB();
-    expect(Object.fromEntries(props)).toEqual({ "--ui-accent": "red" });
+    expect(Object.fromEntries(props)).toEqual({ "--ui-canvas": "red" });
     undoA();
-    expect(Object.fromEntries(props)).toEqual({ "--ui-accent": "blue" });
+    expect(Object.fromEntries(props)).toEqual({ "--ui-canvas": "blue" });
   });
 
   it("does nothing for an empty theme", () => {
@@ -494,18 +445,27 @@ describe("TOKENS match tailwind.css", () => {
   });
 });
 
-describe("showcase looks", () => {
-  it("read whole, gradients and grain kept", () => {
-    for (const name of Object.keys(SHOWCASE)) {
-      expect(isShowcase(name)).toBe(true);
-      expect(readTheme(name)).toEqual(SHOWCASE[name as keyof typeof SHOWCASE]);
-    }
-    expect(readTheme("aurora").backdrop).toContain("radial-gradient(");
+describe("retired looks and the glass", () => {
+  it("reads the old raycast names as their heirs and the rest as the base", () => {
+    expect(readTheme("raycast")).toEqual({});
+    expect(readTheme("raycast-night")).toEqual(PRESETS.night);
+    expect(readTheme({ preset: "raycast-night", accent: "#123456" }).canvas).toBe(
+      PRESETS.night.canvas,
+    );
+    for (const gone of ["soft", "editorial", "aurora", "brutal"])
+      expect(readTheme(gone)).toEqual({});
+    expect(RETIRED.raycast).toBe("wren");
   });
 
-  it("never take a fetch in a backdrop", () => {
+  it("puts the glass for the look's scheme on top", () => {
+    expect(withGlass({})).toEqual({ ...GLASS.light });
+    expect(withGlass(PRESETS.night)).toEqual({ ...PRESETS.night, ...GLASS.dark });
+    expect(withGlass({ scheme: "dark", accent: "#123456" }).window).toBe(GLASS.dark.window);
+    expect(GLASS.light.backdrop).toContain("radial-gradient(");
+  });
+
+  it("never takes a fetch in a backdrop", () => {
     expect(readTheme({ backdrop: "url(https://x.test/a.png)" }).backdrop).toBeUndefined();
     expect(readTheme({ backdrop: "image-set('a.png' 1x)" }).backdrop).toBeUndefined();
-    expect(isShowcase("night")).toBe(false);
   });
 });

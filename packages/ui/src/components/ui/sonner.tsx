@@ -17,7 +17,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--ui-ink)",
           "--normal-text": "var(--ui-paper)",
           "--normal-border": "transparent",
-          "--border-radius": "var(--ui-leaf-button)",
+          "--border-radius": "var(--ui-radius)",
         } as React.CSSProperties
       }
       toastOptions={{

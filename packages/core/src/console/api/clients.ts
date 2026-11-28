@@ -26,7 +26,7 @@ import type { ConsoleContext } from "./context.js";
 import {
   type AddClientRequest,
   type SetLookRequest,
-  showcaseIn,
+  setsGlass,
   type TeamSeatRequest,
 } from "./requests.js";
 
@@ -159,8 +159,8 @@ export function clientsHandlers(ctx: ConsoleContext) {
       const shape = look === null || typeof look === "string" || typeof look === "object";
       if (!shape || Array.isArray(look) || JSON.stringify(look).length > LOOK_MAX)
         throw new PortalRefusal("a look is a preset's name or an object of tokens", 400);
-      if (showcaseIn(look))
-        throw new PortalRefusal("showcase looks are Wren's own; a client's stays plain", 400);
+      if (setsGlass(look))
+        throw new PortalRefusal("the glass is Wren's own; a client's look stays plain", 400);
       // An operator may pick any client; anyone else only their own.
       const client = await pickClient(main, req);
       if (!viewer.operator && !(await isOwner(main, client.id, viewer.email)))

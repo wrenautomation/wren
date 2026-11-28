@@ -1,6 +1,6 @@
 /**
  * A list's page bar: ‹ Prev  1 2 3 … 12  Next › (the artifact's `.pager`): small ink-2 numbers
- * with a leaf of 3 and 8, the page you are on in the accent's tint. The address
+ * with the control radius, the page you are on in the accent's tint. The address
  * holds the page (`pg`), so a link reloads or shares it. One page draws nothing. A phone keeps
  * a window of one page and arrows alone, so it fits 393px without scrolling sideways.
  */
@@ -12,7 +12,7 @@ import type { Place } from "./records.js";
 
 /** The artifact's `.pg b`; a finger gets a 44 px cell. */
 const CELL =
-  "inline-flex pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center rounded-[3px_8px_3px_8px] px-[7px] py-[3px] text-[12.5px] font-semibold tabular-nums no-underline select-none transition-colors duration-150 ease-(--ui-ease)";
+  "inline-flex pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center rounded-(--ui-radius) px-[7px] py-[3px] text-[12.5px] font-semibold tabular-nums no-underline select-none transition-colors duration-150 ease-(--ui-ease)";
 const LINK =
   "text-(--ui-ink-2) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus)";
 

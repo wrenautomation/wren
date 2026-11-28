@@ -239,7 +239,7 @@ export function TasksPage({ params }: PageProps) {
         <section
           aria-label="Task"
           // pb-20: the last line scrolls clear of the agent circle
-          className="sticky top-[calc(var(--phone-bar,0px)+16px)] max-h-[calc(100dvh-var(--phone-bar,0px)-32px)] overflow-y-auto overscroll-contain rounded-(--ui-leaf-panel) bg-(--ui-paper) p-5 pb-20 shadow-(--ui-raise) [scrollbar-width:thin]"
+          className="sticky top-[calc(var(--phone-bar,0px)+16px)] max-h-[calc(100dvh-var(--phone-bar,0px)-32px)] overflow-y-auto overscroll-contain rounded-(--ui-radius-panel) bg-(--ui-paper) p-5 pb-20 shadow-(--ui-raise) [scrollbar-width:thin]"
         >
           {open ? (
             <TaskBody

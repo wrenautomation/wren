@@ -13,6 +13,8 @@ import "../web/src/app.css";
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { preview } from "@wren/ui/storybook/frame";
 import { mswLoader } from "msw-storybook-addon/csf3";
+import { keep } from "../web/src/local.js";
+import { THEME_KEY } from "../web/src/look-pref.js";
 import { type DataLook, setData } from "../web/src/mocks/api.js";
 
 if (window.parent !== window && new URLSearchParams(location.search).has("kestrel"))
@@ -38,6 +40,8 @@ const data: Decorator = (Story, ctx) => {
   // the Empty pass wins over a story's own `data: "tidy"` (story-tests.ts)
   const pass = import.meta.env.STORY_PASS_DATA as string | undefined;
   setData(pass === "empty" ? "empty" : ((ctx.globals.data as DataLook | undefined) ?? "messy"));
+  // the theme toolbar as the app's own `?theme=` try: the app's look then wins whole, never over the frame's
+  keep(THEME_KEY, ctx.globals.theme === "dark" ? "night" : "");
   return <Story />;
 };
 
