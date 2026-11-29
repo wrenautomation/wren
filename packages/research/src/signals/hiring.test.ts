@@ -1,6 +1,7 @@
 /** The hiring collector over `checkHiring`: synthetic firms, canned pages, a fake SiteClient. */
+
+import type { Fetcher } from "@william_jin/read/fetch";
 import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { describe, expect, it } from "vitest";
 import { signalRefusal } from "../findings.js";
 import { hiring } from "./hiring.js";

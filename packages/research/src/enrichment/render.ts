@@ -14,10 +14,6 @@
  * (designs/2026-10-18-fetch-ladder.md). What it learns goes to the domain's memory.
  */
 import { createHash } from "node:crypto";
-import { readInBrowser } from "@wren/browser";
-import { type Company, companies, inPlay } from "@wren/core";
-import type { SiteClient, SiteMethod } from "@wren/core/autobrowse";
-import { atomic, type Queryable } from "@wren/db";
 import {
   type Fetcher,
   type FetchStep,
@@ -26,8 +22,12 @@ import {
   LADDER_TIERS,
   type LadderClient,
   type RobotsCache,
-} from "@wrenautomation/read/fetch";
-import { looksLikeJsShell, readPage } from "@wrenautomation/read/text";
+} from "@william_jin/read/fetch";
+import { looksLikeJsShell, readPage } from "@william_jin/read/text";
+import { readInBrowser } from "@wren/browser";
+import { type Company, companies, inPlay } from "@wren/core";
+import type { SiteClient, SiteMethod } from "@wren/core/autobrowse";
+import { atomic, type Queryable } from "@wren/db";
 import {
   and,
   asc,
@@ -318,7 +318,7 @@ export async function renderCompany(
   return stats;
 }
 
-/** `@wrenautomation/read`'s client shape: account in an options bag, not positional. */
+/** `@william_jin/read`'s client shape: account in an options bag, not positional. */
 const ladderOf = (sites: SiteClient): LadderClient => ({
   call: (site, method, path, input, o) =>
     sites.call(site, method as SiteMethod, path, input as Record<string, unknown>, o?.account),

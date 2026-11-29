@@ -4,8 +4,8 @@
  * values present. Writes on and a field with a `move` (aerie D17): each card's Move menu writes the field.
  */
 
+import { fieldOf } from "@william_jin/aerie/core";
 import { Board, type BoardLane, type BoardMove, Icon, type IconName, Pill } from "@wren/ui";
-import { fieldOf } from "@wrenautomation/aerie/core";
 import { useMemo } from "react";
 import type { TaskRow } from "./data.js";
 import { foldKey } from "./list.js";

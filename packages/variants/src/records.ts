@@ -3,6 +3,8 @@
  * on the shared records list. Rows come from Vireo's `batches`, read as the viewer, so an open
  * batch stays blind on every path (list, counts, search, export, Claude's reads).
  */
+
+import type { BatchPage } from "@william_jin/vireo";
 import {
   date,
   defineRecord,
@@ -14,7 +16,6 @@ import {
   text,
 } from "@wren/core/records";
 import type { Db, Queryable } from "@wren/db";
-import type { BatchPage } from "@wrenautomation/vireo";
 import { sql } from "drizzle-orm";
 import { variants } from "./index.js";
 import { playableUrl, type Sign } from "./media-url.js";

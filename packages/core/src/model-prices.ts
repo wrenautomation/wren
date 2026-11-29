@@ -1,6 +1,6 @@
 /**
  * What a model call costs, in integer micro-dollars, for the meter. The rates live in one table,
- * `@wrenautomation/models/prices`; this file only turns its USD into micros. `tokenCost` is the
+ * `@william_jin/models/prices`; this file only turns its USD into micros. `tokenCost` is the
  * one place a token count becomes money; the `anthropic` vendor (vendors.ts) meters it per call.
  */
 import {
@@ -8,7 +8,7 @@ import {
   PRICES_AS_OF,
   priceOf,
   priceUsd,
-} from "@wrenautomation/models/prices";
+} from "@william_jin/models/prices";
 
 export { priceOf };
 

@@ -5,7 +5,7 @@ description: Run William's taste loop with `wren variants`. You make a batch of 
 
 # variants
 
-You drive. Code keeps the ledger. Run `./bin/wren variants …` from `wren/` (prod: `node scripts/prod-wren.mjs variants …`; in the portal's Vireo chat: `vireo …`). JSON out. Engine: vireo (`../vireo`, npm `@wrenautomation/vireo`); wren gives its db, collectors and bucket. Design: `designs/2026-11-05-variants.md`, `../vireo/designs/2026-11-05-vireo.md` (D10: steers).
+You drive. Code keeps the ledger. Run `./bin/wren variants …` from `wren/` (prod: `node scripts/prod-wren.mjs variants …`; in the portal's Vireo chat: `vireo …`). JSON out. Engine: vireo (`../vireo`, npm `@william_jin/vireo`); wren gives its db, collectors and bucket. Design: `designs/2026-11-05-variants.md`, `../vireo/designs/2026-11-05-vireo.md` (D10: steers).
 
 ## Commands
 

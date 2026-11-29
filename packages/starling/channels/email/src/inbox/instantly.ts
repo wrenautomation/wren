@@ -1,7 +1,7 @@
 /**
  * The carrier for an inbox only Instantly holds (roster `transport = "instantly"`): the
  * Inbox Insiders fleet, whose Google logins stay with them. Reading it lives in autobrowse
- * (`InstantlyReader`, `@wrenautomation/autobrowse/mail`).
+ * (`InstantlyReader`, `@william_jin/autobrowse/mail`).
  *
  * Sending through Instantly is not built: `InstantlyTransport` refuses at the sender level,
  * so a resumed inbox fails its message cleanly instead of sending from nowhere.

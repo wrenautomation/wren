@@ -2,7 +2,7 @@
  * Metro's marks for orrery's glide (port of `render` in the artifact's `mountZoom`): a station, a
  * fold tab, a person pill glide; the lines fade in under them; the hub keeps its width.
  */
-import type { Marks } from "@wrenautomation/orrery";
+import type { Marks } from "@william_jin/orrery";
 
 export const METRO_MARKS: Marks = {
   select: "[data-id],[data-fold],.pill[data-tr]",

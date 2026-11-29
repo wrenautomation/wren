@@ -5,11 +5,11 @@
  * unresolved; the fake LLM cites the first fact it is given.
  */
 
+import type { Fetcher } from "@william_jin/read/fetch";
 import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
 import { startTestPostgres, type TestPostgres, truncate } from "@wren/db/testing";
 import { FakeLlm } from "@wren/llm";
 import { FakeVerifier, type LocalCheckerLike } from "@wren/starling-email";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CRM_FORMATS } from "../../src/crm/formats.js";

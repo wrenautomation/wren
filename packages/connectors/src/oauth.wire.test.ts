@@ -5,10 +5,11 @@
  *
  * The block below is the only part that names where the functions live. The tests under it call
  * `connectUrl`, `exchange` and `refresh` and never change. They first ran on wren's own module,
- * then on `@wrenautomation/autobrowse/oauth`: only this block changed.
+ * then on `@william_jin/autobrowse/oauth`: only this block changed.
  */
+
+import { appConnectUrl, appExchange, appRefresh } from "@william_jin/autobrowse/oauth";
 import { shapeOfError, wireRecorder } from "@wren/core/wire";
-import { appConnectUrl, appExchange, appRefresh } from "@wrenautomation/autobrowse/oauth";
 import { describe, expect, it } from "vitest";
 import { APPS, CONNECTOR_APPS, type ConnectorApp } from "./apps.js";
 

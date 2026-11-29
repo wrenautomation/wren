@@ -3,10 +3,11 @@
  * the crawl's tombstones and skips, the render pass's selection and its capped ladder calls, and
  * what `sharedPages` serves from the ladder's tiers.
  */
+
+import type { Fetcher, FetchResponse } from "@william_jin/read/fetch";
 import { companies } from "@wren/core";
 import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
 import { startTestPostgres, type TestPostgres, truncate } from "@wren/db/testing";
-import type { Fetcher, FetchResponse } from "@wrenautomation/read/fetch";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { EMPTY_HASH, runCrawl } from "../../src/enrichment/crawler.js";

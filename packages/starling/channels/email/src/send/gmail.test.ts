@@ -9,7 +9,7 @@ import {
   ServiceAccountKeyError,
   TokenRefreshError,
   type TokenSupplier,
-} from "@wrenautomation/autobrowse/google";
+} from "@william_jin/autobrowse/google";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GMAIL_LIMIT_MS, GmailClient, GmailTransport } from "./gmail.js";
 import { buildMime, formatAddress } from "./mime.js";

@@ -7,10 +7,11 @@
  * discovery finds its site next and every brief shows why it came in. Free: RSS costs nothing
  * and the model reads 25 headlines a call.
  */
+
+import { FetchError, type Fetcher } from "@william_jin/read/fetch";
 import { IDENTITY_KEY, type LeadSource, type RawRow, runImport } from "@wren/core";
 import { atomic, type Queryable } from "@wren/db";
 import { completeAndParse, type LlmClient } from "@wren/llm";
-import { FetchError, type Fetcher } from "@wrenautomation/read/fetch";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {

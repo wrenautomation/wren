@@ -3,7 +3,7 @@
  * autobrowse's provider table. The two must agree: the sign-in link and the token calls read the
  * piece's table, the page and the tests read this one.
  */
-import { OAUTH_PROVIDERS, SOCIAL_PROVIDER } from "@wrenautomation/autobrowse/oauth";
+import { OAUTH_PROVIDERS, SOCIAL_PROVIDER } from "@william_jin/autobrowse/oauth";
 import { describe, expect, it } from "vitest";
 import { SOCIAL, SOCIAL_PLATFORMS } from "./platforms.js";
 

@@ -6,11 +6,12 @@
  *
  * The registry is `collectors.ts`; it re-exports this file, so a collector imports from here.
  */
+
+import type { Fetcher } from "@william_jin/read/fetch";
 import type { SiteClient } from "@wren/core/autobrowse";
 import type { Gate } from "@wren/core/vendors";
 import { atomic, type Queryable } from "@wren/db";
 import type { LlmClient } from "@wren/llm";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { googleLeft } from "../enrichment/profiles.js";

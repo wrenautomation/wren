@@ -6,7 +6,7 @@
  */
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { clientOf, envView, type Loaded, loadWorking, visibleTo } from "@wrenautomation/knowledge";
+import { clientOf, envView, type Loaded, loadWorking, visibleTo } from "@william_jin/knowledge";
 import { factRows, ITEM_PATH, isFactCall } from "./calls.js";
 import { type Breakdown, isBrokenDown } from "./labels.js";
 import {

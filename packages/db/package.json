@@ -21,8 +21,8 @@
     "test:unit": "vitest run src"
   },
   "dependencies": {
-    "@wrenautomation/aerie": "0.8.11",
-    "@wrenautomation/vireo": "0.19.1",
+    "@william_jin/aerie": "0.8.11",
+    "@william_jin/vireo": "0.19.1",
     "drizzle-orm": "0.45.2",
     "postgres": "3.4.9",
     "testcontainers": "12.1.0"

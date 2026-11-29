@@ -1,9 +1,10 @@
 /** The Monitor: new mail onto the `watch` workflow, and the Watch console. */
+
+import { gmailPushTopic } from "@william_jin/autobrowse/google";
 import { ingressOf } from "@wren/config";
 import { ingressSites } from "@wren/core/autobrowse/ingress";
 import { DESK } from "@wren/core/autobrowse/restate";
 import { makeWatch, makeWatchConsole } from "@wren/watch/restate";
-import { gmailPushTopic } from "@wrenautomation/autobrowse/google";
 import { type AnyService, BOOKS_DESK_TIMEOUT_MS, type Deps, googleKey } from "./deps.js";
 
 /** The watch domain's services, in the order they were served from `services.ts`. */

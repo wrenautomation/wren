@@ -3,7 +3,7 @@
  * server on loopback, and the Sent copy over an in-memory IMAP fake. Synthetic data only.
  */
 import { createServer, type Server } from "node:net";
-import type { Login } from "@wrenautomation/autobrowse/mail";
+import type { Login } from "@william_jin/autobrowse/mail";
 import type { ImapFlow } from "imapflow";
 import SMTPConnection from "nodemailer/lib/smtp-connection";
 import { afterEach, describe, expect, it } from "vitest";

@@ -14,8 +14,8 @@ import {
   type Fetcher,
   type FetchResponse,
   type RobotsCache,
-} from "@wrenautomation/read/fetch";
-import { readPage } from "@wrenautomation/read/text";
+} from "@william_jin/read/fetch";
+import { readPage } from "@william_jin/read/text";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { HTTP_TIER, robotsDisallows, stripNul } from "../enrichment/crawler.js";

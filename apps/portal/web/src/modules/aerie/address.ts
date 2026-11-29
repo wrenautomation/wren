@@ -3,7 +3,7 @@
  * lists repeat their key), the page's own keys (`task`) kept beside them.
  */
 
-import { type AddressView, addressOfView, VIEW_KEYS } from "@wrenautomation/aerie/core";
+import { type AddressView, addressOfView, VIEW_KEYS } from "@william_jin/aerie/core";
 import { queryText } from "../../route.js";
 
 export const TASKS = "/aerie/tasks";

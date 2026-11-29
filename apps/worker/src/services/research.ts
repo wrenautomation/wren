@@ -4,6 +4,8 @@
  * off the box.
  */
 
+import { serviceAccountToken } from "@william_jin/autobrowse/google";
+import { PoliteFetcher } from "@william_jin/read/fetch";
 import { ingressOf } from "@wren/config";
 import { sitesHost } from "@wren/core/autobrowse/box";
 import { ingressSites } from "@wren/core/autobrowse/ingress";
@@ -35,8 +37,6 @@ import {
   makeLeadPoolFill,
   makeLeadVerify,
 } from "@wren/starling-outbound/email";
-import { serviceAccountToken } from "@wrenautomation/autobrowse/google";
-import { PoliteFetcher } from "@wrenautomation/read/fetch";
 import {
   type AnyService,
   BOOKS_DESK_TIMEOUT_MS,

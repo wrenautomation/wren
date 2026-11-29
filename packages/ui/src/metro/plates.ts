@@ -2,7 +2,7 @@
  * Layers' plate model (layers.tsx draws it): which plates a level holds, the floor with its folds
  * shut, the joins, and the camera's projection. Pure: no React.
  */
-import { type FoldNode, pathTo } from "@wrenautomation/orrery";
+import { type FoldNode, pathTo } from "@william_jin/orrery";
 import { type FocusSpec, focusScene } from "./focus.js";
 import type { MetroZoom } from "./fold.js";
 import { chipBox, labelBoxes, markerBox, pillBox } from "./geometry.js";

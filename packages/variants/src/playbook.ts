@@ -15,8 +15,8 @@ import {
   renderMany,
   type View,
   visibleTo,
-} from "@wrenautomation/knowledge";
-import { KINDS, type Kind } from "@wrenautomation/vireo";
+} from "@william_jin/knowledge";
+import { KINDS, type Kind } from "@william_jin/vireo";
 
 export const PLAYBOOK = "content-playbook";
 

@@ -5,6 +5,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { PoliteFetcher, userAgent } from "@william_jin/read/fetch";
 import type { Settings } from "@wren/config";
 import { recordedRun } from "@wren/core";
 import { meter } from "@wren/core/vendors";
@@ -42,7 +43,6 @@ import {
 } from "@wren/research/signals";
 import { recheckLeads, recheckNiche } from "@wren/starling-email";
 import { nextToEnroll } from "@wren/starling-outbound/email";
-import { PoliteFetcher, userAgent } from "@wrenautomation/read/fetch";
 import type { Command } from "commander";
 import { ingressSites } from "./sites.js";
 

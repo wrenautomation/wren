@@ -3,8 +3,9 @@
  * through their public APIs; LinkedIn only when allowed and needed; nothing
  * guessed. Canned pages and a fake SiteClient, no network.
  */
+
+import { FetchError, type Fetcher, type FetchResponse } from "@william_jin/read/fetch";
 import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
-import { FetchError, type Fetcher, type FetchResponse } from "@wrenautomation/read/fetch";
 import { describe, expect, it } from "vitest";
 import { findBoards, readBoard } from "./boards.js";
 import { type CompanySubject, checkHiring } from "./hiring.js";

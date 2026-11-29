@@ -1,6 +1,7 @@
 /** The folder tree on a real Postgres: nest, file, move, drop. Synthetic names. */
+
+import { subjects } from "@william_jin/vireo/schema";
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
-import { subjects } from "@wrenautomation/vireo/schema";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FolderError, folderTree } from "../../src/index.js";

@@ -6,16 +6,16 @@
  * force a recrawl. Crawl order prefers verified domains.
  */
 import { createHash } from "node:crypto";
-import { type Company, companies, inPlay } from "@wren/core";
-import { atomic, type Queryable } from "@wren/db";
 import {
   canFetch,
   FetchError,
   type Fetcher,
   type FetchResponse,
   type RobotsCache,
-} from "@wrenautomation/read/fetch";
-import { looksLikeJsShell, readPage } from "@wrenautomation/read/text";
+} from "@william_jin/read/fetch";
+import { looksLikeJsShell, readPage } from "@william_jin/read/text";
+import { type Company, companies, inPlay } from "@wren/core";
+import { atomic, type Queryable } from "@wren/db";
 import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { domainOf, type TierMemory } from "../fetch/tier-memory.js";
 import { documents } from "../schema.js";

@@ -2,6 +2,7 @@
  * Reactivation: a client's portal, the loop, and the CLI's `crm run` door.
  */
 
+import { PoliteFetcher } from "@william_jin/read/fetch";
 import { ingressOf } from "@wren/config";
 import { sitesHost } from "@wren/core/autobrowse/box";
 import { ingressSites } from "@wren/core/autobrowse/ingress";
@@ -9,7 +10,6 @@ import { meteredModel, meteredSites } from "@wren/core/metered";
 import { llmForKey } from "@wren/llm";
 import { makeCrmRun, makeReactivation, makeReactivationPortal } from "@wren/reactivation/restate";
 import { defaultLocalChecker } from "@wren/starling-email";
-import { PoliteFetcher } from "@wrenautomation/read/fetch";
 import { type AnyService, BOOKS_DESK_TIMEOUT_MS, type Deps } from "./deps.js";
 
 /** The reactivation domain's services, in the order they were served from `services.ts`. */

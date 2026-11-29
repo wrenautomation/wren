@@ -7,7 +7,7 @@
  * shares above a floor. Guards and convergence decide what retires and when a
  * locus or the whole experiment is done.
  */
-import { type Arm, type Beta, pBest, posteriors } from "@wrenautomation/vireo/stats";
+import { type Arm, type Beta, pBest, posteriors } from "@william_jin/vireo/stats";
 import type { FitnessName, SelectionName, Settings } from "./settings.js";
 
 // posteriors and P(best) live in vireo: one copy

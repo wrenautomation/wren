@@ -1,9 +1,9 @@
 /** CompanyEnrich handlers that crawl, render and scan sites and extract from them. */
 
+import type { RobotsCache } from "@william_jin/read/fetch";
 import { exclusiveHandler } from "@wren/core/restate";
 import { atomic } from "@wren/db";
 import * as restate from "@wren/runtime";
-import type { RobotsCache } from "@wrenautomation/read/fetch";
 import { z } from "zod";
 import {
   CONTACTS_MODEL,

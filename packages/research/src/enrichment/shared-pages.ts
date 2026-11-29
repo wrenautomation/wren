@@ -5,8 +5,9 @@
  * company, so the next client reads it too. The client's own `documents` row is
  * still written by its crawl, in its database: extraction joins on it there.
  */
+
+import { type Fetcher, type FetchResponse, LADDER_TIERS } from "@william_jin/read/fetch";
 import type { Db } from "@wren/db";
-import { type Fetcher, type FetchResponse, LADDER_TIERS } from "@wrenautomation/read/fetch";
 import { and, desc, eq, gt, inArray, or } from "drizzle-orm";
 import { htmlOf, type PageStore } from "../pages.js";
 import { documents } from "../schema.js";

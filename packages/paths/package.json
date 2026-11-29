@@ -29,13 +29,13 @@
     "@wren/research": "workspace:*",
     "@wren/runtime": "workspace:*",
     "@wren/variants": "workspace:*",
-    "@wrenautomation/vireo": "0.19.1",
+    "@william_jin/vireo": "0.19.1",
     "drizzle-orm": "0.45.2",
     "zod": "4.6.6"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "12.1.0",
-    "@wrenautomation/knowledge": "0.83.0",
+    "@william_jin/knowledge": "0.83.0",
     "typescript": "5.9.3",
     "vitest": "5.0.1"
   }

@@ -3,10 +3,11 @@
  * hold gets the news as a finding, a headline is read once, and a word waits its week. Synthetic
  * data only.
  */
+
+import type { Fetcher } from "@william_jin/read/fetch";
 import { companies } from "@wren/core";
 import { startTestPostgres, type TestPostgres, truncate } from "@wren/db/testing";
 import { FakeLlm } from "@wren/llm";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {

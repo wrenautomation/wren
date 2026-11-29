@@ -4,9 +4,10 @@
  * the pages carry it themselves (in the text, an image's alt or file name, or
  * a link), so a name the model made up never gets through.
  */
+
+import { canFetch, FetchError, type Fetcher, type RobotsCache } from "@william_jin/read/fetch";
+import { decodeEntities, readPage } from "@william_jin/read/text";
 import { completeAndParse, type LlmClient } from "@wren/llm";
-import { canFetch, FetchError, type Fetcher, type RobotsCache } from "@wrenautomation/read/fetch";
-import { decodeEntities, readPage } from "@wrenautomation/read/text";
 import { z } from "zod";
 import { companyPhrase, isFirm, mentionsFirm, plain } from "../people/names.js";
 

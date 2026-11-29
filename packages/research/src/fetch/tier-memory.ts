@@ -3,8 +3,9 @@
  * pass learned, so the crawl skips a domain it cannot fetch plain and the pass does not try a
  * dead one again. It lives on main only: a domain is the same fact for every client.
  */
+
+import { LADDER_TIERS } from "@william_jin/read/fetch";
 import type { Queryable } from "@wren/db";
-import { LADDER_TIERS } from "@wrenautomation/read/fetch";
 import { eq } from "drizzle-orm";
 import { fetchTiers } from "../schema.js";
 

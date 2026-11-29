@@ -6,7 +6,7 @@ import {
   GMAIL_READ,
   GMAIL_SEND,
   graphScopes,
-} from "@wrenautomation/autobrowse/oauth";
+} from "@william_jin/autobrowse/oauth";
 import { describe, expect, it } from "vitest";
 
 describe("scopes", () => {

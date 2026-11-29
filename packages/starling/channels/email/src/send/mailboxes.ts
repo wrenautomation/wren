@@ -5,7 +5,7 @@
  * passwords, so no message here ever quotes a value: only addresses and keys.
  */
 import { existsSync, readFileSync } from "node:fs";
-import type { Login } from "@wrenautomation/autobrowse/mail";
+import type { Login } from "@william_jin/autobrowse/mail";
 
 export interface Mailbox {
   readonly smtp: Login;

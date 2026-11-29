@@ -25,7 +25,7 @@
     "@wren/db": "workspace:*",
     "@wren/llm": "workspace:*",
     "@wren/runtime": "workspace:*",
-    "@wrenautomation/read": "0.77.1",
+    "@william_jin/read": "0.77.1",
     "drizzle-orm": "0.45.2",
     "plaid": "49.0.0",
     "zod": "4.6.6"

@@ -4,16 +4,6 @@
  */
 
 import {
-  answer,
-  PortalRefusal,
-  type PortalRequest,
-  portalService,
-  type SignedViewer,
-} from "@wren/core/portal";
-import { PORTAL_FIELDS, serviceHandler } from "@wren/core/restate";
-import type { Db } from "@wren/db";
-import type * as restate from "@wren/runtime";
-import {
   type Anchor,
   BATCH_SORTS,
   type BatchSort,
@@ -31,7 +21,17 @@ import {
   VireoError,
   WIDTHS,
   type Width,
-} from "@wrenautomation/vireo";
+} from "@william_jin/vireo";
+import {
+  answer,
+  PortalRefusal,
+  type PortalRequest,
+  portalService,
+  type SignedViewer,
+} from "@wren/core/portal";
+import { PORTAL_FIELDS, serviceHandler } from "@wren/core/restate";
+import type { Db } from "@wren/db";
+import type * as restate from "@wren/runtime";
 import { z } from "zod";
 import { blindFeedback } from "./blind.js";
 import { VARIANTS_CONSOLE_APPS, VARIANTS_CONSOLE_ROUTES } from "./console-routes.js";

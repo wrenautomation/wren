@@ -4,6 +4,9 @@
  * opens the note: works or breaks, and why. Boxes are fractions of the shown frame, so they hold
  * at any width.
  */
+
+import type { Verdict } from "@william_jin/vireo/calls";
+import type { Source } from "@william_jin/vireo/sync";
 import {
   Button,
   cx,
@@ -15,8 +18,6 @@ import {
   Video,
   type VideoMark,
 } from "@wren/ui";
-import type { Verdict } from "@wrenautomation/vireo/calls";
-import type { Source } from "@wrenautomation/vireo/sync";
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { LivePage } from "./live-page.js";
 import { useTogether } from "./together.js";

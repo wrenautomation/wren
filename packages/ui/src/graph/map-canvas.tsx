@@ -4,7 +4,7 @@
  * and zooms. A fold change glides (orrery): what stays slides, what opens grows out of the box
  * clicked, what closes shrinks into it; under 300 ms (MV-9).
  */
-import { fadeIn, glide, type Marks } from "@wrenautomation/orrery";
+import { fadeIn, glide, type Marks } from "@william_jin/orrery";
 import {
   type Edge,
   EdgeLabelRenderer,

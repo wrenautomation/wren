@@ -83,7 +83,7 @@ if (journal.length === 0 || journal.length !== shipped.length || missing.length)
   );
 
 // vireo's own migrations (the db resolves `../vireo-drizzle` when bundled)
-const vireoSrc = resolve(repo, "packages/db/node_modules/@wrenautomation/vireo/drizzle");
+const vireoSrc = resolve(repo, "packages/db/node_modules/@william_jin/vireo/drizzle");
 const vireoOut = resolve(out, "vireo-drizzle");
 mkdirSync(resolve(vireoOut, "meta"), { recursive: true });
 cpSync(resolve(vireoSrc, "meta/_journal.json"), resolve(vireoOut, "meta/_journal.json"));
@@ -99,7 +99,7 @@ if (
   throw new Error("bundle migrations: vireo's journal and SQL files differ");
 
 // Aerie's own migrations (the db resolves `../aerie-drizzle` when bundled)
-const aerieSrc = resolve(repo, "packages/db/node_modules/@wrenautomation/aerie/drizzle");
+const aerieSrc = resolve(repo, "packages/db/node_modules/@william_jin/aerie/drizzle");
 const aerieOut = resolve(out, "aerie-drizzle");
 mkdirSync(resolve(aerieOut, "meta"), { recursive: true });
 cpSync(resolve(aerieSrc, "meta/_journal.json"), resolve(aerieOut, "meta/_journal.json"));

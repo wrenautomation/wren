@@ -1,13 +1,12 @@
 /**
  * Gmail over domain-wide delegation: the send tick's side of it. The wire (`GmailClient`,
- * `GmailApiError`) lives in autobrowse (`@wrenautomation/autobrowse/google`); wren's
+ * `GmailApiError`) lives in autobrowse (`@william_jin/autobrowse/google`); wren's
  * `GmailClient` is that wire with a time limit on every call.
  * `GmailTransport` is the only place that decides what a failure *means*:
  * whether the request left the socket (`TransportAmbiguous` → reconcile
  * decides) or definitively did not (`TransportRefused` → re-armable).
  */
 
-import { timedFetch } from "@wren/core/fetch-limit";
 import {
   GmailApiError,
   type GmailClientOptions,
@@ -15,7 +14,8 @@ import {
   type Json,
   ServiceAccountKeyError,
   TokenRefreshError,
-} from "@wrenautomation/autobrowse/google";
+} from "@william_jin/autobrowse/google";
+import { timedFetch } from "@wren/core/fetch-limit";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { buildMime } from "./mime.js";
 import {

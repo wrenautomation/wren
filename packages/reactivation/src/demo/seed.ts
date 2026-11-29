@@ -8,6 +8,8 @@
  * goes in as a Bullhorn export through the normal import, so everything after
  * is the product itself.
  */
+
+import { canFetch, type Fetcher } from "@william_jin/read/fetch";
 import type { SiteClient } from "@wren/core/autobrowse";
 import type { Queryable } from "@wren/db";
 import type { LlmClient } from "@wren/llm";
@@ -19,7 +21,6 @@ import {
   siteName,
 } from "@wren/research/discovery";
 import { findContacts } from "@wren/research/people";
-import { canFetch, type Fetcher } from "@wrenautomation/read/fetch";
 import { sql } from "drizzle-orm";
 import { CRM_FORMATS } from "../crm/formats.js";
 import { type CrmImportStats, runCrmImport } from "../crm/import.js";

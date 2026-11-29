@@ -3,11 +3,12 @@
  * the migrated schema, seeded by a CRM CSV import. Each test says what SHOULD
  * happen per the doc comments; failing ones are marked BUG.
  */
+
+import { FetchError, type Fetcher } from "@william_jin/read/fetch";
 import { classifyRow } from "@wren/core";
 import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
 import { startTestPostgres, type TestPostgres, truncate } from "@wren/db/testing";
 import { FakeLlm } from "@wren/llm";
-import { FetchError, type Fetcher } from "@wrenautomation/read/fetch";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { briefSubjects, briefsDue, writeCrmBriefs } from "../../src/brief.js";

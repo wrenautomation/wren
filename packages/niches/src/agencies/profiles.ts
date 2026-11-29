@@ -11,8 +11,8 @@
  */
 import { readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
+import { type DownloadResult, FetchError, type PoliteFetcher } from "@william_jin/read/fetch";
 import type { Dataset, RemoteFile } from "@wren/research/fetch";
-import { type DownloadResult, FetchError, type PoliteFetcher } from "@wrenautomation/read/fetch";
 import {
   listingSlugs,
   looksLikeProfile,

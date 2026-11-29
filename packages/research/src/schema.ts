@@ -1,6 +1,6 @@
+import type { FetchStep } from "@william_jin/read/fetch";
 import { companies, imports, people, runs } from "@wren/core/schema";
 import { oneOf } from "@wren/db/columns";
-import type { FetchStep } from "@wrenautomation/read/fetch";
 import { sql } from "drizzle-orm";
 import {
   boolean,

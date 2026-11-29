@@ -4,10 +4,10 @@
  * Import them afterwards with `wren email import` / `import-people`.
  */
 import { resolve } from "node:path";
+import { PoliteFetcher, userAgent } from "@william_jin/read/fetch";
 import type { Settings } from "@wren/config";
 import { datasetsFor } from "@wren/niches";
 import { fetchDataset } from "@wren/research/fetch";
-import { PoliteFetcher, userAgent } from "@wrenautomation/read/fetch";
 import type { Command } from "commander";
 
 export function registerDatasets(program: Command, settings: Settings): void {

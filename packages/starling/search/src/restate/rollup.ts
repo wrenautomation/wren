@@ -8,6 +8,7 @@
  * phase; start it with `node scripts/ingress.mjs SiteRollup/default/start`.
  */
 
+import type { FetchLike } from "@william_jin/autobrowse/google";
 import { writeFlagDays } from "@wren/core/experiment-store";
 import { type EdgePush, pushEdge } from "@wren/core/flag-store";
 import type { Notifier } from "@wren/core/notify";
@@ -16,7 +17,6 @@ import { surveyKinds, writeSurveyDays } from "@wren/core/survey-store";
 import type { Db } from "@wren/db";
 import { importLanderClicks } from "@wren/sites/store";
 import { siteExport } from "@wren/starling-email";
-import type { FetchLike } from "@wrenautomation/autobrowse/google";
 import { decideExperiments } from "../experiments.js";
 import { rollupFlags } from "../flag-days.js";
 import { rollupHeat, writeHeatDays } from "../heat.js";

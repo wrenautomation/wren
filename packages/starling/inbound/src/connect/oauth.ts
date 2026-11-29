@@ -1,11 +1,11 @@
 /**
  * Each platform's sign-in (designs/2026-10-07-client-social.md): what a token answer means to
  * Wren. The wire (the authorize link, the code's exchange, a refresh, Meta's user token and
- * Pages, the who-am-I read) is `@wrenautomation/autobrowse/oauth`; this file keeps which Page
+ * Pages, the who-am-I read) is `@william_jin/autobrowse/oauth`; this file keeps which Page
  * to pick, what to store and when it lapses. Every call goes through `FetchLike`, so tests
  * never reach the network. Tokens go back to the caller only, never into an error or a log line.
  */
-import { type FetchLike, optionalInit } from "@wren/core";
+
 import {
   authorizeUrl,
   exchangeCode,
@@ -16,7 +16,8 @@ import {
   whoAmI as pieceWhoAmI,
   refreshGrant,
   SOCIAL_PROVIDER,
-} from "@wrenautomation/autobrowse/oauth";
+} from "@william_jin/autobrowse/oauth";
+import { type FetchLike, optionalInit } from "@wren/core";
 import { SOCIAL, type SocialPlatform } from "./platforms.js";
 import type { SocialExtra } from "./schema.js";
 

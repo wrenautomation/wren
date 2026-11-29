@@ -1,8 +1,9 @@
 /** Shared fakes for the enrichment integration suites: canned pages, no network, no sleeping. */
+
+import type { Fetcher, FetchResponse } from "@william_jin/read/fetch";
 import type { Company } from "@wren/core";
 import { companies } from "@wren/core";
 import type { Queryable } from "@wren/db";
-import type { Fetcher, FetchResponse } from "@wrenautomation/read/fetch";
 
 export class FakeFetcher implements Fetcher {
   readonly userAgent = "wren-test/0.1";

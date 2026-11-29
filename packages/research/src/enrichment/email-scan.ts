@@ -8,10 +8,11 @@
  * markup-only hit (JSON-LD, attributes), then conservative de-obfuscation (both a
  * bracketed at-marker AND a dot-marker required, never guessed).
  */
+
+import { readPage } from "@william_jin/read/text";
 import { companies, emailDomain, emailSyntaxError, inPlay, normalizeEmail } from "@wren/core";
 import { atomic, type Queryable } from "@wren/db";
 import { wellFormed } from "@wren/llm";
-import { readPage } from "@wrenautomation/read/text";
 import { and, asc, eq, ne, notExists, sql } from "drizzle-orm";
 import { htmlOf, type PageStore } from "../pages.js";
 import { type Document, documents, enrichments } from "../schema.js";

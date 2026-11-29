@@ -12,7 +12,7 @@ export {
   reveal,
   stepDepth,
   toggle,
-} from "@wrenautomation/orrery";
+} from "@william_jin/orrery";
 export { elkOf as preloadMetro } from "../graph/layout.js";
 export { landTimes, MetroSvg, type MetroSvgProps } from "./draw.js";
 export {

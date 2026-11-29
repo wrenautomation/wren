@@ -18,7 +18,7 @@ import {
   type Login,
   specialFolder,
   withImap,
-} from "@wrenautomation/autobrowse/mail";
+} from "@william_jin/autobrowse/mail";
 import type { ImapFlow } from "imapflow";
 import SMTPConnection from "nodemailer/lib/smtp-connection";
 import type { Mailbox } from "./mailboxes.js";

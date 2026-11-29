@@ -2,6 +2,8 @@
  * Explorer's panes: Columns, List and Gallery when wide, one pane when narrow, and Find's results
  * (designs/2026-11-12-explorer.md, "The part").
  */
+
+import { type Fold, type FoldNode, openSet, toggle } from "@william_jin/orrery";
 import {
   type Column,
   homeOf,
@@ -12,7 +14,6 @@ import {
   type Shown,
   type Whole,
 } from "@wren/core/paths";
-import { type Fold, type FoldNode, openSet, toggle } from "@wrenautomation/orrery";
 import { cn } from "cn";
 import {
   type KeyboardEvent,

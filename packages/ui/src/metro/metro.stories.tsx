@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fullDepth } from "@wrenautomation/orrery";
+import { fullDepth } from "@william_jin/orrery";
 import { type ReactNode, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { FactsTable } from "../table.js";

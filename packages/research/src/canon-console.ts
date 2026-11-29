@@ -4,6 +4,8 @@
  * schema `canon` (the index `CanonIndexSync` keeps), never the repo. Reels play from the media
  * bucket (`cache/instagram/<code>.mp4`); the page falls back to the embed when a file is missing.
  */
+
+import { type Frontmatter, linesOf, RULE_LINE } from "@william_jin/knowledge";
 import {
   answer,
   isDemo,
@@ -14,7 +16,6 @@ import {
 import { PORTAL_FIELDS, serviceHandler } from "@wren/core/restate";
 import type { Db } from "@wren/db";
 import type * as restate from "@wren/runtime";
-import { type Frontmatter, linesOf, RULE_LINE } from "@wrenautomation/knowledge";
 import { type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import {

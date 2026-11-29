@@ -9,7 +9,7 @@ import {
   type FetchLike,
   type ServiceAccountKey,
   serviceAccountToken,
-} from "@wrenautomation/autobrowse/google";
+} from "@william_jin/autobrowse/google";
 import { INSPECTION_VERDICTS, type InspectionVerdict } from "./schema.js";
 
 const SEARCH_CONSOLE_SCOPE = "https://www.googleapis.com/auth/webmasters";

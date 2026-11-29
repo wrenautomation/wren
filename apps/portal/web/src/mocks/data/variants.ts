@@ -1,6 +1,6 @@
 /** Variants' fake answers: a video batch and a copy batch to pick, a subject, the catalog. Synthetic. */
 
-import { TAP, type Verdict } from "@wrenautomation/vireo/calls";
+import { TAP, type Verdict } from "@william_jin/vireo/calls";
 import { type Answers, refuse } from "../api.js";
 import { ago } from "./shell.js";
 import { BOARD_ANSWERS } from "./variants-board.js";

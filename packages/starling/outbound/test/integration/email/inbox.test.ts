@@ -13,6 +13,8 @@
  * threading header and in the DSNs' embedded originals, so a single string
  * replace re-points a whole message at the enrollment under test.
  */
+
+import type { InboxReader } from "@william_jin/autobrowse/mail";
 import {
   type Suppression,
   type SuppressionEvent,
@@ -32,7 +34,6 @@ import {
   type ThreadEvent,
   threadEvents,
 } from "@wren/starling-email/schema";
-import type { InboxReader } from "@wrenautomation/autobrowse/mail";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {

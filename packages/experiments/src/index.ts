@@ -4,7 +4,7 @@ export {
   rateSplit,
   type Strength,
   tiersToChoices,
-} from "@wrenautomation/vireo/stats";
+} from "@william_jin/vireo/stats";
 export * from "./engine.js";
 export * from "./rng.js";
 export * from "./settings.js";

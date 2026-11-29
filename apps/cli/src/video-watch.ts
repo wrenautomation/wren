@@ -7,9 +7,8 @@
  * The command itself is registered in ./studio.ts: bare `wren video watch` was already the
  * recordings loop the desk runs every minute, so one command does both (an input picks this).
  */
-import type { Settings } from "@wren/config";
-import { fleetKeys, loadLlmEnv } from "@wren/llm";
-import { anthropic, fallback, type Model } from "@wrenautomation/models";
+
+import { anthropic, fallback, type Model } from "@william_jin/models";
 import {
   cohereEye,
   frameCounts,
@@ -17,7 +16,9 @@ import {
   speechHere,
   type WatchOptions,
   watch,
-} from "@wrenautomation/read/video";
+} from "@william_jin/read/video";
+import type { Settings } from "@wren/config";
+import { fleetKeys, loadLlmEnv } from "@wren/llm";
 import type { Command } from "commander";
 
 /** The model that reads frames: weaver's (engine-cli SEE_MODEL), so a video reads the same anywhere. */

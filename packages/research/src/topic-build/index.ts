@@ -1,5 +1,5 @@
 /**
- * SOPs built from sources, kept in Canon (`@wrenautomation/knowledge`; design:
+ * SOPs built from sources, kept in Canon (`@william_jin/knowledge`; design:
  * designs/2026-11-09-knowledge-repo.md). An SOP is a guide record (`guides/<name>.md`, the
  * procedure; its `[n]` cites = the nth id in `cites`, sources first, then the rule sets it uses) plus
  * rule sets (`rules/<name>/<set>.md`, one rule per line with a fixed id; `./sets.ts`). A guide may
@@ -11,12 +11,11 @@
  * measured numbers, written by `wren topic sync` from Canon breakdowns), refs, SKILL.md. `buildSop` asks one
  * model for the next guide and its own sets from all of it, as one doc that code splits; iterating is editing notes.md, calling on
  * pieces, or editing the guide and building again. Every record write is one commit with a by and a why. The videos and audio are read by
- * `@wrenautomation/read/video`; this file only files what it read. Nothing here touches a
+ * `@william_jin/read/video`; this file only files what it read. Nothing here touches a
  * database.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { LlmClient } from "@wren/llm";
 import {
   type Change,
   citeLine,
@@ -25,12 +24,12 @@ import {
   readRecord,
   sourceId,
   write,
-} from "@wrenautomation/knowledge";
-import type { Model } from "@wrenautomation/models";
-import type { Ear } from "@wrenautomation/models/hear";
-import type { Fetcher } from "@wrenautomation/read/fetch";
-import { pdfText, readPage, withoutNul } from "@wrenautomation/read/text";
-import type { Fetched, MediaStore, VideoRead, WatchOptions } from "@wrenautomation/read/video";
+} from "@william_jin/knowledge";
+import type { Model } from "@william_jin/models";
+import type { Ear } from "@william_jin/models/hear";
+import type { Fetcher } from "@william_jin/read/fetch";
+import { pdfText, readPage, withoutNul } from "@william_jin/read/text";
+import type { Fetched, MediaStore, VideoRead, WatchOptions } from "@william_jin/read/video";
 import {
   keptRead,
   mediaKey,
@@ -38,7 +37,8 @@ import {
   readVideo,
   readYoutube,
   seeYoutube,
-} from "@wrenautomation/read/video";
+} from "@william_jin/read/video";
+import type { LlmClient } from "@wren/llm";
 import { expandCites, numberCites } from "./cites.js";
 import { atOf, type Point, pointsOf, pointsText, pointTitle } from "./points.js";
 import { assignIds, freePrefix, mergeDoc, prefixesIn, type SetBlock, splitDoc } from "./sets.js";

@@ -1,7 +1,7 @@
 /** How Aerie's values read: one colour per status (a lane; Done is quiet), words for empty values. */
 
+import { groupTasks, holdersOf, MARK, STATUSES } from "@william_jin/aerie/core";
 import { lineColor } from "@wren/ui";
-import { groupTasks, holdersOf, MARK, STATUSES } from "@wrenautomation/aerie/core";
 import type { Board, TaskRow } from "./data.js";
 
 /** lane order (redesign D4): these first, the board's others next, Done last */

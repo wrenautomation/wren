@@ -4,6 +4,8 @@
  * console.
  */
 
+import { gmailPushTopic } from "@william_jin/autobrowse/google";
+import { ImapReader, type InboxReader, RoutedReader } from "@william_jin/autobrowse/mail";
 import { makeCallBookings } from "@wren/calendar/calls";
 import { sitesHost } from "@wren/core/autobrowse/box";
 import { restateSites } from "@wren/core/autobrowse/restate";
@@ -47,8 +49,6 @@ import {
   sequencesSendScope,
   sharedFor,
 } from "@wren/starling-outbound/email";
-import { gmailPushTopic } from "@wrenautomation/autobrowse/google";
-import { ImapReader, type InboxReader, RoutedReader } from "@wrenautomation/autobrowse/mail";
 import { type AnyService, type Deps, googleKey } from "./deps.js";
 
 /** The email domain's services, in the order they were served from `services.ts`. */

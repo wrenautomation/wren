@@ -1,11 +1,11 @@
 /** Fixture mail and an in-memory Gmail read side, shared by the inbox and scheduler suites. */
 import { readFileSync } from "node:fs";
-import { parseMessage } from "@wren/core/mail";
 import {
   type InboxReader,
   METADATA_HEADERS,
   type MessageMetadata,
-} from "@wrenautomation/autobrowse/mail";
+} from "@william_jin/autobrowse/mail";
+import { parseMessage } from "@wren/core/mail";
 
 export const FIXTURES = new URL(
   "../../../../channels/email/test/fixtures/inbound/",

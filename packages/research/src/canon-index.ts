@@ -9,11 +9,11 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { ClientId, type Db as IndexDb, RecordIndex, type Synced } from "@william_jin/knowledge";
 import type { Notifier } from "@wren/core/notify";
 import { exclusiveHandler, makeLoopObject, NO_INPUT, runPass } from "@wren/core/restate";
 import { createDb, type Db, scramVerifier, snapshot, type Tx } from "@wren/db";
 import * as restate from "@wren/runtime";
-import { ClientId, type Db as IndexDb, RecordIndex, type Synced } from "@wrenautomation/knowledge";
 import { sql } from "drizzle-orm";
 
 const CANON_SCHEMA = "canon";

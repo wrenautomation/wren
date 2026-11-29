@@ -8,6 +8,16 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
+import type { SourceFile } from "@william_jin/knowledge";
+import type { Model } from "@william_jin/models";
+import {
+  download,
+  fetchPostItem,
+  postItems,
+  renderWatched,
+  type WatchOptions,
+  watch,
+} from "@william_jin/read/video";
 import type { Source } from "@wren/research/topic-build";
 import {
   getKey,
@@ -16,16 +26,6 @@ import {
   type MediaStoreOptions,
   putKey,
 } from "@wren/starling-inbound";
-import type { SourceFile } from "@wrenautomation/knowledge";
-import type { Model } from "@wrenautomation/models";
-import {
-  download,
-  fetchPostItem,
-  postItems,
-  renderWatched,
-  type WatchOptions,
-  watch,
-} from "@wrenautomation/read/video";
 import { mediaStore } from "./media-store.js";
 
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");

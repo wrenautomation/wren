@@ -4,8 +4,9 @@
  * a drag saves once, on release. Zone words under the track set the zone's score; the lit one
  * clears. Vireo D9: the verdict is the score's zone.
  */
+
+import { TAP, type Verdict, verdictOf } from "@william_jin/vireo/calls";
 import { cx, Slider } from "@wren/ui";
-import { TAP, type Verdict, verdictOf } from "@wrenautomation/vireo/calls";
 import { useState } from "react";
 
 /** Low to high, as the scale runs. */

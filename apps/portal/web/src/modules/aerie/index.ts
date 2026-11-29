@@ -1,6 +1,6 @@
 /**
  * Aerie: one task system for all work (aerie repo, designs/2026-11-12-aerie.md D16). Wren's team only until
- * tenants (phase 6). Every route is Aerie's own (`@wrenautomation/aerie/http`), served by AerieConsole.
+ * tenants (phase 6). Every route is Aerie's own (`@william_jin/aerie/http`), served by AerieConsole.
  */
 import type { Module } from "../../module.js";
 import { DecisionsPage } from "./decisions.js";

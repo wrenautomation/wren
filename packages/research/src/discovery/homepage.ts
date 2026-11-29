@@ -4,8 +4,8 @@
  * exactly like the crawler does and owes the same etiquette.
  */
 
-import { canFetch, FetchError, type Fetcher, type RobotsCache } from "@wrenautomation/read/fetch";
-import { readPage } from "@wrenautomation/read/text";
+import { canFetch, FetchError, type Fetcher, type RobotsCache } from "@william_jin/read/fetch";
+import { readPage } from "@william_jin/read/text";
 import type { HomepageFetcher } from "./service.js";
 
 export function politeHomepageFetcher(fetcher: Fetcher): HomepageFetcher {

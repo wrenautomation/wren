@@ -8,9 +8,10 @@
  * Code counts, the model reads: a post's lengths and a film's cuts are measured here; the model
  * labels only the closed sets (hook style, a post's shape, a reel's format) and the free text.
  */
+
+import { readWatchFacts } from "@william_jin/read/video";
 import { isVendorStop } from "@wren/core/metered";
 import { completeAndParse, type LlmClient } from "@wren/llm";
-import { readWatchFacts } from "@wrenautomation/read/video";
 import { z } from "zod";
 import { adFactsOf } from "./ads.js";
 import { type FilmFacts, filmFacts, filmFactsSchema } from "./film.js";

@@ -5,6 +5,7 @@
  * tenant. A client sees only its own. Synthetic clients only; no network.
  */
 
+import { GMAIL_READ, GMAIL_SEND } from "@william_jin/autobrowse/oauth";
 import { clientMembers, clients } from "@wren/core/clients";
 import { pgKeyStore, throwawayRing } from "@wren/core/keys";
 import { clientSecretEvents, clientSecrets } from "@wren/core/keys-schema";
@@ -12,7 +13,6 @@ import { PortalRefusal, type Viewer } from "@wren/core/portal";
 import { accountsOf } from "@wren/core/setup";
 import { accountFacts } from "@wren/core/setup-schema";
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
-import { GMAIL_READ, GMAIL_SEND } from "@wrenautomation/autobrowse/oauth";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FACTS, mailAccess } from "../../src/access/access.js";

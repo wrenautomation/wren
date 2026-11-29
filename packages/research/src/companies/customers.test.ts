@@ -2,8 +2,9 @@
  * The customers a firm's site names: which pages get read, what the model
  * sees, and the gate that keeps only names the pages carry.
  */
+
+import type { Fetcher } from "@william_jin/read/fetch";
 import { FakeLlm } from "@wren/llm";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { describe, expect, it } from "vitest";
 import { buildCustomersPrompt, findCustomers, gateCustomers, imageNames } from "./customers.js";
 

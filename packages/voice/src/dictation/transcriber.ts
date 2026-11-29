@@ -3,7 +3,7 @@
  * own model, our server and a GPU box later all fit it; `TranscriberEars` turns any of them into
  * ears with partial and final words. Isomorphic.
  */
-import { compatibleEar } from "@wrenautomation/models/hear";
+import { compatibleEar } from "@william_jin/models/hear";
 import type { Frame } from "../types.js";
 
 /** Every transcriber hears 16 kHz mono. */

@@ -8,16 +8,17 @@
  * One row per (company, model, prompt version), whatever the answer, so a re-run
  * only pays for new firms. A parse failure is retried; a "no line" is not.
  */
-import { companies, inPlay, leads } from "@wren/core";
-import { atomic, type Queryable } from "@wren/db";
-import { completeAndParse, type LlmClient, LlmError, type Tracer } from "@wren/llm";
+
 import {
   type EvidencePage,
   foldText,
   numbersQuoted,
   pageQuoted,
   words,
-} from "@wrenautomation/read/study";
+} from "@william_jin/read/study";
+import { companies, inPlay, leads } from "@wren/core";
+import { atomic, type Queryable } from "@wren/db";
+import { completeAndParse, type LlmClient, LlmError, type Tracer } from "@wren/llm";
 import { and, asc, desc, eq, exists, inArray, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documents, enrichments } from "../schema.js";

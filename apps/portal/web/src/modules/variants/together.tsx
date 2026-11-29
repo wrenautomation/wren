@@ -4,8 +4,9 @@
  * follower that dropped the moment waits under "Cut here". "Same clock" matches seconds.
  * No library does leader/follower sync over native <video>, so this is small and ours.
  */
+
+import { type Span, toPlay, toSource } from "@william_jin/vireo/sync";
 import { cx } from "@wren/ui";
-import { type Span, toPlay, toSource } from "@wrenautomation/vireo/sync";
 import { createContext, type RefObject, useContext, useEffect, useRef, useState } from "react";
 
 export type SyncMode = "off" | "moment" | "clock";

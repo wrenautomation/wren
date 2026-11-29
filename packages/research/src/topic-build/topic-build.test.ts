@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { git, readRecord } from "@william_jin/knowledge";
 import { FakeLlm } from "@wren/llm";
-import { git, readRecord } from "@wrenautomation/knowledge";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   addSource,

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
-import { MIGRATIONS as AERIE, migrateAerie } from "@wrenautomation/aerie/migrations";
-import { MIGRATIONS as VIREO } from "@wrenautomation/vireo/migrations";
+import { MIGRATIONS as AERIE, migrateAerie } from "@william_jin/aerie/migrations";
+import { MIGRATIONS as VIREO } from "@william_jin/vireo/migrations";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate as drizzleMigrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";

@@ -1,15 +1,8 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  Cut,
-  Filtered,
-  fakeModel,
-  InputRejected,
-  Refused,
-  Transient,
-} from "@wrenautomation/models";
-import { claudeChildEnv, claudeCode } from "@wrenautomation/models/command";
+import { Cut, Filtered, fakeModel, InputRejected, Refused, Transient } from "@william_jin/models";
+import { claudeChildEnv, claudeCode } from "@william_jin/models/command";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { usageFromRaw } from "./audit.js";
 import {

@@ -36,6 +36,11 @@
  * we mailed does not stop or suppress anything. See `bounceDetail` and `act`.
  */
 
+import {
+  type InboxReader,
+  METADATA_HEADERS,
+  type MessageMetadata,
+} from "@william_jin/autobrowse/mail";
 import { parseAddr } from "@wren/core/mail";
 import { atomic, type Db, type Queryable } from "@wren/db";
 import type { SharedSuppressions } from "@wren/starling-email";
@@ -64,11 +69,6 @@ import {
 import { PlainDate } from "@wren/starling-email/send/dates";
 import { recordStop, stopCompany } from "@wren/starling-email/send/stops";
 import { ensureSuppression } from "@wren/starling-email/send/suppress";
-import {
-  type InboxReader,
-  METADATA_HEADERS,
-  type MessageMetadata,
-} from "@wrenautomation/autobrowse/mail";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { awayUntil } from "./away.js";
 

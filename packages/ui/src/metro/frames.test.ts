@@ -1,4 +1,4 @@
-import { allOpen } from "@wrenautomation/orrery";
+import { allOpen } from "@william_jin/orrery";
 import { describe, expect, it } from "vitest";
 import { viewScene, viewZoom } from "./fold.js";
 import { CHIP_H, foldWidth, labelBoxes, markBoxes } from "./geometry.js";

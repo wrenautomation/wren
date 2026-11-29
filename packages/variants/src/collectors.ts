@@ -2,11 +2,12 @@
  * Wren's vireo collectors: post, site, email. Each reads its own tables and writes totals to
  * today per segment; vireo stores, ranks and shows them.
  */
+
+import type { Collector, OutcomeRow, Ship } from "@william_jin/vireo";
 import { templateStats } from "@wren/core";
 import type { Db } from "@wren/db";
 import { siteEvents } from "@wren/sites/schema";
 import { contentDrafts, postMetricDays } from "@wren/starling-inbound/schema";
-import type { Collector, OutcomeRow, Ship } from "@wrenautomation/vireo";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 
 /** Post totals we keep: counts, then means weighted by views. */

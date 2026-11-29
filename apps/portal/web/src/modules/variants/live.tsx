@@ -1,6 +1,7 @@
 /** Subject › Live: shipped samples' real rates per segment, beside his taste rank. */
+
+import type { Live } from "@william_jin/vireo";
 import { Button, cx } from "@wren/ui";
-import type { Live } from "@wrenautomation/vireo";
 import { useState } from "react";
 import { pct, type Sample } from "./marks.js";
 import { callLabel, VERDICT_ON } from "./score.js";
@@ -8,7 +9,7 @@ import { callLabel, VERDICT_ON } from "./score.js";
 type Verdict = Sample["verdict"];
 
 // vireo's read model: the page renders what the store answers
-export type { Live } from "@wrenautomation/vireo";
+export type { Live } from "@william_jin/vireo";
 
 /** What Live needs from the subject: verdicts and the taste order. */
 interface Picks {

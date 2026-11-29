@@ -4,6 +4,7 @@
  * the list row; the body reads the task whole (live). Picks write through `edit` once writes are on.
  */
 
+import { holdersOf, lineage, PRIORITIES } from "@william_jin/aerie/core";
 import {
   cx,
   DetailSheet,
@@ -17,7 +18,6 @@ import {
   useSeen,
 } from "@wren/ui";
 import { Popover, PopoverContent, PopoverTrigger } from "@wren/ui/components/ui/popover";
-import { holdersOf, lineage, PRIORITIES } from "@wrenautomation/aerie/core";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Load } from "../../load.js";
 import { navigate } from "../../route.js";

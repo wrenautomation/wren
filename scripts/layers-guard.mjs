@@ -76,7 +76,7 @@ const walk = (name, stack) => {
 };
 for (const name of deps.keys()) walk(name, []);
 
-// Fetching and reading outside content is `@wrenautomation/read`'s: no package spawns yt-dlp
+// Fetching and reading outside content is `@william_jin/read`'s: no package spawns yt-dlp
 // itself. Apps wire its readers; they are not checked here.
 const YT_DLP = /--flat-playlist|--no-playlist|ytDlp\.split\(/;
 const sources = (dir) =>
@@ -92,12 +92,12 @@ const sources = (dir) =>
 for (const dir of dirs)
   for (const file of existsSync(`${dir}/src`) ? sources(`${dir}/src`) : [])
     if (YT_DLP.test(readFileSync(file, "utf8")))
-      bad.push(`${file}: runs yt-dlp itself; read through @wrenautomation/read/video`);
+      bad.push(`${file}: runs yt-dlp itself; read through @william_jin/read/video`);
 
 if (bad.length) {
   console.error(bad.join("\n"));
   process.exit(1);
 }
 console.log(
-  `${deps.size} packages, no arrow up a layer, no cycle, no yt-dlp outside @wrenautomation/read`,
+  `${deps.size} packages, no arrow up a layer, no cycle, no yt-dlp outside @william_jin/read`,
 );

@@ -7,7 +7,7 @@
  * reattach to the capsule. A late track inside rings it amber; a bad station inside shows as a count.
  */
 
-import { type FoldNode, lift, openKey } from "@wrenautomation/orrery";
+import { type FoldNode, lift, openKey } from "@william_jin/orrery";
 import { foldAt, foldSteps, foldWidth } from "./geometry.js";
 import { type Frame, type PlaceBox, placeMetro } from "./place.js";
 import {

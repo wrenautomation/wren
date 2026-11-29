@@ -5,9 +5,7 @@
  * The worker wraps it in `journaledSites`, so each call is one step and only the platform's
  * answer is journaled; the token is read inside the step and never leaves this file.
  */
-import type { FetchLike } from "@wren/core";
-import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
-import { PortalRefusal } from "@wren/core/refusal";
+
 import {
   GBP_API,
   GOOGLE_API,
@@ -16,7 +14,10 @@ import {
   LINKEDIN_VERSION,
   TIKTOK_API,
   X_API,
-} from "@wrenautomation/autobrowse/oauth";
+} from "@william_jin/autobrowse/oauth";
+import type { FetchLike } from "@wren/core";
+import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
+import { PortalRefusal } from "@wren/core/refusal";
 import { connectionIdOf } from "./access.js";
 import type { SocialConnectionRow } from "./schema.js";
 import { videoSeconds } from "./video-length.js";

@@ -1,4 +1,4 @@
-import type { Loaded } from "@wrenautomation/knowledge";
+import type { Loaded } from "@william_jin/knowledge";
 import { describe, expect, it } from "vitest";
 import { callsOf, piecesOf, platformOf, verdictsOf } from "./canon.js";
 

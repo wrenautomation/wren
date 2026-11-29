@@ -177,7 +177,7 @@ and `in <group> <id|email>` (exits 1 when not). A rule can be inline, `@file` or
 ## SOPs
 
 `wren source add <youtube url | drive:<folderId> --account <addr> | file> [--priority n] [--no-screen] --topic <name>`
-ingests a source into Canon (`../canon`, private, `@wrenautomation/knowledge`): a source
+ingests a source into Canon (`../canon`, private, `@william_jin/knowledge`): a source
 record tagged with the SOP's name, one commit with a by and a why. A video is
 its captions plus an `## On screen` section: frames picked where the picture changes, read by
 Claude (Cohere past a failure), with the documents and slides shown; `--no-screen` skips that.

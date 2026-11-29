@@ -5,8 +5,7 @@
  * client: base-shaped results come from base rows (`client is null`); a client's rows come in fields of
  * their own (designs/2026-11-09-knowledge-repo.md Clients).
  */
-import { PortalRefusal } from "@wren/core/portal";
-import type { Db } from "@wren/db";
+
 import {
   type Backing,
   lineText as baseLine,
@@ -15,7 +14,9 @@ import {
   linesOf,
   type Replace,
   RULE_LINE,
-} from "@wrenautomation/knowledge";
+} from "@william_jin/knowledge";
+import { PortalRefusal } from "@wren/core/portal";
+import type { Db } from "@wren/db";
 import { type SQL, sql } from "drizzle-orm";
 import type { Reference } from "./canon-console.js";
 

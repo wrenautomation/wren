@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { write } from "@william_jin/knowledge";
 import {
   type Adapter,
   allChildren,
@@ -19,7 +20,6 @@ import {
 } from "@wren/core/paths";
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
 import { syncCanonIndex } from "@wren/research/canon-index";
-import { write } from "@wrenautomation/knowledge";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canonPaths } from "../../src/canon.js";

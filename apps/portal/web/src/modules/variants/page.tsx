@@ -5,6 +5,9 @@
  * Batches: `./batches.tsx`, the open ones marked there. A subject whole (`SubjectDetail`): its
  * tree, good rate, guides under test; Explorer › Vireo opens it. The agent writes through `wren variants`; these pages only judge.
  */
+
+import { verdictOf } from "@william_jin/vireo/calls";
+import { footageLength } from "@william_jin/vireo/sync";
 import {
   Button,
   cx,
@@ -17,8 +20,6 @@ import {
   useEdit,
   useSeen,
 } from "@wren/ui";
-import { verdictOf } from "@wrenautomation/vireo/calls";
-import { footageLength } from "@wrenautomation/vireo/sync";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { call } from "../../api.js";

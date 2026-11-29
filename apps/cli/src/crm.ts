@@ -10,6 +10,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { PoliteFetcher, userAgent } from "@william_jin/read/fetch";
 import { ingressOf, type Settings } from "@wren/config";
 import { recordedRun } from "@wren/core";
 import { mayApprove } from "@wren/core/access";
@@ -48,7 +49,6 @@ import { type CrmRunObject, MAX_LIMIT, type Reactivation } from "@wren/reactivat
 import * as restate from "@wren/runtime/clients";
 import { defaultLocalChecker, makeVerifier } from "@wren/starling-email";
 import type { EmailInboxRead, EmailSend } from "@wren/starling-outbound/email";
-import { PoliteFetcher, userAgent } from "@wrenautomation/read/fetch";
 import type { Command } from "commander";
 import { ingressSites } from "./sites.js";
 

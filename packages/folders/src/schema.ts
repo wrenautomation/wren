@@ -2,7 +2,7 @@
  * One folder tree for every product's items (designs/2026-11-08-folders.md). An item is a link
  * `(kind, ref)`; the products it points into know nothing of folders.
  */
-import { subjects } from "@wrenautomation/vireo/schema";
+import { subjects } from "@william_jin/vireo/schema";
 import { sql } from "drizzle-orm";
 import {
   check,

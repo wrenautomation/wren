@@ -10,7 +10,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
-import { cohere, geminiFile } from "@wrenautomation/models";
+import { cohere, geminiFile } from "@william_jin/models";
 import {
   COHERE_TEXT_MODEL,
   clock,
@@ -19,7 +19,7 @@ import {
   geminiReader,
   onScreenLines,
   watch,
-} from "@wrenautomation/read/video";
+} from "@william_jin/read/video";
 import { z } from "zod";
 import { fromCutTime, type Span, toCutTime } from "./cuts.js";
 import type { Look, Word } from "./schema.js";

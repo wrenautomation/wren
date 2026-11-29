@@ -5,6 +5,24 @@
  */
 
 import {
+  type AddressView,
+  type AreaRole,
+  areaCounts,
+  type Filter,
+  fieldOf,
+  GROUP_KEYS,
+  holdersOf,
+  lineage,
+  MARK,
+  matches,
+  PRIORITIES,
+  type RoleGrant,
+  SORT_FIELDS,
+  type Sort,
+  type SortField,
+  type ViewLayout,
+} from "@william_jin/aerie/core";
+import {
   type BarField,
   BarLayout,
   CHIP,
@@ -24,24 +42,6 @@ import {
   type ViewTab,
 } from "@wren/ui";
 import { Popover, PopoverContent, PopoverTrigger } from "@wren/ui/components/ui/popover";
-import {
-  type AddressView,
-  type AreaRole,
-  areaCounts,
-  type Filter,
-  fieldOf,
-  GROUP_KEYS,
-  holdersOf,
-  lineage,
-  MARK,
-  matches,
-  PRIORITIES,
-  type RoleGrant,
-  SORT_FIELDS,
-  type Sort,
-  type SortField,
-  type ViewLayout,
-} from "@wrenautomation/aerie/core";
 import { type ReactNode, useMemo, useState } from "react";
 import type { Load } from "../../load.js";
 import { navigate } from "../../route.js";

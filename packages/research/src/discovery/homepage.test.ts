@@ -1,4 +1,4 @@
-import { FetchError, type Fetcher, type FetchResponse } from "@wrenautomation/read/fetch";
+import { FetchError, type Fetcher, type FetchResponse } from "@william_jin/read/fetch";
 import { describe, expect, it } from "vitest";
 import { politeHomepageFetcher } from "./homepage.js";
 

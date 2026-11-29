@@ -1,7 +1,11 @@
 /**
- * AerieConsole: the portal's Aerie app. Aerie owns the routes, inputs and rules (`@wrenautomation/aerie/http`);
+ * AerieConsole: the portal's Aerie app. Aerie owns the routes, inputs and rules (`@william_jin/aerie/http`);
  * this maps the viewer's email to an Aerie actor and Aerie's no to a PortalRefusal.
  */
+
+import { type Db as AerieDb, AerieError } from "@william_jin/aerie";
+import { AERIE_ROUTES, type AerieRoute, aerieRoutes } from "@william_jin/aerie/http";
+import { remoteServer } from "@william_jin/aerie/remote";
 import {
   answer,
   PortalRefusal,
@@ -12,9 +16,6 @@ import {
 import { PORTAL_FIELDS, serviceHandler } from "@wren/core/restate";
 import type { Db } from "@wren/db";
 import type * as restate from "@wren/runtime";
-import { type Db as AerieDb, AerieError } from "@wrenautomation/aerie";
-import { AERIE_ROUTES, type AerieRoute, aerieRoutes } from "@wrenautomation/aerie/http";
-import { remoteServer } from "@wrenautomation/aerie/remote";
 import { z } from "zod";
 import { AERIE_CONSOLE_APPS, AERIE_CONSOLE_ROUTES } from "./console-routes.js";
 import { AERIE_HOOKS, aerie } from "./index.js";

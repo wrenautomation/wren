@@ -6,9 +6,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { write } from "@william_jin/knowledge";
 import { createDb } from "@wren/db";
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
-import { write } from "@wrenautomation/knowledge";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {

@@ -4,8 +4,8 @@
  * a verdict copies what the person decided. One keep or one lock = one record (key: `sample` +
  * `keptAt`, `guide` + `decidedAt`); un-keep, unlock or drop retires it; a re-keep is a new record.
  */
-import type { Db } from "@wren/db";
-import { type Change, idOf, loadWorking, write } from "@wrenautomation/knowledge";
+
+import { type Change, idOf, loadWorking, write } from "@william_jin/knowledge";
 import {
   batches,
   calls,
@@ -19,7 +19,8 @@ import {
   subjects,
   type Verdict,
   verdictOf,
-} from "@wrenautomation/vireo";
+} from "@william_jin/vireo";
+import type { Db } from "@wren/db";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { PLAYBOOK, provenChanges, reachOf, typesOf } from "./playbook.js";
 

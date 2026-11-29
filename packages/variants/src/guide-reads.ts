@@ -3,8 +3,9 @@
  * each guide with its subject's slug, and the samples that applied it. An open batch's samples
  * stay out for a viewer (blind, vireo D11); no viewer (the CLI) sees them all.
  */
+
+import { batches, guides, samples, subjects } from "@william_jin/vireo";
 import type { Db } from "@wren/db";
-import { batches, guides, samples, subjects } from "@wrenautomation/vireo";
 import { and, eq, sql } from "drizzle-orm";
 
 /** Every guide, oldest first, with the slug of the subject it is scoped to (null: a kind or all). */

@@ -7,7 +7,7 @@
  * touching research.
  */
 import { join } from "node:path";
-import type { DownloadResult, PoliteFetcher } from "@wrenautomation/read/fetch";
+import type { DownloadResult, PoliteFetcher } from "@william_jin/read/fetch";
 
 export interface RemoteFile {
   dataset: string;

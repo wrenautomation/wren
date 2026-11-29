@@ -28,7 +28,7 @@ import {
   pathTo,
   stepDepth,
   toggle,
-} from "@wrenautomation/orrery";
+} from "@william_jin/orrery";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../controls.js";
 import { cx } from "../format.js";

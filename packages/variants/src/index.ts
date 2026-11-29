@@ -1,10 +1,11 @@
 /**
- * Wren's host for vireo (`@wrenautomation/vireo`): its db, its collectors, its audit actor, its live push.
+ * Wren's host for vireo (`@william_jin/vireo`): its db, its collectors, its audit actor, its live push.
  * Every store call is `variants(db).<call>`.
  */
+
+import { type Vireo, type Db as VireoDb, vireo } from "@william_jin/vireo";
 import { tellLive } from "@wren/core/live";
 import { type Db, setAuditActor } from "@wren/db";
-import { type Vireo, type Db as VireoDb, vireo } from "@wrenautomation/vireo";
 import { collectors } from "./collectors.js";
 
 export const variants = (db: Db): Vireo =>

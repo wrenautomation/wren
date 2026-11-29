@@ -1,4 +1,4 @@
-import { isLadderTier } from "@wrenautomation/read/fetch";
+import { isLadderTier } from "@william_jin/read/fetch";
 import { describe, expect, it } from "vitest";
 import { domainOf, FETCH_TIER_DAYS, shouldWrite } from "./tier-memory.js";
 

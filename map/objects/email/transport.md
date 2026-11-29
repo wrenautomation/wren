@@ -17,7 +17,7 @@ Sending is the one irreversible act, so the contract answers two questions after
 
 ## Shape
 
-- `Transport` (`transport.ts:82`); `GmailTransport` and wren's `GmailClient` (`send/gmail.ts:36`, a thin subclass: it adds the 2 min `timedFetch` to autobrowse's `GmailClient`, `@wrenautomation/autobrowse/google`); `ConsoleTransport`
+- `Transport` (`transport.ts:82`); `GmailTransport` and wren's `GmailClient` (`send/gmail.ts:36`, a thin subclass: it adds the 2 min `timedFetch` to autobrowse's `GmailClient`, `@william_jin/autobrowse/google`); `ConsoleTransport`
 - `SmtpTransport` (`send/smtp.ts:90`): our MIME over SMTP, then IMAP APPEND to Sent unless the server filed it; `find` = SEARCH HEADER Message-ID in Sent. Failure table in the file head: connect/login, MAIL FROM, DATA or the message refused = refused (inbox sidelined); RCPT TO = refused (this message); line lost once the envelope began = ambiguous
 - `RoutedTransport` (`transport.ts:96`) picks per sender: roster `transport = "smtp"` → its `SmtpTransport`, `"instantly"` → `InstantlyTransport` (`inbox/instantly.ts:13`, refuses every send sender-level: wren only reads those inboxes), else Gmail. Logins from the mailboxes file (`send/mailboxes.ts`, `WREN_MAILBOXES_FILE`; SSM `/wren/prod/mailboxes`). The IMAP helpers (`imapClient`, `withImap`, `specialFolder`, `inFolder`, `Login`) and the service-account token code live in autobrowse (`./mail`, `./google`); wren imports them directly
 - `messages.transport` names the inner transport that made the attempt (`carrierOf`); reconcile asks that one and refuses to answer for another (`send/reconcile.ts:1`)

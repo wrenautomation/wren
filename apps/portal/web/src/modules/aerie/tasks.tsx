@@ -3,7 +3,6 @@
  * filters here, so a filter change reads nothing. `q` asks the server's ranked search for ids.
  */
 
-import { Empty, LoadFailed, Loading, typing, useNarrow, useRoom, useSeen, walkKey } from "@wren/ui";
 import {
   compare,
   matches,
@@ -11,7 +10,8 @@ import {
   moveEdit,
   type ViewLayout,
   viewOfAddress,
-} from "@wrenautomation/aerie/core";
+} from "@william_jin/aerie/core";
+import { Empty, LoadFailed, Loading, typing, useNarrow, useRoom, useSeen, walkKey } from "@wren/ui";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PageProps } from "../../module.js";
 import { href, navigate } from "../../route.js";

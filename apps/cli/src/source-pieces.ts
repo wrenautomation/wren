@@ -8,6 +8,9 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type Loaded, loadWorking, write } from "@william_jin/knowledge";
+import type { Model } from "@william_jin/models";
+import { type MediaStore, renderWatched, watchFile } from "@william_jin/read/video";
 import type { Settings } from "@wren/config";
 import {
   type AdsAnswer,
@@ -35,9 +38,6 @@ import {
 } from "@wren/content-standard";
 import { DESK } from "@wren/core/autobrowse/restate";
 import { type LlmClient, loadLlmEnv, makeLlm } from "@wren/llm";
-import { type Loaded, loadWorking, write } from "@wrenautomation/knowledge";
-import type { Model } from "@wrenautomation/models";
-import { type MediaStore, renderWatched, watchFile } from "@wrenautomation/read/video";
 import type { Command } from "commander";
 import { mediaStore } from "./media-store.js";
 import { ingressSites } from "./sites.js";

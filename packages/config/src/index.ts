@@ -320,7 +320,7 @@ export const settingsSchema = z.object({
   ytDlp: z.string().min(1).default("yt-dlp"),
   /** The PySceneDetect command a film's cuts are found with (split on spaces). */
   sceneDetect: z.string().min(1).default("uvx scenedetect"),
-  /** Canon (relative to the repo root; private, not this repo): SOPs are guides there, `@wrenautomation/knowledge`. */
+  /** Canon (relative to the repo root; private, not this repo): SOPs are guides there, `@william_jin/knowledge`. */
   canonDir: z.string().min(1).default("../canon"),
   /** The autobrowse checkout whose CLI (and tokens) `source add drive:` runs. */
   autobrowseDir: z.string().min(1).default("../autobrowse"),

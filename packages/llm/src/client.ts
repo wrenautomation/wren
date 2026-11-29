@@ -4,7 +4,7 @@
  * persisted by the caller: a paid token is bought once) and the wall-clock latency,
  * which no provider body reports.
  *
- * Real providers are `@wrenautomation/models` models; `modelLlm` adapts one. `name`
+ * Real providers are `@william_jin/models` models; `modelLlm` adapts one. `name`
  * records provider AND model ("groq:openai/gpt-oss-120b") so enrichment provenance
  * survives a provider swap; `provider` names the vendor alone so usage can be summed
  * per vendor.
@@ -29,8 +29,8 @@ import {
   type RotateOptions,
   rotating,
   type Usage,
-} from "@wrenautomation/models";
-import { claudeCode } from "@wrenautomation/models/command";
+} from "@william_jin/models";
+import { claudeCode } from "@william_jin/models/command";
 
 export { type Effort, type EnvMap, fleetKeys };
 

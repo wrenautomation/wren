@@ -4,10 +4,11 @@
  * repeats, so a token taken back or an app un-trusted shows within the hour or day, and
  * SetupRecheck starts it over.
  */
+
+import { appInTenant } from "@william_jin/autobrowse/oauth";
 import { defineSetup, type SetupCheck } from "@wren/core/setup";
 import { clientAccounts } from "@wren/core/setup-schema";
 import type { Queryable } from "@wren/db";
-import { appInTenant } from "@wrenautomation/autobrowse/oauth";
 import { and, eq } from "drizzle-orm";
 import type { FetchLike } from "../fetch-like.js";
 import { domainOf, FACTS, type MailAccessApi, wantOf } from "./access.js";

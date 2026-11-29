@@ -1,5 +1,5 @@
 /** The SEC datasets read the publisher's catalogs and return the newest files. */
-import { PoliteFetcher } from "@wrenautomation/read/fetch";
+import { PoliteFetcher } from "@william_jin/read/fetch";
 import { describe, expect, it } from "vitest";
 import { SEC_DATASETS, SEC_REPORTS_BASE } from "./datasets.js";
 

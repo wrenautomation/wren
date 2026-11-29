@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { S3Client } from "@aws-sdk/client-s3";
-import { fakeModel } from "@wrenautomation/models";
+import { fakeModel } from "@william_jin/models";
 import { afterEach, describe, expect, it } from "vitest";
 import { canonKey, fileSourceOf, putCanonFile } from "./canon-files.js";
 

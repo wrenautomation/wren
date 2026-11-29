@@ -11,6 +11,9 @@ import { spawnSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { homedir, hostname, tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
+import { loadWorking, type SourceFile, write } from "@william_jin/knowledge";
+import { claudeCode } from "@william_jin/models/command";
+import { PoliteFetcher, userAgent } from "@william_jin/read/fetch";
 import { ingressOf, type Settings } from "@wren/config";
 import { playbookStandard, scopeOf, writeSopFiles } from "@wren/content-standard";
 import { PLATFORMS, type Platform } from "@wren/core/autobrowse";
@@ -47,9 +50,6 @@ import {
 } from "@wren/research/topic-build";
 import * as clients from "@wren/runtime/clients";
 import { getKey, parseStored, pushPlaybook } from "@wren/starling-inbound";
-import { loadWorking, type SourceFile, write } from "@wrenautomation/knowledge";
-import { claudeCode } from "@wrenautomation/models/command";
-import { PoliteFetcher, userAgent } from "@wrenautomation/read/fetch";
 import type { Command } from "commander";
 import {
   fileSourceOf,

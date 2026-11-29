@@ -13,7 +13,7 @@
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { parseArgs } from "node:util";
-import { layout, pageBoxes } from "@wrenautomation/autobrowse/layout";
+import { layout, pageBoxes } from "@william_jin/autobrowse/layout";
 import { chromium } from "playwright";
 import { lookProblems } from "./look.ts";
 import { serve } from "./static.mjs";

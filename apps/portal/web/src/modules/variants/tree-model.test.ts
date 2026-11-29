@@ -1,4 +1,4 @@
-import { TAP } from "@wrenautomation/vireo/calls";
+import { TAP } from "@william_jin/vireo/calls";
 import { describe, expect, it } from "vitest";
 import {
   deltaOf,

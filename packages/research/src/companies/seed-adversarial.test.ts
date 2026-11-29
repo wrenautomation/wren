@@ -3,8 +3,9 @@
  * firm's site names (the gate), and the firm's own name from its home page.
  * Tests state what SHOULD happen; a failing one is a bug.
  */
+
+import type { Fetcher } from "@william_jin/read/fetch";
 import { FakeLlm } from "@wren/llm";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { describe, expect, it } from "vitest";
 import { siteName } from "../discovery/find.js";
 import { findCustomers, gateCustomers, imageNames } from "./customers.js";

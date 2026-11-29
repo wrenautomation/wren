@@ -1,10 +1,10 @@
 /**
- * Aerie's answers (`@wrenautomation/aerie/http`), typed by its API. Synthetic tasks: made-up areas, people and
+ * Aerie's answers (`@william_jin/aerie/http`), typed by its API. Synthetic tasks: made-up areas, people and
  * work. Worst cases ride along: a long unbroken title, a task with no priority, area `inbox` or assignee,
  * a task in two label groups, a held task, and a big Done pile.
  */
-import { applyEdit, type Edit, type Task } from "@wrenautomation/aerie/core";
-import type { AerieAnswer, AerieApi } from "@wrenautomation/aerie/http";
+import { applyEdit, type Edit, type Task } from "@william_jin/aerie/core";
+import type { AerieAnswer, AerieApi } from "@william_jin/aerie/http";
 import { onFreshStory, type Refusal, refuse, serve } from "../api.js";
 import { ago } from "./shell.js";
 

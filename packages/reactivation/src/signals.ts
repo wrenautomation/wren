@@ -6,6 +6,7 @@
  * small ones. Ctrl-C is a pause; re-running resumes.
  */
 
+import type { Fetcher } from "@william_jin/read/fetch";
 import { type Feed, NO_FEED } from "@wren/core";
 import type { SiteClient } from "@wren/core/autobrowse";
 import type { Queryable } from "@wren/db";
@@ -18,7 +19,6 @@ import {
 } from "@wren/research/companies";
 import { failedRead } from "@wren/research/pacing";
 import { eachConcurrently } from "@wren/starling-email";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { type SQL, sql } from "drizzle-orm";
 import { failedLine, hiringLine } from "./feed.js";
 import { LATEST_CRM_ROW } from "./score.js";

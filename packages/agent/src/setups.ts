@@ -23,7 +23,7 @@ export const SETUPS: readonly Setup[] = [
     skills: ["weaver:weaver", "folders:folders"],
     // a path plugin: the one folder tree (designs/2026-11-08-folders.md)
     // compaction: ladder folds, experimental (WA-1287); COMPACT_LADDER=off in vars turns it off
-    plugins: ["@wrenautomation/weaver", "./wren/packages/folders", "@wrenautomation/compaction"],
+    plugins: ["@william_jin/weaver", "./wren/packages/folders", "@william_jin/compaction"],
     allow: ["Bash(weaver *)", "Skill(weaver:weaver)", "Bash(folders *)", "Skill(folders:folders)"],
     // AWS: `folders` reads prod through scripts/prod-wren.mjs
     passEnv: ["WEAVER_LEDGER", "WEAVER_ACCOUNTS", "WEAVER_JUDGE", "AWS_PROFILE", "AWS_REGION"],
@@ -43,7 +43,7 @@ export const SETUPS: readonly Setup[] = [
     tools: ["Bash", "Read", "Write", "Skill", "AskUserQuestion"],
     skills: ["vireo:variants", "folders:folders"],
     // a path plugin: wren hosts Vireo's commands (packages/variants), under the name `vireo`
-    plugins: ["./wren/packages/variants", "./wren/packages/folders", "@wrenautomation/compaction"],
+    plugins: ["./wren/packages/variants", "./wren/packages/folders", "@william_jin/compaction"],
     allow: ["Bash(vireo *)", "Skill(vireo:variants)", "Bash(folders *)", "Skill(folders:folders)"],
     // `vireo run`: headless runs in a subject's workspace build what this chat cannot (pages, video)
     runs: true,
@@ -65,7 +65,7 @@ export const SETUPS: readonly Setup[] = [
     tools: ["Bash", "Read", "Write", "Skill", "AskUserQuestion"],
     skills: ["orrery:shape", "folders:folders"],
     // a path plugin: the bin `shape` opens reads and draft writes only (packages/pipeline/bin)
-    plugins: ["./wren/packages/pipeline", "./wren/packages/folders", "@wrenautomation/compaction"],
+    plugins: ["./wren/packages/pipeline", "./wren/packages/folders", "@william_jin/compaction"],
     allow: ["Bash(shape *)", "Skill(orrery:shape)", "Bash(folders *)", "Skill(folders:folders)"],
     passEnv: ["AWS_PROFILE", "AWS_REGION"],
     // WREN_BY: a draft's author reads as the agent, not the Mac's user

@@ -7,6 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
+import { expandHome } from "@william_jin/autobrowse/google";
 import { applyBooking, bookingFromList } from "@wren/calendar/calls";
 import { ingressOf, type Settings } from "@wren/config";
 import {
@@ -59,7 +60,6 @@ import {
 import type { QueueRefresh } from "@wren/starling-outbound/email";
 import { runListedContacts, variantOutcomes } from "@wren/starling-outbound/email";
 import { CalcomBookings } from "@wren/starling-sms";
-import { expandHome } from "@wrenautomation/autobrowse/google";
 import type { Command } from "commander";
 import { desc, gte, inArray, sql } from "drizzle-orm";
 import { registerAnswers } from "./answers.js";

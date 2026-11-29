@@ -43,6 +43,9 @@ importers:
       '@simplewebauthn/browser':
         specifier: 13.3.0
         version: 13.3.0
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -61,9 +64,6 @@ importers:
       '@wren/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -113,6 +113,27 @@ importers:
       '@duckdb/node-api':
         specifier: 1.5.6-r.1
         version: 1.5.6-r.1
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+      '@william_jin/compaction':
+        specifier: 0.68.10
+        version: 0.68.10
+      '@william_jin/knowledge':
+        specifier: 0.83.0
+        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/models':
+        specifier: 0.77.1
+        version: 0.77.1
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
+      '@william_jin/vireo':
+        specifier: 0.19.1
+        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/weaver':
+        specifier: 0.79.5
+        version: 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/agent':
         specifier: workspace:*
         version: link:../../packages/agent
@@ -218,27 +239,6 @@ importers:
       '@wren/worker':
         specifier: workspace:*
         version: link:../worker
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
-      '@wrenautomation/compaction':
-        specifier: 0.68.10
-        version: 0.68.10
-      '@wrenautomation/knowledge':
-        specifier: 0.83.0
-        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/models':
-        specifier: 0.77.1
-        version: 0.77.1
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
-      '@wrenautomation/vireo':
-        specifier: 0.19.1
-        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/weaver':
-        specifier: 0.79.5
-        version: 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       commander:
         specifier: 15.0.0
         version: 15.0.0
@@ -316,6 +316,12 @@ importers:
       '@tanstack/react-router':
         specifier: 1.170.41
         version: 1.170.41(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@william_jin/aerie':
+        specifier: 0.8.11
+        version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/vireo':
+        specifier: 0.19.1
+        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/aerie':
         specifier: workspace:*
         version: link:../../packages/aerie
@@ -379,12 +385,6 @@ importers:
       '@wren/watch':
         specifier: workspace:*
         version: link:../../packages/watch
-      '@wrenautomation/aerie':
-        specifier: 0.8.11
-        version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/vireo':
-        specifier: 0.19.1
-        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       htmlparser2:
         specifier: 12.0.0
         version: 12.0.0
@@ -576,6 +576,12 @@ importers:
       '@aws-sdk/client-lambda':
         specifier: 3.1136.0
         version: 3.1136.0
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/aerie':
         specifier: workspace:*
         version: link:../../packages/aerie
@@ -690,12 +696,6 @@ importers:
       '@wren/watch':
         specifier: workspace:*
         version: link:../../packages/watch
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -718,6 +718,9 @@ importers:
 
   packages/aerie:
     dependencies:
+      '@william_jin/aerie':
+        specifier: 0.8.11
+        version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -727,9 +730,6 @@ importers:
       '@wren/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@wrenautomation/aerie':
-        specifier: 0.8.11
-        version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -746,10 +746,10 @@ importers:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.318
         version: 0.3.318(@anthropic-ai/sdk@1.4.0(zod@4.6.6))(@modelcontextprotocol/sdk@1.32.0(zod@4.6.6))(zod@4.6.6)
-      '@wrenautomation/compaction':
+      '@william_jin/compaction':
         specifier: 0.68.12
         version: 0.68.12
-      '@wrenautomation/weaver':
+      '@william_jin/weaver':
         specifier: 0.79.5
         version: 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       ws:
@@ -808,6 +808,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: 3.1136.0
         version: 3.1136.0
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/config':
         specifier: workspace:*
         version: link:../config
@@ -823,9 +826,6 @@ importers:
       '@wren/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -864,6 +864,9 @@ importers:
 
   packages/calendar:
     dependencies:
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -885,9 +888,6 @@ importers:
       '@wren/starling-sms':
         specifier: workspace:*
         version: link:../starling/channels/sms
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -926,6 +926,9 @@ importers:
 
   packages/connectors:
     dependencies:
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -935,9 +938,6 @@ importers:
       '@wren/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -957,18 +957,18 @@ importers:
 
   packages/content-standard:
     dependencies:
+      '@william_jin/knowledge':
+        specifier: 0.83.0
+        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
       '@wren/llm':
         specifier: workspace:*
         version: link:../llm
-      '@wrenautomation/knowledge':
-        specifier: 0.83.0
-        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -991,18 +991,18 @@ importers:
       '@typesafe-ai/sdk':
         specifier: 0.6.0
         version: 0.6.0
+      '@william_jin/models':
+        specifier: 0.77.1
+        version: 0.77.1
+      '@william_jin/orrery':
+        specifier: 0.77.0
+        version: 0.77.0
       '@wren/db':
         specifier: workspace:*
         version: link:../db
       '@wren/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@wrenautomation/models':
-        specifier: 0.77.1
-        version: 0.77.1
-      '@wrenautomation/orrery':
-        specifier: 0.77.0
-        version: 0.77.0
       csv-parse:
         specifier: 7.0.2
         version: 7.0.2
@@ -1043,10 +1043,10 @@ importers:
 
   packages/db:
     dependencies:
-      '@wrenautomation/aerie':
+      '@william_jin/aerie':
         specifier: 0.8.11
         version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/vireo':
+      '@william_jin/vireo':
         specifier: 0.19.1
         version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       drizzle-orm:
@@ -1185,7 +1185,7 @@ importers:
 
   packages/experiments:
     dependencies:
-      '@wrenautomation/vireo':
+      '@william_jin/vireo':
         specifier: 0.19.1
         version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       zod:
@@ -1201,6 +1201,9 @@ importers:
 
   packages/folders:
     dependencies:
+      '@william_jin/vireo':
+        specifier: 0.19.1
+        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -1210,9 +1213,6 @@ importers:
       '@wren/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@wrenautomation/vireo':
-        specifier: 0.19.1
-        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -1232,7 +1232,7 @@ importers:
 
   packages/llm:
     dependencies:
-      '@wrenautomation/models':
+      '@william_jin/models':
         specifier: 0.77.1
         version: 0.77.1
       zod:
@@ -1248,6 +1248,9 @@ importers:
 
   packages/niches:
     dependencies:
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -1263,9 +1266,6 @@ importers:
       '@wren/starling-sms':
         specifier: workspace:*
         version: link:../starling/channels/sms
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       fflate:
         specifier: 0.8.3
         version: 0.8.3
@@ -1300,6 +1300,9 @@ importers:
 
   packages/paths:
     dependencies:
+      '@william_jin/vireo':
+        specifier: 0.19.1
+        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -1321,9 +1324,6 @@ importers:
       '@wren/variants':
         specifier: workspace:*
         version: link:../variants
-      '@wrenautomation/vireo':
-        specifier: 0.19.1
-        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -1334,7 +1334,7 @@ importers:
       '@testcontainers/postgresql':
         specifier: 12.1.0
         version: 12.1.0
-      '@wrenautomation/knowledge':
+      '@william_jin/knowledge':
         specifier: 0.83.0
         version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       typescript:
@@ -1490,6 +1490,9 @@ importers:
 
   packages/reactivation:
     dependencies:
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/connectors':
         specifier: workspace:*
         version: link:../connectors
@@ -1523,9 +1526,6 @@ importers:
       '@wren/video':
         specifier: workspace:*
         version: link:../video
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -1554,6 +1554,18 @@ importers:
       '@duckdb/node-api':
         specifier: 1.5.6-r.1
         version: 1.5.6-r.1
+      '@william_jin/knowledge':
+        specifier: 0.83.0
+        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/models':
+        specifier: 0.77.1
+        version: 0.77.1
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
+      '@william_jin/weaver':
+        specifier: 0.79.5
+        version: 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/browser':
         specifier: workspace:*
         version: link:../browser
@@ -1569,18 +1581,6 @@ importers:
       '@wren/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@wrenautomation/knowledge':
-        specifier: 0.83.0
-        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/models':
-        specifier: 0.77.1
-        version: 0.77.1
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
-      '@wrenautomation/weaver':
-        specifier: 0.79.5
-        version: 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       csv-parse:
         specifier: 7.0.2
         version: 7.0.2
@@ -1723,6 +1723,12 @@ importers:
 
   packages/starling/channels/email:
     dependencies:
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/config':
         specifier: workspace:*
         version: link:../../../config
@@ -1744,12 +1750,6 @@ importers:
       '@wren/starling-core':
         specifier: workspace:*
         version: link:../../core
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -1956,6 +1956,9 @@ importers:
 
   packages/starling/conversations:
     dependencies:
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../../core
@@ -1986,9 +1989,6 @@ importers:
       '@wren/starling-reddit':
         specifier: workspace:*
         version: link:../channels/reddit
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -2030,6 +2030,12 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: 3.1136.0
         version: 3.1136.0
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+      '@william_jin/weaver':
+        specifier: 0.79.5
+        version: 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/browser':
         specifier: workspace:*
         version: link:../../browser
@@ -2081,12 +2087,6 @@ importers:
       '@wren/starling-studio':
         specifier: workspace:*
         version: link:../studio
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
-      '@wrenautomation/weaver':
-        specifier: 0.79.5
-        version: 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -2112,6 +2112,12 @@ importers:
 
   packages/starling/outbound:
     dependencies:
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/calendar':
         specifier: workspace:*
         version: link:../../calendar
@@ -2151,12 +2157,6 @@ importers:
       '@wren/starling-reddit':
         specifier: workspace:*
         version: link:../channels/reddit
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -2176,6 +2176,9 @@ importers:
 
   packages/starling/search:
     dependencies:
+      '@william_jin/autobrowse':
+        specifier: 0.8.4
+        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../../core
@@ -2197,9 +2200,6 @@ importers:
       '@wren/starling-email':
         specifier: workspace:*
         version: link:../channels/email
-      '@wrenautomation/autobrowse':
-        specifier: 0.8.4
-        version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -2228,6 +2228,12 @@ importers:
       '@hyperframes/engine':
         specifier: 0.9.30
         version: 0.9.30(@types/node@26.6.4)
+      '@william_jin/models':
+        specifier: 0.77.1
+        version: 0.77.1
+      '@william_jin/read':
+        specifier: 0.77.1
+        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       '@wren/core':
         specifier: workspace:*
         version: link:../../core
@@ -2240,12 +2246,6 @@ importers:
       '@wren/video':
         specifier: workspace:*
         version: link:../../video
-      '@wrenautomation/models':
-        specifier: 0.77.1
-        version: 0.77.1
-      '@wrenautomation/read':
-        specifier: 0.77.1
-        version: 0.77.1(@aws-sdk/client-s3@3.1136.0)
       diff:
         specifier: 8.0.4
         version: 8.0.4
@@ -2334,12 +2334,12 @@ importers:
       '@tanstack/react-virtual':
         specifier: 3.14.13
         version: 3.14.13(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@william_jin/orrery':
+        specifier: 0.77.0
+        version: 0.77.0
       '@wren/core':
         specifier: workspace:*
         version: link:../core
-      '@wrenautomation/orrery':
-        specifier: 0.77.0
-        version: 0.77.0
       '@xyflow/react':
         specifier: 12.12.0
         version: 12.12.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(immer@11.1.21)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -2455,7 +2455,7 @@ importers:
       '@vitest/browser-playwright':
         specifier: 5.0.1
         version: 5.0.1(msw@2.15.0(@types/node@26.6.4)(typescript@5.9.3))(playwright@1.63.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))(vitest@5.0.1)
-      '@wrenautomation/autobrowse':
+      '@william_jin/autobrowse':
         specifier: 0.8.4
         version: 0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       agentation:
@@ -2494,6 +2494,12 @@ importers:
 
   packages/variants:
     dependencies:
+      '@william_jin/knowledge':
+        specifier: 0.83.0
+        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/vireo':
+        specifier: 0.19.1
+        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -2509,12 +2515,6 @@ importers:
       '@wren/starling-inbound':
         specifier: workspace:*
         version: link:../starling/inbound
-      '@wrenautomation/knowledge':
-        specifier: 0.83.0
-        version: 0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/vireo':
-        specifier: 0.19.1
-        version: 0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -2556,6 +2556,9 @@ importers:
 
   packages/voice:
     dependencies:
+      '@william_jin/models':
+        specifier: 0.77.1
+        version: 0.77.1
       '@wren/calendar':
         specifier: workspace:*
         version: link:../calendar
@@ -2577,9 +2580,6 @@ importers:
       '@wren/starling-sms':
         specifier: workspace:*
         version: link:../starling/channels/sms
-      '@wrenautomation/models':
-        specifier: 0.77.1
-        version: 0.77.1
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
@@ -6593,90 +6593,90 @@ packages:
   '@webcontainer/env@1.1.1':
     resolution: {integrity: sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng==}
 
+  '@william_jin/aerie@0.8.11':
+    resolution: {integrity: sha512-sztvOyb5I6gCx8vi5ibiSxpL+xZBZbQXQBAoDnQDVU4i3ffILVrlZZw0xohQdVNG1bqyrgIhbEKI9QH28bfZAw==}
+    engines: {node: '>=22'}
+    hasBin: true
+
+  '@william_jin/autobrowse@0.8.4':
+    resolution: {integrity: sha512-VI8sGb050+0uPOVVri8iUYWBHONvqubqETN5lxExK1CZnfa+gdKWblK9vaYR1C1qcaSpblJilwA/jaFnUVqDEg==}
+    engines: {node: '>=24'}
+    hasBin: true
+
+  '@william_jin/compaction@0.68.10':
+    resolution: {integrity: sha512-PdPot1vXXoNeMp9L1lFY9srq8pVRJuaZ5l2GRk5A9rO6F9peEiMk+E4KQfEAg0gu6w3wtfywDGTdriJKYwNZWg==}
+
+  '@william_jin/compaction@0.68.12':
+    resolution: {integrity: sha512-OVCd3k088S5LLxXAaZXE6R8rNAlwCdkXqvWFdsXpsrsnqsC/f6E4Kb59E7cV/+zrfZZ102axeRUWVhphqiI44A==}
+
+  '@william_jin/knowledge@0.79.5':
+    resolution: {integrity: sha512-oJ33jsoKGiimUcDPvMQ88vX6apYRv7sHuwW45tKcjna0zvfncmxaU61zHhJl51SefwAS9hj/D6ghEP5IgKIUkQ==}
+    engines: {node: '>=24'}
+    hasBin: true
+    peerDependencies:
+      '@electric-sql/pglite': ^0.5.11
+
+  '@william_jin/knowledge@0.83.0':
+    resolution: {integrity: sha512-bELbf4DPjbTgJJHzYN4bGi/GbF04VcxznhB96LOm9BzpG8Xsx3JEuy0FKWChjwb54TKB2Zw16PHc8BXYi2+Avg==}
+    engines: {node: '>=24'}
+    hasBin: true
+    peerDependencies:
+      '@electric-sql/pglite': ^0.5.11
+
+  '@william_jin/models@0.77.1':
+    resolution: {integrity: sha512-xgOCnMYtHccR0qWs/vVZfCzk8mfGFdfy48ZUXVng1fhxZpGa2DL9b0P9TIvz2f89PKCWGs3YeMq5FPCEPkswPg==}
+    engines: {node: '>=24'}
+
+  '@william_jin/models@0.77.2':
+    resolution: {integrity: sha512-MxjmUzxT8L/rCbWxADnR5hrhaYmU7gXU95VEgA/hvviOjSMQT09FOLIa7tTypqZQMYzkGC30r7z+JehonB2tbQ==}
+    engines: {node: '>=24'}
+
+  '@william_jin/models@0.79.5':
+    resolution: {integrity: sha512-gC7wJRNx1UR5h8N1uKXTsiTkFR4xuFaZnokp68K29agU5pui9qllfbGykr0ip/siehzaWL1oBNU0WOhCBtycpg==}
+    engines: {node: '>=24'}
+
+  '@william_jin/orrery@0.77.0':
+    resolution: {integrity: sha512-ac+OZkIh2dyxycEkcc0dpmOgy807QVXVhQmC0UCgl06HEHe+5B/J6B2JhvLr9RG9f3bDMsVD7ehiS62eCxQhQQ==}
+
+  '@william_jin/read@0.77.1':
+    resolution: {integrity: sha512-dnlUGRI75sADfxpMbjrRCZVQEczVHgFuga6FyXxr/wVTmFon8Few0zyimLrN7s3f4slSs3KuZ+iyu75mB+l5YA==}
+    engines: {node: '>=24'}
+    peerDependencies:
+      '@aws-sdk/client-s3': ^3.1136.0
+    peerDependenciesMeta:
+      '@aws-sdk/client-s3':
+        optional: true
+
+  '@william_jin/read@0.77.2':
+    resolution: {integrity: sha512-fLegg02qzVRZgyPSPYcIKFpit0ukcHEgkkRS7piJLdjsfqQ6ZC60OLKgx/wo6AsrEmhcJMpEatDplA7gu/IN1Q==}
+    engines: {node: '>=24'}
+    peerDependencies:
+      '@aws-sdk/client-s3': ^3.1136.0
+    peerDependenciesMeta:
+      '@aws-sdk/client-s3':
+        optional: true
+
+  '@william_jin/read@0.79.5':
+    resolution: {integrity: sha512-cW3VmIu+ltgmnZwA5U2etyR/TzaswjqBFxoBmahQMQ0yKaWT5Cg/FA/cyhdtOc+ELr8SDWVM3ifZw7W9YHxFYg==}
+    engines: {node: '>=24'}
+    peerDependencies:
+      '@aws-sdk/client-s3': ^3.1136.0
+    peerDependenciesMeta:
+      '@aws-sdk/client-s3':
+        optional: true
+
+  '@william_jin/vireo@0.19.1':
+    resolution: {integrity: sha512-UFjYMh/zr8YVCJ6To39YJc/a9OPa3DG3ezDoKL2E59c9YRb5gjdGMYQCnskXdYc8XsjvrnHju2xNuRi1fVS8KA==}
+    engines: {node: '>=22'}
+    hasBin: true
+
+  '@william_jin/weaver@0.79.5':
+    resolution: {integrity: sha512-Ksa31h6bDHNN+nfBXfKYFFFPpGFO2OUvvrh3HrjlnX2mXG2Rv5GYcaSQOY89RslBpbg+f2CZUbiCRKQRSxgKqQ==}
+    engines: {node: '>=24'}
+    hasBin: true
+
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
-
-  '@wrenautomation/aerie@0.8.11':
-    resolution: {integrity: sha512-nC4IdaofClTmo+jqzl5KA+mQDY5V+xD46kV6PCrTcMc1UzJ/ieAW5lrKPX+k2LhKQX54auUMA6xjv8a9ORxKnw==}
-    engines: {node: '>=22'}
-    hasBin: true
-
-  '@wrenautomation/autobrowse@0.8.4':
-    resolution: {integrity: sha512-17FRMdKyltfttDRJBBqWePjVH2fEURn/ELePC2NdDXsmGJ1uXibVHur+oID6CZMrOACpXvjovQ+l/h8mBUVJzA==}
-    engines: {node: '>=24'}
-    hasBin: true
-
-  '@wrenautomation/compaction@0.68.10':
-    resolution: {integrity: sha512-7NKSqGiLKNgxlRNUoQ8tmG+19j/N9zltbwy4jjCpccV9Zo66ijhznEjoR94ppORGAC0sPYh/6zUMtp1oICH1mQ==}
-
-  '@wrenautomation/compaction@0.68.12':
-    resolution: {integrity: sha512-1DeXceptE+I4ZGHzfY+O2k5LYLBaLSyFcCMDXOwnC70qe4AIjrWErZVTVvJkjECRiKUP75lr53X4QHqBoqDXMg==}
-
-  '@wrenautomation/knowledge@0.79.5':
-    resolution: {integrity: sha512-myL2PfvCw4Rgo88J4uNVNskbXV6gxs4DWKlfUpdgRyv/ZDFrf204IMYD2HYHUu+/RYGvG0fmbvVXQFxfdMMglA==}
-    engines: {node: '>=24'}
-    hasBin: true
-    peerDependencies:
-      '@electric-sql/pglite': ^0.5.11
-
-  '@wrenautomation/knowledge@0.83.0':
-    resolution: {integrity: sha512-BYVQxKXm2HEW202fgxLgtUd3iDbO0FWOsXhCGHxWM527Vnpe/qfWhoMVWjR4+MoxwGUN6SNQ1l1qA7p7u+Ygng==}
-    engines: {node: '>=24'}
-    hasBin: true
-    peerDependencies:
-      '@electric-sql/pglite': ^0.5.11
-
-  '@wrenautomation/models@0.77.1':
-    resolution: {integrity: sha512-FTocgBcHnVJwjSmdTZ5hbO8iId8HqG+Js5+ahUDlFRVjWHIgvFeZqTcp5ehKHDEG4559N7GhK4NMNa3Xah5WRg==}
-    engines: {node: '>=24'}
-
-  '@wrenautomation/models@0.77.2':
-    resolution: {integrity: sha512-v1o64JN+fZ/yUKPFdhgV8bCrjtcgzDTFIHyQPJr1g9KxvmQDV7ePr4zMfTauOW5zDWAAAIQHkjK2fCEJDhsVYw==}
-    engines: {node: '>=24'}
-
-  '@wrenautomation/models@0.79.5':
-    resolution: {integrity: sha512-HrsthlDlL011c8a6PCxJdhbTjs5MymbNEIH5Ugs3Tp4EfgnOktbZHoZPOMHsclst+q/X0mDfP/mSlZeAqSzokQ==}
-    engines: {node: '>=24'}
-
-  '@wrenautomation/orrery@0.77.0':
-    resolution: {integrity: sha512-0YFu+bPRg4AcOgV+teEtj4+vywqNGtqzJVUtENL62HsyDiE3iEoLHb9h+iT2Wm+Tdd0ObhzxbA6JC+8vCwxXkA==}
-
-  '@wrenautomation/read@0.77.1':
-    resolution: {integrity: sha512-BA9YJb9P8UzU5GHSMZx1MgYiXuyz1EqNBQq6DE00AV8cP4FkSgqt8emtnG8IsuIG8F4eZ3pG2YChNJIkAljn5w==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@aws-sdk/client-s3': ^3.1136.0
-    peerDependenciesMeta:
-      '@aws-sdk/client-s3':
-        optional: true
-
-  '@wrenautomation/read@0.77.2':
-    resolution: {integrity: sha512-xfpLUJFmdHCXgw1WB46Kz/w8ELWXqEGUBVY0oW6CujA0d0Xv3AND8+BV19uufFqJWjq36jkkfVJBK9xFmPtg9Q==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@aws-sdk/client-s3': ^3.1136.0
-    peerDependenciesMeta:
-      '@aws-sdk/client-s3':
-        optional: true
-
-  '@wrenautomation/read@0.79.5':
-    resolution: {integrity: sha512-nV4DU1Yl8FaVgv9ZpjWwgiJYIzJYv7q9pPvJoEgh/i27vQMSOGThsWCt9fAW3nOetnVBZey/7ogEhxmNFX8bzw==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@aws-sdk/client-s3': ^3.1136.0
-    peerDependenciesMeta:
-      '@aws-sdk/client-s3':
-        optional: true
-
-  '@wrenautomation/vireo@0.19.1':
-    resolution: {integrity: sha512-85fzoDJdOsMY4TooCuFHobUEyB4cj2cpSr2WzaXkZt81S4GrE9jcx7xskclozng/3FIiaMHSg/FAg9Cd0WOmBw==}
-    engines: {node: '>=22'}
-    hasBin: true
-
-  '@wrenautomation/weaver@0.79.5':
-    resolution: {integrity: sha512-bnwQrkRszmimsvXoyurXyn846P0OGMRZvlq8ROCbjcpdaWQDfwYvaZjdnOHjnW3eU8oYWBeCmRVpOznTYr4/oQ==}
-    engines: {node: '>=24'}
-    hasBin: true
 
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
@@ -14890,13 +14890,11 @@ snapshots:
 
   '@webcontainer/env@1.1.1': {}
 
-  '@workflow/serde@4.1.0': {}
-
-  '@wrenautomation/aerie@0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/aerie@0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@electric-sql/pglite': 0.5.15
-      '@wrenautomation/models': 0.77.2
-      '@wrenautomation/read': 0.77.2(@aws-sdk/client-s3@3.1136.0)
+      '@william_jin/models': 0.77.2
+      '@william_jin/read': 0.77.2(@aws-sdk/client-s3@3.1136.0)
       commander: 15.0.0
       drizzle-orm: 0.45.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)(postgres@3.4.9)
       fuse.js: 7.1.0
@@ -14935,7 +14933,7 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@wrenautomation/autobrowse@0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))':
+  '@william_jin/autobrowse@0.8.4(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))':
     dependencies:
       '@aws-sdk/client-acm': 3.1136.0
       '@aws-sdk/client-cloudfront': 3.1136.0
@@ -14979,11 +14977,11 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@wrenautomation/compaction@0.68.10': {}
+  '@william_jin/compaction@0.68.10': {}
 
-  '@wrenautomation/compaction@0.68.12': {}
+  '@william_jin/compaction@0.68.12': {}
 
-  '@wrenautomation/knowledge@0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/knowledge@0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@electric-sql/pglite': 0.5.15
       commander: 15.0.0
@@ -15022,7 +15020,7 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@wrenautomation/knowledge@0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/knowledge@0.83.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@electric-sql/pglite': 0.5.15
       commander: 15.0.0
@@ -15061,7 +15059,7 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@wrenautomation/models@0.77.1':
+  '@william_jin/models@0.77.1':
     dependencies:
       '@ai-sdk/anthropic': 4.0.90(zod@4.6.6)
       '@ai-sdk/cohere': 4.0.71(zod@4.6.6)
@@ -15072,7 +15070,7 @@ snapshots:
       ai: 7.0.155(zod@4.6.6)
       zod: 4.6.6
 
-  '@wrenautomation/models@0.77.2':
+  '@william_jin/models@0.77.2':
     dependencies:
       '@ai-sdk/anthropic': 4.0.90(zod@4.6.6)
       '@ai-sdk/cohere': 4.0.71(zod@4.6.6)
@@ -15083,7 +15081,7 @@ snapshots:
       ai: 7.0.155(zod@4.6.6)
       zod: 4.6.6
 
-  '@wrenautomation/models@0.79.5':
+  '@william_jin/models@0.79.5':
     dependencies:
       '@ai-sdk/anthropic': 4.0.90(zod@4.6.6)
       '@ai-sdk/cohere': 4.0.71(zod@4.6.6)
@@ -15094,11 +15092,11 @@ snapshots:
       ai: 7.0.155(zod@4.6.6)
       zod: 4.6.6
 
-  '@wrenautomation/orrery@0.77.0': {}
+  '@william_jin/orrery@0.77.0': {}
 
-  '@wrenautomation/read@0.77.1(@aws-sdk/client-s3@3.1136.0)':
+  '@william_jin/read@0.77.1(@aws-sdk/client-s3@3.1136.0)':
     dependencies:
-      '@wrenautomation/models': 0.77.1
+      '@william_jin/models': 0.77.1
       culori: 4.0.2
       entities: 8.1.0
       htmlparser2: 12.0.0
@@ -15112,9 +15110,9 @@ snapshots:
     transitivePeerDependencies:
       - '@napi-rs/canvas'
 
-  '@wrenautomation/read@0.77.2(@aws-sdk/client-s3@3.1136.0)':
+  '@william_jin/read@0.77.2(@aws-sdk/client-s3@3.1136.0)':
     dependencies:
-      '@wrenautomation/models': 0.77.2
+      '@william_jin/models': 0.77.2
       culori: 4.0.2
       entities: 8.1.0
       htmlparser2: 12.0.0
@@ -15128,9 +15126,9 @@ snapshots:
     transitivePeerDependencies:
       - '@napi-rs/canvas'
 
-  '@wrenautomation/read@0.79.5(@aws-sdk/client-s3@3.1136.0)':
+  '@william_jin/read@0.79.5(@aws-sdk/client-s3@3.1136.0)':
     dependencies:
-      '@wrenautomation/models': 0.79.5
+      '@william_jin/models': 0.79.5
       culori: 4.0.2
       entities: 8.1.0
       htmlparser2: 12.0.0
@@ -15144,7 +15142,7 @@ snapshots:
     transitivePeerDependencies:
       - '@napi-rs/canvas'
 
-  '@wrenautomation/vireo@0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/vireo@0.19.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@aws-sdk/client-s3': 3.1136.0
       '@aws-sdk/s3-request-presigner': 3.1136.0
@@ -15181,12 +15179,12 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@wrenautomation/weaver@0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/weaver@0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@hono/node-server': 2.1.3(hono@4.13.12)
-      '@wrenautomation/knowledge': 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@wrenautomation/models': 0.79.5
-      '@wrenautomation/read': 0.79.5(@aws-sdk/client-s3@3.1136.0)
+      '@william_jin/knowledge': 0.79.5(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/models': 0.79.5
+      '@william_jin/read': 0.79.5(@aws-sdk/client-s3@3.1136.0)
       commander: 15.0.0
       hono: 4.13.12
       htmlparser2: 12.0.0
@@ -15227,6 +15225,8 @@ snapshots:
       - prisma
       - sql.js
       - sqlite3
+
+  '@workflow/serde@4.1.0': {}
 
   '@xmldom/xmldom@0.8.15': {}
 

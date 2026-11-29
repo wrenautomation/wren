@@ -1,8 +1,12 @@
 /**
- * `wren variants`: vireo's commands (`@wrenautomation/vireo/cli`) on wren's db, collectors,
+ * `wren variants`: vireo's commands (`@william_jin/vireo/cli`) on wren's db, collectors,
  * media bucket and audit actor. William judges in the portal (Variants).
  */
 import { resolve } from "node:path";
+import { readPage } from "@william_jin/read/text";
+import type { Source } from "@william_jin/vireo";
+import { registerCommands } from "@william_jin/vireo/cli";
+import { type Bucket, s3Bucket } from "@william_jin/vireo/media";
 import { renderLambda } from "@wren/browser";
 import type { Settings } from "@wren/config";
 import type { Db } from "@wren/db";
@@ -11,10 +15,6 @@ import { FPS, getEdit, keepSegments, shortCutsOver } from "@wren/starling-studio
 import { variants } from "@wren/variants";
 import { promoteVerdicts } from "@wren/variants/knowledge";
 import { contentTypesIn, pushCanon, readPlaybook } from "@wren/variants/playbook";
-import { readPage } from "@wrenautomation/read/text";
-import type { Source } from "@wrenautomation/vireo";
-import { registerCommands } from "@wrenautomation/vireo/cli";
-import { type Bucket, s3Bucket } from "@wrenautomation/vireo/media";
 import type { Command } from "commander";
 
 type WithDb = <T>(fn: (db: Db) => Promise<T>) => Promise<T>;

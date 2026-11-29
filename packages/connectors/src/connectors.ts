@@ -4,11 +4,6 @@
  * developer apps under Wren, or in the worker's env.
  */
 import { createHash } from "node:crypto";
-import { type FetchLike, optionalInit } from "@wren/core";
-import { WREN } from "@wren/core/access";
-import type { KeyStore } from "@wren/core/keys";
-import { PortalRefusal, type RefusalStatus, setUp } from "@wren/core/refusal";
-import type { Db } from "@wren/db";
 import {
   type AppTokens,
   appConnectUrl,
@@ -17,7 +12,12 @@ import {
   type OAuthApp,
   OAuthError,
   randomState,
-} from "@wrenautomation/autobrowse/oauth";
+} from "@william_jin/autobrowse/oauth";
+import { type FetchLike, optionalInit } from "@wren/core";
+import { WREN } from "@wren/core/access";
+import type { KeyStore } from "@wren/core/keys";
+import { PortalRefusal, type RefusalStatus, setUp } from "@wren/core/refusal";
+import type { Db } from "@wren/db";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { APPS, appKeyName, CONNECTOR_APPS, type ConnectorApp } from "./apps.js";
 import { whoHubspot } from "./pull/hubspot.js";

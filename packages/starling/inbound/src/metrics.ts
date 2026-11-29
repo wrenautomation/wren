@@ -5,16 +5,17 @@
  * a query. Learning from it (feeding winners back into ideas) is still a
  * person's job — see the design's "where to attack".
  */
-import type { Platform } from "@wren/core/autobrowse";
-import type { Queryable } from "@wren/db";
-import type { Metrics } from "@wren/starling-core";
+
 import {
   baselineKindOf,
   countOf,
   type Score,
   type ScoredPost,
   scoreOf,
-} from "@wrenautomation/weaver/ledger";
+} from "@william_jin/weaver/ledger";
+import type { Platform } from "@wren/core/autobrowse";
+import type { Queryable } from "@wren/db";
+import type { Metrics } from "@wren/starling-core";
 import { and, desc, eq, gte, inArray, isNotNull, notExists, sql } from "drizzle-orm";
 import { formatOf } from "./analytics/catalog.js";
 import { type ContentDraft, type ContentMetric, contentDrafts, contentMetrics } from "./schema.js";

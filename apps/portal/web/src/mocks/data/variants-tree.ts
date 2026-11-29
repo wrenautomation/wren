@@ -1,5 +1,5 @@
 /** A page subject with four batches, for the generation tree. Synthetic; the preview's examples. */
-import { TAP, type Verdict } from "@wrenautomation/vireo/calls";
+import { TAP, type Verdict } from "@william_jin/vireo/calls";
 import { ago } from "./shell.js";
 
 type Look = "shader" | "3d" | "type" | "grid" | "film" | "list" | "terminal";

@@ -1,5 +1,5 @@
+import { AERIE_ROUTES, AERIE_WRITES, type AerieRoute } from "@william_jin/aerie/routes";
 import type { Need, RouteApps } from "@wren/core/access";
-import { AERIE_ROUTES, AERIE_WRITES, type AerieRoute } from "@wrenautomation/aerie/routes";
 
 /** AerieConsole's handlers: Aerie's own route table, Wren's team only; no app scope until tenants (phase 6, then `aerie` in APPS). Browser-safe. */
 export const AERIE_CONSOLE_ROUTES = {

@@ -16,9 +16,10 @@
  * No board and no LinkedIn = unresolved, never a guess. Pure over a Fetcher
  * and a SiteClient: it returns the finding and the trail, `store.ts` writes.
  */
+
+import { FetchError, type Fetcher } from "@william_jin/read/fetch";
+import { readPage } from "@william_jin/read/text";
 import type { SiteClient } from "@wren/core/autobrowse";
-import { FetchError, type Fetcher } from "@wrenautomation/read/fetch";
-import { readPage } from "@wrenautomation/read/text";
 import type { CompanyFindingDraft } from "../findings.js";
 import type { ReadSource } from "../linkedin-reads.js";
 import { Capped, paced, realSleep, refusedBy, searchStopped } from "../pacing.js";

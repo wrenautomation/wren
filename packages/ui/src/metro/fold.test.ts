@@ -1,4 +1,4 @@
-import { allOpen, fullDepth, openSet } from "@wrenautomation/orrery";
+import { allOpen, fullDepth, openSet } from "@william_jin/orrery";
 import { beforeAll, describe, expect, it } from "vitest";
 import { autoZoom, capsuleMark, foldScene, twinRuns, viewScene, viewZoom } from "./fold.js";
 import {

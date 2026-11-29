@@ -5,6 +5,7 @@
  * Pipeline reads come from the client's database once the component is installed.
  */
 
+import type { Fetcher } from "@william_jin/read/fetch";
 import { ingressOf, loadSettings } from "@wren/config";
 import { runs } from "@wren/core";
 import { addClient } from "@wren/core/clients";
@@ -20,7 +21,6 @@ import { verifications } from "@wren/starling-email/schema";
 import { SendPolicy } from "@wren/starling-email/send/policy";
 import { sharedVerdicts } from "@wren/starling-email/verification/shared";
 import { FakeVerifier } from "@wren/starling-email/verification/verifier";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emailConsoleApi } from "../../../src/email/restate/console.js";

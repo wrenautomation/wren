@@ -5,7 +5,7 @@
  * stays (it says what the sample tries, vireo 0.15.1). No viewer (an agent, the CLI): nothing hidden.
  * VariantsConsole and Explorer's Vireo tree both read through it.
  */
-import type { Feedback } from "@wrenautomation/vireo";
+import type { Feedback } from "@william_jin/vireo";
 
 type Batch = Feedback["batches"][number];
 type Sample = Batch["samples"][number];

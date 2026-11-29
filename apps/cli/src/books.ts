@@ -7,6 +7,7 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
+import { expandHome } from "@william_jin/autobrowse/google";
 import {
   ALERT_KINDS,
   type AlertKind,
@@ -56,7 +57,6 @@ import type { Db } from "@wren/db";
 import { loadLlmEnv, makeLlm } from "@wren/llm";
 import * as clients from "@wren/runtime/clients";
 import { GmailClient } from "@wren/starling-email";
-import { expandHome } from "@wrenautomation/autobrowse/google";
 import type { Command } from "commander";
 import { ingressSites } from "./sites.js";
 

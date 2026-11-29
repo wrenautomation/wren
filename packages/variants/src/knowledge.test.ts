@@ -1,4 +1,4 @@
-import type { GuideRow } from "@wrenautomation/vireo";
+import type { GuideRow } from "@william_jin/vireo";
 import { describe, expect, it } from "vitest";
 import { type KeptRow, keptVerdict, lockedVerdict, verdictChanges } from "./knowledge.js";
 

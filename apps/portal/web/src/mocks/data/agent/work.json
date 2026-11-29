@@ -1887,7 +1887,7 @@
         "content": [
           {
             "type": "text",
-            "text": "Base directory for this skill: /Users/you/work/wren/node_modules/.pnpm/@wrenautomation+weaver@0.36.1/node_modules/@wrenautomation/weaver/skills/weaver\n\n# weaver\n\nYou drive. The engine is a CLI (`weaver`, `@wrenautomation/weaver`) that prints JSON and\nwrites a ledger. In the engine repo it is `node packages/weaver/dist/app/cli.js`; elsewhere\n`npx @wrenautomation/weaver`. It never decides what to search next, what to read, or when to stop: you do, in your\nown head, and you write each decision as a record with a why. The person steers you in chat;\ntheir words reach the ledger through you as `--human` records.\n\nSet `WEAVER_AGENT` to your id (`claude-code`, `codex`, a name) once: every record you write\nnames it. The ledger folder is `--ledger` (before or after the command) or `WEAVER_LEDGER`\n(default `./ledger`). Sources come from the environment. `~/.config/weaver/config.json`\nnames the env files to read keys from, so no wrapper is needed; a set variable wins.\n`weaver sources` lists what this machine can run. A Reddit thread and a Facebook\ngroup post open through their own readers (`reddit`, `facebook`) before the page openers. A query pinned to `reddit.com` also searches Reddit itself, signed out (it shares a daily read cap; Exa has no Reddit index). `hn` searches Hacker News (free) and reads a thread with every comment. `youtube` lists through the YouTube Data API when `YOUTUBE_API_KEY` is set (exact views, likes and comments; 10k units a day, a search costs 100, a listing 1), else through yt-dlp. A YouTube open reads the captions only, free. `youtube-see` (with `ANTHROPIC_API_KEY`) reads what a video shows, only when you name it: `open --see`. A query pinned to `linkedin.com` searches LinkedIn posts through the desk, only as the account `WEAVER_ACCOUNTS` names (`linkedin=linkedin@wren`; never the bare `linkedin`, a person's own profile). **Presets** set a search's sort and window in one grammar: `latest` or `top`, `day`, `week`,\n[cut: the rest of the skill]"
+            "text": "Base directory for this skill: /Users/you/work/wren/node_modules/.pnpm/@wrenautomation+weaver@0.36.1/node_modules/@william_jin/weaver/skills/weaver\n\n# weaver\n\nYou drive. The engine is a CLI (`weaver`, `@william_jin/weaver`) that prints JSON and\nwrites a ledger. In the engine repo it is `node packages/weaver/dist/app/cli.js`; elsewhere\n`npx @william_jin/weaver`. It never decides what to search next, what to read, or when to stop: you do, in your\nown head, and you write each decision as a record with a why. The person steers you in chat;\ntheir words reach the ledger through you as `--human` records.\n\nSet `WEAVER_AGENT` to your id (`claude-code`, `codex`, a name) once: every record you write\nnames it. The ledger folder is `--ledger` (before or after the command) or `WEAVER_LEDGER`\n(default `./ledger`). Sources come from the environment. `~/.config/weaver/config.json`\nnames the env files to read keys from, so no wrapper is needed; a set variable wins.\n`weaver sources` lists what this machine can run. A Reddit thread and a Facebook\ngroup post open through their own readers (`reddit`, `facebook`) before the page openers. A query pinned to `reddit.com` also searches Reddit itself, signed out (it shares a daily read cap; Exa has no Reddit index). `hn` searches Hacker News (free) and reads a thread with every comment. `youtube` lists through the YouTube Data API when `YOUTUBE_API_KEY` is set (exact views, likes and comments; 10k units a day, a search costs 100, a listing 1), else through yt-dlp. A YouTube open reads the captions only, free. `youtube-see` (with `ANTHROPIC_API_KEY`) reads what a video shows, only when you name it: `open --see`. A query pinned to `linkedin.com` searches LinkedIn posts through the desk, only as the account `WEAVER_ACCOUNTS` names (`linkedin=linkedin@wren`; never the bare `linkedin`, a person's own profile). **Presets** set a search's sort and window in one grammar: `latest` or `top`, `day`, `week`,\n[cut: the rest of the skill]"
           }
         ]
       },
@@ -3655,7 +3655,7 @@
                 "source": "plugin",
                 "pluginName": "weaver",
                 "pluginId": "weaver@inline",
-                "path": "/Users/you/work/wren/node_modules/.pnpm/@wrenautomation+weaver@0.36.1/node_modules/@wrenautomation/weaver/skills/weaver/SKILL.md",
+                "path": "/Users/you/work/wren/node_modules/.pnpm/@wrenautomation+weaver@0.36.1/node_modules/@william_jin/weaver/skills/weaver/SKILL.md",
                 "tokens": 161
               }
             ]
@@ -4174,7 +4174,7 @@
                 "source": "plugin",
                 "pluginName": "weaver",
                 "pluginId": "weaver@inline",
-                "path": "/Users/you/work/wren/node_modules/.pnpm/@wrenautomation+weaver@0.36.1/node_modules/@wrenautomation/weaver/skills/weaver/SKILL.md",
+                "path": "/Users/you/work/wren/node_modules/.pnpm/@wrenautomation+weaver@0.36.1/node_modules/@william_jin/weaver/skills/weaver/SKILL.md",
                 "tokens": 161
               }
             ]

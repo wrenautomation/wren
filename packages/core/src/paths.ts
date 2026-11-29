@@ -4,7 +4,7 @@
  * server and the CLI all run it.
  */
 
-import { type Bundle, bundle, type Fold, type FoldEdge, lift } from "@wrenautomation/orrery";
+import { type Bundle, bundle, type Fold, type FoldEdge, lift } from "@william_jin/orrery";
 
 /** A row in a column. */
 export interface Item {

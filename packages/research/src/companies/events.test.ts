@@ -1,5 +1,5 @@
+import { FetchError, type Fetcher } from "@william_jin/read/fetch";
 import { SiteCallError, type SiteClient } from "@wren/core/autobrowse";
-import { FetchError, type Fetcher } from "@wrenautomation/read/fetch";
 import { describe, expect, it } from "vitest";
 import {
   eventDate,

@@ -3,10 +3,11 @@
  * the agency's own staff in search, names the importer can't read, a second
  * agency. Tests state what SHOULD happen; a failing one is a bug.
  */
+
+import type { Fetcher } from "@william_jin/read/fetch";
 import type { SiteClient } from "@wren/core/autobrowse";
 import { startTestPostgres, type TestPostgres, truncate } from "@wren/db/testing";
 import { FakeLlm } from "@wren/llm";
-import type { Fetcher } from "@wrenautomation/read/fetch";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { seedDemo } from "../../src/demo/seed.js";

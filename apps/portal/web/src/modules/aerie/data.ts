@@ -4,15 +4,15 @@
  * (`matches`), so a filter change reads nothing.
  */
 
-import { say } from "@wren/ui";
 import {
   applyEdit,
   changedSince,
   type MoveEdit,
   mergeRows,
   type Task,
-} from "@wrenautomation/aerie/core";
-import type { AerieAnswer, AerieRoute } from "@wrenautomation/aerie/http";
+} from "@william_jin/aerie/core";
+import type { AerieAnswer, AerieRoute } from "@william_jin/aerie/http";
+import { say } from "@wren/ui";
 import { type ApiError, call } from "../../api.js";
 import { useCall } from "../../load.js";
 

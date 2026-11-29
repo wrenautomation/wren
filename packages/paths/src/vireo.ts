@@ -4,11 +4,11 @@
  * (the CLI, an agent): nothing hidden.
  */
 
+import { VireoError } from "@william_jin/vireo";
 import { PathError } from "@wren/core/paths";
 import type { Db } from "@wren/db";
 import type { Media } from "@wren/research/canon-console";
 import { allGuides, blindFeedback, playableUrl, samplesApplying, variants } from "@wren/variants";
-import { VireoError } from "@wrenautomation/vireo";
 import { type VireoSource, vireoTree } from "./vireo-tree.js";
 
 /** an image sample is its own still */

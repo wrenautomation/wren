@@ -31,7 +31,7 @@ Citations: `apps/llm-gateway/src/worker.ts:1`, `apps/llm-gateway/src/ledger.ts:3
 
 - **owned-by:** [[platform/llm-client]] (`packages/llm` calls it: `WREN_LLM_GATEWAY_URL`, `gatewayGemini` in `packages/llm/src/gateway.ts`)
 - **joins:** [[platform/decide]] (the gateway answers when Jev is down)
-- **looks-like-but-is-not:** engine `@wrenautomation/models` key rings (in-process rotation, no service)
+- **looks-like-but-is-not:** engine `@william_jin/models` key rings (in-process rotation, no service)
 
 ## If you change this
 
