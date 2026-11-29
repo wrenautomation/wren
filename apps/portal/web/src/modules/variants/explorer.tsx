@@ -6,7 +6,6 @@
 import { segments, type Whole } from "@wren/core/paths";
 import type { VireoGuide, VireoSample } from "@wren/paths/vireo-tree";
 import {
-  AskAgent,
   ButtonLink,
   Empty,
   Img,
@@ -40,10 +39,7 @@ export const VIREO_MARKS: Record<string, { label: string; tone?: TagTone }> = {
 export const vireoFills = (route: string) =>
   route === "vireo/subjects" ? (
     <>
-      An agent starts one; it shows here.
-      <span className="mt-2 flex">
-        <AskAgent setup="vireo" ask="Start variants for " />
-      </span>
+      Start a subject from the chat in <a href="/variants/batches">Variants</a>.
     </>
   ) : route === "vireo/guides" ? (
     <>

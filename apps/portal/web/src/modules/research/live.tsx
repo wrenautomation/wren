@@ -3,7 +3,7 @@
  * you now, on one round 13 graph that follows them. The open chat's runs and runs still going; with
  * none, the newest run. Explorer › Weaver holds every run.
  */
-import { AskAgent, cx, Empty, Loading, useSeen } from "@wren/ui";
+import { cx, Empty, Loading, useSeen } from "@wren/ui";
 import { useMemo } from "react";
 import { useCall } from "../../load.js";
 import { useChatRuns, usePageRuns } from "../agent/drive.js";
@@ -49,7 +49,7 @@ export function LiveRuns() {
   if (!runs.data) return <Loading shape="cards" lines={3} heading />;
   if (!ids.length)
     return (
-      <Empty title="No runs yet" action={<AskAgent setup="weaver" ask="Research: " />}>
+      <Empty title="No runs yet" waits>
         Ask weaver a question; its runs draw here as they go.
       </Empty>
     );

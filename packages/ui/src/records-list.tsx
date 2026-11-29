@@ -10,7 +10,6 @@ import type { ExportFormat, ListAsk, RecordsPage, Row, RowsPage } from "@wren/co
 import { cn } from "cn";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Action, inputOf, runningOn, runs, sayBlocked, useHeld, useRun } from "./action.js";
-import { AskAgent, useChatHere } from "./agent-hand.js";
 import { CardGrid, CardHead, CardSort, cardPartsOf, RecordCard } from "./card-grid.js";
 import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover.js";
 import { Button } from "./controls.js";
@@ -421,7 +420,6 @@ function List({
   useLastUsed(api.keep, meta, place, saved);
   const searchable = meta.fields.some((f) => f.searchable);
   const narrowed = !!ask.q || !!ask.where;
-  const chat = useChatHere();
   const [cursor, setCursor] = useState(-1);
   const [busy, setBusy] = useState<string | null>(null);
   /** The row a box is open under: an action's words (a reason, a reply), or the page's reply. */
@@ -1019,8 +1017,8 @@ function List({
                 {page.data && (tally.data || tally.error) && !rows.length ? (
                   <Empty
                     className="mx-3 my-6"
-                    // no view with rows and no chat to ask (a client's): Wren fills it
-                    waits={!narrowed && !chat && !viewWithRows(meta, ask.view, tally.data?.counts)}
+                    // no view with rows: the agent or Wren fills it
+                    waits={!narrowed && !viewWithRows(meta, ask.view, tally.data?.counts)}
                     action={
                       narrowed ? (
                         <a
@@ -1038,8 +1036,6 @@ function List({
                           current={ask.view}
                           counts={tally.data?.counts}
                           place={place}
-                          many={many}
-                          chat={chat}
                         />
                       )
                     }
@@ -1148,27 +1144,20 @@ const viewWithRows = (
   return v && counts ? { v, i, n: counts[v.id] ?? 0 } : null;
 };
 
-/** An empty view points at the first view that has rows ("All 12"); none has any: ask the agent to fill it. */
+/** An empty view points at the first view that has rows ("All 12"); none has any: nothing. */
 function ElseWhere({
   meta,
   current,
   counts,
   place,
-  many,
-  chat,
 }: {
   meta: RecordMeta;
   current: string | undefined;
   counts: Record<string, number> | undefined;
   place: Place;
-  many: string;
-  chat: boolean;
 }) {
   const at = viewWithRows(meta, current, counts);
-  if (!at)
-    return chat ? (
-      <AskAgent ask={`${cap(many)} is empty. Add some, or tell me what fills it.`} />
-    ) : null;
+  if (!at) return null;
   return (
     <a
       href={place.link({ view: at.i === 0 ? null : at.v.id, pg: null, sort: null })}

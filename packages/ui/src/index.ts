@@ -47,10 +47,8 @@ export {
 export { type AgentConfirm, ConfirmCard, type RiskyAct } from "./agent-confirm.js";
 export { type Autonomy, AutonomyDial } from "./agent-dial.js";
 export {
-  AskAgent,
   type Hand,
   handToChat,
-  setChatHere,
   takeHand,
   useHand,
 } from "./agent-hand.js";

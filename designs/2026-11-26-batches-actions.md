@@ -77,7 +77,7 @@ Trade-off taken: cards, not rows. Rows would show no poster at all; cards show t
 - Tabs: Waiting, Replaced, Closed, All. Waiting rows lead under "Needs you" (`ListPage.needs`).
 - Quick filters: subject, kind, folder.
 - The card: subject on the top line (`mark`: a field with no mark shows its words), kind under it, title, poster, the agent's reason once closed, "Marked 2 of 8" in the foot. The good rate is in the peek: the foot holds one field.
-- `ListPage.head` holds Ask the agent (`AskAgent setup="vireo"`); the empty state repeats it.
+- No Ask the agent button (William, 11-28): the chat button in the lower right opens Vireo. `AskAgent` is deleted.
 - Old links: every in-repo link uses `?b=`; it still opens the batch page. Old sort and filter params drop.
 
 Trade-off taken: a folder filter matches its own subjects, not sub-folders. Prod has no nesting.

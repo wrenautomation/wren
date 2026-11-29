@@ -1,10 +1,8 @@
 /**
  * A page hands the side chat a turn (designs/2026-11-05-variants.md, option A). One store, no
  * provider: the panel sits outside the page's tree and may be unmounted when the page speaks.
- * `AskAgent`: an empty state's one action (ui-design SV-8) where the agent fills the list.
  */
 import { useSyncExternalStore } from "react";
-import { Button } from "./controls.js";
 
 export interface Hand {
   id: number;
@@ -16,8 +14,6 @@ export interface Hand {
 }
 
 let hand: Hand | null = null;
-// the shell says whether a chat is there to take a hand
-let here = false;
 let n = 0;
 const subs = new Set<() => void>();
 const tell = () => {
@@ -53,37 +49,3 @@ export const useHand = (): Hand | null =>
     () => hand,
     () => null,
   );
-
-/** The shell: a chat panel can take a hand here (the portal's team views). */
-export function setChatHere(on: boolean): void {
-  if (here === on) return;
-  here = on;
-  tell();
-}
-
-/** Whether a chat can take a hand here: an empty state with no other action waits when none can. */
-export const useChatHere = (): boolean =>
-  useSyncExternalStore(
-    sub,
-    () => here,
-    () => false,
-  );
-
-/** An empty state's action where the agent fills it: opens the chat with `ask` typed, not sent. None without a chat. */
-export function AskAgent({
-  ask,
-  setup,
-  children = "Ask the agent",
-}: {
-  ask: string;
-  /** The chat that takes it (`vireo`, `weaver`); none: the chat open now. */
-  setup?: string | undefined;
-  children?: string;
-}) {
-  if (!useChatHere()) return null;
-  return (
-    <Button size="sm" icon="sparkle" onClick={() => handToChat(setup, ask, { draft: true })}>
-      {children}
-    </Button>
-  );
-}

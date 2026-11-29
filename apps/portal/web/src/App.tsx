@@ -37,7 +37,6 @@ import {
   ShowRawErrors,
   SnippetsProvider,
   type SnippetsSource,
-  setChatHere,
   type Theme,
   Toasts,
   themeVars,
@@ -308,11 +307,6 @@ export function App() {
   useEffect(() => {
     if (hand) openAgent({ open: true });
   }, [hand, openAgent]);
-  // an empty state's Ask button shows only where the panel can take it (AskAgent)
-  useEffect(() => {
-    setChatHere(team);
-    return () => setChatHere(false);
-  }, [team]);
   const onDemo = me.data ? me.data.demo : null;
   const clients = me.data?.clients ?? [];
   const current = wren
