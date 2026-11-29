@@ -196,7 +196,7 @@ export function ReferenceBody({ r, bare }: { r: ReferenceWhole; bare?: boolean }
               {r.backs.map((b) => (
                 <li key={`${b.set}:${b.line}`} className="flex flex-col gap-0.5">
                   <span className="text-[12.5px] text-(--ui-ink-3)">
-                    <code>{b.line}</code> in {b.setTitle}
+                    {b.line} in {b.setTitle}
                   </span>
                   <span className="text-[14px] leading-normal text-pretty">{b.text}</span>
                 </li>

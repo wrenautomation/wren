@@ -137,7 +137,7 @@ function Toggle({
     >
       <span
         className={cn(
-          "flex size-4 flex-none items-center justify-center rounded-[4px] border border-(--ui-hair-strong)",
+          "flex size-4 flex-none items-center justify-center rounded-[4px] border border-(--ui-edge)",
           on && "border-(--ui-active) bg-(--ui-active) text-(--ui-on-accent)",
         )}
       >

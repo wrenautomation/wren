@@ -21,7 +21,7 @@ export const CARD =
  * the spring. Reduced motion keeps the ring and drops the move.
  */
 export const LIFT =
-  "transition-[box-shadow,transform] duration-200 ease-(--ui-spring) hover:-translate-y-px hover:text-(--ui-ink) hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--ui-active)_60%,transparent),0_6px_18px_-8px_color-mix(in_srgb,var(--ui-umbra)_25%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "transition-[box-shadow,transform] duration-200 ease-(--ui-spring) hover:-translate-y-px hover:text-(--ui-ink) hover:shadow-(--ui-float) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 /** The small label over a part (the board's h2): 13 px, 600, ink-3, the kit's label case and tracking. */
 export const EYEBROW =

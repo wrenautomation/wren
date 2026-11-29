@@ -105,7 +105,7 @@ export function RecordBody({
         )}
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-(--ui-ink-3)">
           {/* bare: the frame's header names the id */}
-          {!bare && <code className="wrap-anywhere">{r.id}</code>}
+          {!bare && <span className="wrap-anywhere">{r.id}</span>}
           {url && (
             <a
               href={url}
@@ -316,7 +316,7 @@ export function FileBody({ f, bare }: { f: FileWhole; bare?: boolean }) {
           </h2>
         )}
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-(--ui-ink-3)">
-          <code className="wrap-anywhere">{f.path}</code>
+          <span className="wrap-anywhere">{f.path}</span>
           <span>{sizeLabel(f.size)}</span>
           <a
             href={f.github}

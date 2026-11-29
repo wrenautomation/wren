@@ -300,7 +300,7 @@ function OrgCard({ o, view, act }: { o: Org; view: View; act: Act }) {
           </Button>
         </div>
       ) : null}
-      {o.tenant ? <Facts items={[["Tenant", <code key="t">{o.tenant}</code>]]} /> : null}
+      {o.tenant ? <Facts items={[["Tenant", <span key="t">{o.tenant}</span>]]} /> : null}
     </Section>
   );
 }

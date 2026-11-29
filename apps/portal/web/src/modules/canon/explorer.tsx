@@ -173,7 +173,7 @@ export function CanonRoot({ view }: { view: ExplorerView }) {
 
       {h.head && (
         <p className="m-0 text-[12px] text-(--ui-ink-3)">
-          Indexed at Canon commit <code>{h.head.slice(0, 8)}</code>
+          Indexed at Canon commit {h.head.slice(0, 8)}
         </p>
       )}
     </div>

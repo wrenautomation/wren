@@ -423,7 +423,7 @@ function Line({
       className="grid scroll-mt-4 grid-cols-1 gap-x-2 gap-y-0.5 border-t @min-[560px]/main:grid-cols-[4.25rem_minmax(0,1fr)] border-(--ui-hair) py-2 first:border-t-0 target:bg-(--ui-accent-tint)"
     >
       {/* id above the text on a phone, in its own column when wide */}
-      <code className="pt-0.5 text-[12px] text-(--ui-ink-3)">{l.id}</code>
+      <span className="pt-0.5 text-[12px] text-(--ui-ink-3) tabular-nums">{l.id}</span>
       <div className="flex min-w-0 flex-col gap-1.5">
         <Markdown text={l.text} cites={s.cites} open={open} notes="#notes" className="[&_p]:my-0" />
         <span className="flex flex-wrap items-center gap-1.5">

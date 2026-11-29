@@ -265,7 +265,7 @@ export function Tile({
               className={cn(
                 "leading-tight font-semibold tabular-nums",
                 dense ? "text-[15px]" : "text-[20px]",
-                hot ? "text-(--ui-active)" : "text-(--ui-ink)",
+                hot ? "text-(--ui-best)" : "text-(--ui-ink)",
               )}
             >
               {times(r.multiple)}

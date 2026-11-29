@@ -113,7 +113,7 @@
   --ui-link: #2450c4; /* text that goes somewhere: v116's #3a6df0, 4.5:1 on the grey washes */
   --ui-focus: #3a6df0; /* the focus ring */
   --ui-live: #2450c4; /* a real event: running, new, just changed; an ink pulse reads dead */
-  --ui-best: var(--ui-accent); /* the top score zone: Vireo's Amazing */
+  --ui-best: var(--ui-line-0); /* the top score zone: Vireo's Amazing; the accent is ink in both looks */
   --ui-press-edge: var(--ui-accent); /* under a primary button: flat, no lip */
   --ui-accent-wash: var(--ui-wash);
   --ui-accent-tint: color-mix(in srgb, var(--ui-accent) 10%, transparent);

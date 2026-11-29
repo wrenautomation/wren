@@ -169,7 +169,7 @@ export function StripePanel({ client, reload }: { client: string; reload: () => 
       {said ? (
         <span className={`text-[13px] ${said.ok ? "text-(--ui-ink-2)" : "text-(--ui-bad)"}`}>
           {said.line}
-          {said.url ? <code className="ml-1 break-all">{said.url}</code> : null}
+          {said.url ? <span className="ml-1 break-all">{said.url}</span> : null}
         </span>
       ) : null}
     </div>

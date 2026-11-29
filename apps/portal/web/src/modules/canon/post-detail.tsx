@@ -239,7 +239,7 @@ function Body({
           <p
             className={cn(
               "m-0 text-[28px] leading-tight font-semibold tabular-nums",
-              hot ? "text-(--ui-active)" : "text-(--ui-ink)",
+              hot ? "text-(--ui-best)" : "text-(--ui-ink)",
             )}
           >
             {times(r.multiple)}{" "}
