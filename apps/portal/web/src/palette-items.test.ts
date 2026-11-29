@@ -12,7 +12,7 @@ describe("jumps", () => {
 
   it("lists the Map first for Wren's team, Today for a client", () => {
     expect(items[0]?.label).toBe("Map");
-    expect(jumps(apps, "/", homeOf(false), new Map())[0]?.label).toBe("Today");
+    expect(jumps(apps, "/", homeOf(false), new Map())[0]?.label).toBe("Home");
   });
 
   it("holds every page of every app, the fixed ones and the rest", () => {

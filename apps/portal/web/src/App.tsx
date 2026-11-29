@@ -472,7 +472,7 @@ export function App() {
   EDITS.setClient(current?.id ?? null);
   // A route's loader reads ahead in this workspace; a sample reads nothing ahead.
   setWorkspace(current && me.data ? { id: current.id, team, demo: sample } : null);
-  const label = at.kind === "page" ? at.page.label : at.kind === "launcher" ? "Today" : null;
+  const label = at.kind === "page" ? at.page.label : at.kind === "launcher" ? homeLabel : null;
   const tabName = alone ? alone.name : current && `${current.name} · Wren Client Portal`;
   useEffect(() => {
     if (label && tabName) document.title = `${label} · ${tabName}`;

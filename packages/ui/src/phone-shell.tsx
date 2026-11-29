@@ -313,6 +313,11 @@ function useHeading(
   return { title, under };
 }
 
+/** iOS: a back named for a long title says "Back" (the full name stays in its label). */
+const BACK_CHARS = 18;
+const backWord = (title: string | undefined) =>
+  title && title.length <= BACK_CHARS ? title : "Back";
+
 /**
  * iOS's navigation bar: back (named for where it goes), the page's title once its heading has
  * scrolled under, the app's buttons. A group's pages sit under it as a segmented control.
@@ -373,6 +378,9 @@ export function PhoneTop({
               ref={backLink}
               className={cn(BAR_BUTTON, "pr-2")}
               href={back.url}
+              aria-label={
+                (back.title?.length ?? 0) > BACK_CHARS ? `Back to ${back.title}` : undefined
+              }
               onClick={(e) => {
                 moving("back");
                 landBack();
@@ -383,7 +391,7 @@ export function PhoneTop({
               }}
             >
               <Icon name="left" size={24} className="flex-none" />
-              <span className="break-words whitespace-normal">{back.title || "Back"}</span>
+              <span className="break-words whitespace-normal">{backWord(back.title)}</span>
             </a>
           ) : (
             <a

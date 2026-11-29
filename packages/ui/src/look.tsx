@@ -26,7 +26,6 @@ import {
   RETIRED,
   readTheme,
   type Token,
-  themeVars,
   wholeVars,
 } from "./theme.js";
 import { toast } from "./toast.js";
@@ -407,7 +406,7 @@ export function LookEditor({
         </div>
 
         <div className="grid content-start gap-4">
-          <Preview vars={themeVars(theme)} />
+          <Preview vars={wholeVars(theme)} />
           {report ? <Report lines={report} /> : null}
         </div>
       </div>

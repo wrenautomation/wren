@@ -2,8 +2,8 @@
 import type { IconName, PaletteItem } from "@wren/ui";
 import type { Module } from "./module.js";
 
-/** What "/" is: the Map where Wren's team lands, Today in a client's own view. */
-export const homeOf = (team: boolean) => (team ? "Map" : "Today");
+/** What "/" is: the Map where Wren's team lands, Home in a client's own view (Today is their app). */
+export const homeOf = (team: boolean) => (team ? "Map" : "Home");
 export const homeIcon = (label: string): IconName => (label === "Map" ? "workflow" : "home");
 
 /** ⌘K's list: home, then every page this viewer may open, by app, with its G key if it has one. */

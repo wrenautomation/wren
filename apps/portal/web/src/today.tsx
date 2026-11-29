@@ -504,7 +504,7 @@ export function ClientToday({
   });
   return (
     <>
-      {docked ? null : <PageHeader title="Today" lede={`Everything Wren runs for ${name}.`} />}
+      {docked ? null : <PageHeader title="Home" lede={`Everything Wren runs for ${name}.`} />}
       {props.demo ? null : (
         <SetupCard client={props.client} team={props.team} href="/office/accounts" />
       )}
