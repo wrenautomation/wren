@@ -77,6 +77,17 @@ def scrub(text):
     return text
 
 
+def scrub_all(v):
+    """every string in a reply, before json escapes a quote or backslash in the login"""
+    if isinstance(v, str):
+        return scrub(v)
+    if isinstance(v, dict):
+        return {scrub_all(k): scrub_all(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [scrub_all(x) for x in v]
+    return v
+
+
 def run_one(mode):
     """child: one probe or one self-check, request on stdin, results on stdout"""
     import asyncio, logging
@@ -124,7 +135,7 @@ def run_one(mode):
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body):
         # Maigret puts exception text in a site's error and a self-check's issues
-        data = scrub(json.dumps(body, default=str)).encode()
+        data = scrub(json.dumps(scrub_all(body), default=str)).encode()
         self.send_response(code)
         self.send_header("content-type", "application/json")
         self.send_header("content-length", str(len(data)))
@@ -164,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                 capture_output=True, timeout=HARD_CAP_S,
             )
             if p.returncode != 0:
-                return self.reply(500, {"error": p.stderr.decode(errors="replace")[-2000:]})
+                return self.reply(500, {"error": scrub(p.stderr.decode(errors="replace"))[-2000:]})
             import importlib.metadata as md
             self.reply(200, {
                 "maigret": md.version("maigret"),
