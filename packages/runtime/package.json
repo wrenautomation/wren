@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./cli/jobs": "./src/cli/jobs.ts",
     "./clients": "./src/clients.ts",
     "./pg": "./src/pg/index.ts",
     "./pg/events": "./src/pg/events.ts"
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@types/pg": "8.23.1",
     "@wren/db": "workspace:*",
+    "commander": "15.0.0",
     "typescript": "5.9.3",
     "vitest": "5.0.1"
   }

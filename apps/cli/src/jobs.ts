@@ -16,32 +16,23 @@ import { join } from "node:path";
 import { ingressOf, type Settings } from "@wren/config";
 import { personHold, releaseSubjects } from "@wren/core/checks";
 import { runtimeAdmin } from "@wren/core/console";
-import {
-  durationMs,
-  type JobPauseRow,
-  openPauses,
-  pauseJob,
-  resumeJob,
-} from "@wren/core/job-pauses";
+import { OWN_WAY_PAUSES } from "@wren/core/job-pauses";
 import { type LoopHealth, loopHealth } from "@wren/core/loop-watch";
 import { limitStage } from "@wren/core/restate";
 import type { Db } from "@wren/db";
-import * as clients from "@wren/runtime/clients";
 import {
-  dropSchedule,
-  isRunId,
-  jobRuns,
-  listSchedules,
-  listServices,
-  postgres,
-  putSchedule,
-  putService,
-  type RunTrace,
-  runScheduleNow,
-  type TraceRun,
-  traceRun,
-} from "@wren/runtime/pg";
-import type { RunEvent } from "@wren/runtime/pg/events";
+  addRuntimeJobCommands,
+  heldLine,
+  type JobsContext,
+  pauseKind,
+  printRuntimeJobs,
+  runtimeJobs,
+  untilText,
+  when,
+  withRt,
+} from "@wren/runtime/cli/jobs";
+import * as clients from "@wren/runtime/clients";
+import { durationMs, pause, resume } from "@wren/runtime/pg";
 import type { Command } from "commander";
 import { sql } from "drizzle-orm";
 
@@ -61,15 +52,8 @@ const internshipsGroup = (label: string) => {
   return "poll"; // poll, prepare, draft
 };
 
-const when = (at: string | null) => (at ? at.slice(0, 16).replace("T", " ") : "-");
-const untilText = (u: string) => (u === "infinity" ? "until resumed" : `until ${when(u)}`);
-
 const JOB_LOGS = join(homedir(), "Library/Logs/wren/jobs");
 const AUTOBROWSE = join(homedir(), "Documents/wren_automation/autobrowse");
-const clock = (d: Date | null) => (d ? d.toISOString().slice(0, 19).replace("T", " ") : "-");
-const target = (r: TraceRun) => `${r.service}${r.key ? `/${r.key}` : ""}/${r.handler}`;
-const failText = (e: unknown) =>
-  e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : "";
 
 /** This Mac's command-runner log, the sections for run `id` (each attempt), last 40 lines each. */
 export function runLog(job: string, id: string, text?: string): string[] {
@@ -178,20 +162,16 @@ function loopKeys(job: string, loops: LoopHealth[]): LoopHealth[] {
 }
 
 export function registerJobs(program: Command, withMainDb: WithDb, settings: Settings) {
-  const withRt = async <T>(fn: (s: postgres.Sql) => Promise<T>): Promise<T> => {
-    const s = postgres(settings.databaseUrl, { max: 1, prepare: false, onnotice: () => {} });
-    try {
-      return await fn(s);
-    } finally {
-      await s.end({ timeout: 5 });
-    }
+  const ctx: JobsContext = {
+    databaseUrl: settings.databaseUrl,
+    door: () => ingressOf(settings),
+    by: BY,
+    ownWay: OWN_WAY_PAUSES,
   };
-  const scheduleNames = async () => new Set((await withRt(listSchedules)).map((s) => s.name));
-  /** A namespace other than wren, or one of its services: the door holds its runs at claim. */
-  const heldAtClaim = async (job: string) =>
-    (await withRt(listServices)).some(
-      (r) => r.namespace !== "wren" && (r.namespace === job || r.service === job),
-    );
+  /** A namespace pause (claim), a schedule, or a desk call: one `rt.pauses` row, no loop. */
+  const rowKind = async (job: string) =>
+    (await withRt(ctx, (s) => pauseKind(s, job, OWN_WAY_PAUSES))) ??
+    (CALL_JOB.test(job) ? "call" : null);
   const loopsNow = () => withMainDb((db) => loopHealth(runtimeAdmin(db).query, new Date()));
   const wake = (l: LoopHealth) =>
     clients
@@ -205,9 +185,9 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
     .option("--all", "stopped loops too")
     .option("--json", "rows as JSON")
     .action(async (o: { all?: boolean; json?: boolean }) => {
-      const [loops, pauses, unitHolds, schedules] = await Promise.all([
+      const [loops, rt, unitHolds] = await Promise.all([
         loopsNow(),
-        withMainDb(openPauses),
+        runtimeJobs(ctx),
         withMainDb((db) =>
           db.execute<{
             id: number;
@@ -218,8 +198,8 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
           }>(sql`select id, stage, subject, reason, held_by from unit_holds
                  where stage like 'loop.%' and released_at is null order by held_at`),
         ),
-        withRt(listSchedules),
       ]);
+      const { pauses } = rt;
       const launchd = launchdState();
       const heldOf = (id: string, service: string) =>
         pauses.find((p) => p.job === id || p.job === service);
@@ -228,10 +208,8 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
           .filter((l) => o.all || l.health !== "stopped")
           .map((l) => ({ ...l, held: heldOf(l.id, l.service) ?? null })),
         units: unitHolds,
-        schedules: schedules.map((x) => ({
-          ...x,
-          held: pauses.find((p) => p.job === x.name || p.job === x.service) ?? null,
-        })),
+        schedules: rt.schedules,
+        claim: rt.claim,
         launchd: [...launchd].map(([label, state]) => ({
           label,
           state,
@@ -240,7 +218,6 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
         pauses,
       };
       if (o.json) return console.log(JSON.stringify(rows, null, 2));
-      const heldLine = (p: JobPauseRow) => `held by ${p.held_by} ${untilText(p.until)}: ${p.why}`;
       console.log("Loops");
       for (const l of rows.loops)
         console.log(
@@ -255,17 +232,7 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
             `  ${String(u.id).padEnd(5)} ${u.stage}  ${u.subject}  ${u.held_by ? `by ${u.held_by}` : "by timeouts"}: ${u.reason}`,
           );
       }
-      if (rows.schedules.length) {
-        console.log("Schedules (the box makes runs; the Mac's command runner claims them)");
-        for (const x of rows.schedules) {
-          const last = x.last_run
-            ? `last ${x.last_run.status} ${when(x.last_run.at.toISOString())}${x.last_run.error ? `: ${x.last_run.error}` : ""}`
-            : "no run yet";
-          console.log(
-            `  ${(x.held ? "held" : "live").padEnd(7)} ${x.name}  ${x.cron} ${x.tz}  next ${when(x.next_tick?.toISOString() ?? null)}  ${x.held ? heldLine(x.held) : last}`,
-          );
-        }
-      }
+      printRuntimeJobs(rt);
       const calls = pauses.filter((p) => CALL_JOB.test(p.job));
       if (calls.length) {
         console.log("Held desk calls (the door ends them)");
@@ -283,7 +250,7 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
   cmd
     .command("pause <job>")
     .description(
-      "Hold a job: a loop (Service/key or Service), its parts (--unit), launchd:<label>, or a namespace (careers) or its service. Running work finishes",
+      "Hold a job: a loop (Service/key or Service), its parts (--unit), launchd:<label>, a schedule, a desk call, or a namespace (careers) or its service. Running work finishes",
     )
     .requiredOption("--why <text>", "why, in words")
     .option(
@@ -300,27 +267,25 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
           if (o.unit) throw new Error("--unit is for loops");
           if (forMs) throw new Error("--for is for loops; resume a launchd job by hand");
           console.log(launchdSet(label, false));
-          await withMainDb((db) => pauseJob(db, { job: `launchd:${label}`, why: o.why, by: BY }));
+          await withRt(ctx, (s) => pause(s, { job: `launchd:${label}`, why: o.why, by: BY }));
           return;
         }
-        if (await heldAtClaim(job)) {
+        const kind = await rowKind(job);
+        if (kind) {
           if (o.unit) throw new Error("--unit is for loops");
-          const row = await withMainDb((db) => pauseJob(db, { job, why: o.why, by: BY, forMs }));
-          console.log(`held ${job} ${untilText(row.until)}: its runs wait in the table`);
-          return;
-        }
-        if (CALL_JOB.test(job) || (await scheduleNames()).has(job)) {
-          if (o.unit) throw new Error("--unit is for loops");
-          const row = await withMainDb((db) => pauseJob(db, { job, why: o.why, by: BY, forMs }));
-          console.log(
-            `held ${job} ${untilText(row.until)}: ${CALL_JOB.test(job) ? "the door ends each matching call before the Mac takes it" : "its ticks are skipped and a queued run is ended"}`,
-          );
+          const row = await withRt(ctx, (s) => pause(s, { job, why: o.why, by: BY, forMs }));
+          const what = {
+            claim: "its runs wait in the table",
+            schedule: "its ticks are skipped and a queued run is ended",
+            call: "the door ends each matching call before the Mac takes it",
+          }[kind];
+          console.log(`held ${job} ${untilText(row.until)}: ${what}`);
           return;
         }
         const loops = loopKeys(job, await loopsNow());
         if (!loops.length)
           throw new Error(
-            `no loop, schedule, desk call or launchd job named ${job} (see: wren jobs --all)`,
+            `no loop, schedule, desk call, namespace or launchd job named ${job} (see: wren jobs --all)`,
           );
         if (o.unit) {
           if (forMs)
@@ -360,7 +325,7 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
           );
           return;
         }
-        const row = await withMainDb((db) => pauseJob(db, { job, why: o.why, by: BY, forMs }));
+        const row = await withRt(ctx, (s) => pause(s, { job, why: o.why, by: BY, forMs }));
         console.log(
           `held ${job} ${untilText(row.until)}: ${loops.length} key(s) skip their next pass; a pass in flight finishes`,
         );
@@ -375,11 +340,11 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
       const label = launchdOf(job);
       if (label) {
         console.log(launchdSet(label, true));
-        await withMainDb((db) => resumeJob(db, `launchd:${label}`, BY));
+        await withRt(ctx, (s) => resume(s, `launchd:${label}`, BY));
         return;
       }
-      if ((await heldAtClaim(job)) || CALL_JOB.test(job) || (await scheduleNames()).has(job)) {
-        const done = await withMainDb((db) => resumeJob(db, job, BY));
+      if (await rowKind(job)) {
+        const done = await withRt(ctx, (s) => resume(s, job, BY));
         console.log(done.length ? `resumed ${job}` : `${job} had no hold of its own`);
         return;
       }
@@ -395,213 +360,35 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
         console.log(`released ${done.map((r) => r.subject).join(", ") || "nothing (none held)"}`);
         return;
       }
-      const done = await withMainDb((db) => resumeJob(db, job, BY));
+      const done = await withRt(ctx, (s) => resume(s, job, BY));
       if (!done.length) console.log(`${job} had no hold of its own`);
       for (const l of loops.filter((x) => x.health !== "stopped")) await wake(l);
       console.log(`resumed ${job}; ${loops.length} key(s) woken`);
     });
 
-  cmd
-    .command("schedule <name>")
-    .description(
-      "Add or change a schedule: the box makes a run per tick; the Mac runs deploy/mac/commands.json[name]",
-    )
-    .requiredOption("--cron <cron>", 'five fields, e.g. "15 10 * * *"')
-    .requiredOption("--why <text>", "what the job is for")
-    .option("--tz <zone>", "time zone of the cron", "America/Toronto")
-    .option("--service <service>", "the pulled service that runs it", "CommandRun")
-    .option("--handler <handler>", "its handler", "run")
-    .action(
-      async (
-        name: string,
-        o: { cron: string; why: string; tz: string; service: string; handler: string },
-      ) => {
-        await withRt((s) =>
-          putSchedule(s, {
-            name,
-            cron: o.cron,
-            tz: o.tz,
-            service: o.service,
-            handler: o.handler,
-            input: {},
-            why: o.why,
-          }),
-        );
-        const [x] = (await withRt(listSchedules)).filter((r) => r.name === name);
-        console.log(
-          `${name}: ${o.cron} ${o.tz}, next ${when(x?.next_tick?.toISOString() ?? null)}`,
-        );
-      },
-    );
-
-  cmd
-    .command("unschedule <name>")
-    .description("Drop a schedule; its runs stay in the record")
-    .action(async (name: string) => {
-      console.log(
-        (await withRt((s) => dropSchedule(s, name))) ? `dropped ${name}` : `no schedule ${name}`,
-      );
-    });
-
-  cmd
-    .command("trace <job>")
-    .description(
-      "A run (inv_...) with its moves, steps, calls, log and browsers; or a job's last runs (a schedule, Service/key or Service)",
-    )
-    .option("--runs <n>", "a job: how many runs", "10")
-    .option("--json", "as JSON")
-    .action(async (job: string, o: { runs: string; json?: boolean }) => {
-      if (isRunId(job)) {
-        const t = await withRt((s) => traceRun(s, job));
-        if (!t) throw new Error(`no run ${job}`);
-        const name = t.run.service === "CommandRun" ? (t.run.key ?? "") : "";
-        const log = name ? runLog(name, job) : [];
-        const browsers =
-          t.run.status === "running" ? browsersOf((j) => j === `job:${name}/${job}`) : [];
-        if (o.json) return console.log(JSON.stringify({ ...t, log, browsers }, null, 2));
-        printRun(t);
-        if (log.length) {
-          console.log(`  log (${join(JOB_LOGS, `${name}.log`)})`);
-          for (const l of log) console.log(`    ${l}`);
-        }
-        for (const b of browsers) console.log(`  browser pid ${b.pid} on ${b.profile} (live)`);
-        return;
-      }
-      const runs = await withRt((s) => jobRuns(s, job, Number(o.runs) || 10));
-      const traces = (await Promise.all(runs.map((r) => withRt((s) => traceRun(s, r.id))))).filter(
-        (t): t is RunTrace => t !== null,
-      );
-      const pauses = (await withMainDb(openPauses)).filter(
-        (p) => p.job === job || p.job === job.split("/")[0],
-      );
+  // schedule, unschedule, run, trace, watch, services: the runtime's; trace adds this Mac's log and browsers
+  addRuntimeJobCommands(cmd, ctx, {
+    run: (t) => {
+      const name = t.run.service === "CommandRun" ? (t.run.key ?? "") : "";
+      const log = name ? runLog(name, t.run.id) : [];
+      const browsers =
+        t.run.status === "running" ? browsersOf((j) => j === `job:${name}/${t.run.id}`) : [];
+      return {
+        json: { log, browsers },
+        lines: [
+          ...(log.length
+            ? [`  log (${join(JOB_LOGS, `${name}.log`)})`, ...log.map((l) => `    ${l}`)]
+            : []),
+          ...browsers.map((b) => `  browser pid ${b.pid} on ${b.profile} (live)`),
+        ],
+      };
+    },
+    job: (job) => {
       const browsers = browsersOf((j) => j.startsWith(`job:${job}/`) || j === job);
-      if (o.json)
-        return console.log(JSON.stringify({ job, pauses, runs: traces, browsers }, null, 2));
-      for (const p of pauses) console.log(`held by ${p.held_by} ${untilText(p.until)}: ${p.why}`);
-      if (!traces.length) console.log(`no runs for ${job}`);
-      for (const t of traces) {
-        const moves = t.events.map((e) => `${e.status}${e.attempt > 1 ? `#${e.attempt}` : ""}`);
-        const fail = failText(t.run.error ?? t.run.last_failure);
-        console.log(
-          `${t.run.id}  ${clock(t.run.created_at)}  ${t.run.status.padEnd(9)} ${moves.join(" > ") || "-"}  ${t.steps.length} steps, ${t.calls.length} calls${fail ? `  ${fail.slice(0, 160)}` : ""}`,
-        );
-      }
-      for (const b of browsers)
-        console.log(`browser pid ${b.pid} on ${b.profile}: ${b.job} (live)`);
-    });
-
-  cmd
-    .command("watch [service]")
-    .description("Run moves live, from the box's event stream (CDC); a service's, or all")
-    .option("--status <status>", "one move: pending, running, suspended, done, paused, killed")
-    .option("--since <when>", "replay first: 30m, 2h, 1d or a time")
-    .option("--json", "one event per line, as JSON")
-    .action(
-      async (
-        service: string | undefined,
-        o: { status?: string; since?: string; json?: boolean },
-      ) => {
-        const since = !o.since
-          ? new Date()
-          : /^\d+\s*[mhd]$/.test(o.since)
-            ? new Date(Date.now() - durationMs(o.since))
-            : new Date(o.since);
-        if (Number.isNaN(since.getTime())) throw new Error(`--since: not a time: ${o.since}`);
-        const q = new URLSearchParams({ since: since.toISOString() });
-        if (service || o.status)
-          q.append(
-            "subject",
-            `rt.events.${service ? subjectToken(service) : "*"}.${o.status ? subjectToken(o.status) : "*"}`,
-          );
-        const ing = ingressOf(settings);
-        const r = await fetch(`${ing.url.replace(/\/$/, "")}/rt/events?${q}`, {
-          headers: ing.headers ?? {},
-        });
-        if (!r.ok || !r.body) throw new Error(`event stream: ${r.status} ${await r.text()}`);
-        for await (const data of sseData(r.body)) {
-          if (o.json) console.log(data);
-          else console.log(eventLine(JSON.parse(data) as RunEvent));
-        }
-      },
-    );
-
-  cmd
-    .command("run <name>")
-    .description("Run a schedule's job now, outside its ticks; it waits behind an open run")
-    .action(async (name: string) => {
-      console.log(`queued ${await withRt((s) => runScheduleNow(s, name))}`);
-    });
-
-  const services = cmd
-    .command("services")
-    .description("Each service and the namespace that owns it (rt.services)")
-    .option("--json", "rows as JSON")
-    .action(async (o: { json?: boolean }) => {
-      const rows = await withRt(listServices);
-      if (o.json) return console.log(JSON.stringify(rows, null, 2));
-      for (const r of rows) console.log(`${r.namespace.padEnd(10)} ${r.service}  (${r.set_by})`);
-    });
-
-  services
-    .command("add <service>")
-    .description("Put a service in a namespace; a service in another namespace needs --move")
-    .requiredOption("--namespace <ns>", "wren, careers, ...")
-    .option("--move", "move it from its current namespace")
-    .action(async (service: string, o: { namespace: string; move?: boolean }) => {
-      const r = await withRt((s) =>
-        putService(s, { service, namespace: o.namespace, by: BY, move: o.move === true }),
-      );
-      console.log(`${r.service}: namespace ${r.namespace}`);
-    });
-}
-
-/** relay.ts `eventSubject`'s token */
-const subjectToken = (x: string) => x.replace(/[^A-Za-z0-9_-]/g, "_");
-
-/** Each SSE event's `data`, joined across its lines; comments and pings skipped. */
-export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
-  let buf = "";
-  for await (const chunk of body.pipeThrough(new TextDecoderStream())) {
-    buf += chunk.replace(/\r\n/g, "\n");
-    for (let i = buf.indexOf("\n\n"); i >= 0; i = buf.indexOf("\n\n")) {
-      const data = buf
-        .slice(0, i)
-        .split("\n")
-        .filter((l) => l.startsWith("data:"))
-        .map((l) => l.slice(5).replace(/^ /, ""))
-        .join("\n");
-      buf = buf.slice(i + 2);
-      if (data) yield data;
-    }
-  }
-}
-
-export function eventLine(e: RunEvent): string {
-  const fail = failText(e.failure);
-  return `${clock(new Date(e.at))}  ${e.service}${e.key ? `/${e.key}` : ""}/${e.handler}  ${e.status}${e.attempt > 1 ? `#${e.attempt}` : ""}  ${e.invocation_id}${fail ? `  ${fail.slice(0, 160)}` : ""}`;
-}
-
-function printRun(t: RunTrace): void {
-  const r = t.run;
-  console.log(
-    `${r.id}  ${target(r)}  ${r.status}  attempt ${r.attempt}, ${r.failures} failures  created ${clock(r.created_at)}  started ${clock(r.started_at)}  ended ${clock(r.completed_at)}`,
-  );
-  if (r.parent_id) console.log(`  called by ${r.parent_id}`);
-  const fail = failText(r.error ?? r.last_failure);
-  if (fail) console.log(`  ${r.error ? "error" : "last failure"}: ${fail}`);
-  console.log(t.events.length ? "  moves" : "  moves: none recorded (run older than the outbox)");
-  for (const e of t.events)
-    console.log(
-      `    ${clock(e.at)}  ${e.status.padEnd(9)} attempt ${e.attempt}${e.build ? `  on ${e.build}` : ""}${failText(e.failure) ? `  ${failText(e.failure).slice(0, 160)}` : ""}`,
-    );
-  if (t.steps.length) console.log("  steps");
-  for (const s of t.steps)
-    console.log(
-      `    ${String(s.seq).padStart(3)} ${s.kind} ${s.name}  ${s.done ? "done" : "open"}${s.tries > 1 ? `, ${s.tries} tries` : ""}${failText(s.error) ? `  ${failText(s.error).slice(0, 160)}` : ""}`,
-    );
-  if (t.calls.length) console.log("  calls");
-  for (const c of t.calls)
-    console.log(
-      `    ${c.id}  ${target(c)}  ${c.status}${failText(c.error) ? `  ${failText(c.error).slice(0, 120)}` : ""}`,
-    );
+      return {
+        json: { browsers },
+        lines: browsers.map((b) => `browser pid ${b.pid} on ${b.profile}: ${b.job} (live)`),
+      };
+    },
+  });
 }

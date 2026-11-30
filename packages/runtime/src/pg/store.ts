@@ -3,6 +3,7 @@
  * (`now`), so one process's clock judges both sides; leases use the server clock (minutes, not ms).
  */
 import type postgres from "postgres";
+import { pauseOpen } from "./pauses.js";
 import type { Registry, RetryPolicy } from "./registry.js";
 import { FENCED } from "./schema.js";
 import type { ErrorJson, Invocation, Loaded, Outcome, Row, Writes } from "./turn.js";
@@ -96,9 +97,10 @@ const laneSql = (sql: Sql, l: Lane) => sql`
   ${
     l.pauses
       ? sql`AND NOT EXISTS (
-          SELECT 1 FROM rt.services s JOIN rt.pauses p ON p.job IN (s.service, s.namespace)
-          WHERE s.service = i.service AND p.released_at IS NULL AND p.until > now()
-            ${l.pauses.except.length ? sql`AND s.namespace NOT IN ${sql(l.pauses.except as string[])}` : sql``})`
+          SELECT 1 FROM rt.services s
+          WHERE s.service = i.service
+            ${l.pauses.except.length ? sql`AND s.namespace NOT IN ${sql(l.pauses.except as string[])}` : sql``}
+            AND EXISTS (SELECT 1 FROM rt.pauses WHERE ${pauseOpen(sql)} AND job IN (s.service, s.namespace)))`
       : sql``
   }
   ${

@@ -10,11 +10,10 @@ import { ingressOf } from "@wren/config";
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
 import * as restate from "@wren/runtime";
 import * as clients from "@wren/runtime/clients";
-import { migrate, postgres } from "@wren/runtime/pg";
+import { migrate, pause, pauseOn, postgres, resume } from "@wren/runtime/pg";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hold, holdsOn, personHold, releaseSubjects, settle } from "../../src/checks.js";
-import { pauseJob, readLoopHold, resumeJob } from "../../src/job-pauses.js";
 import { CallTimeout, limitStage, type TimedOut, unitLimits } from "../../src/restate/limits.js";
 import {
   makeLoopObject,
@@ -237,20 +236,20 @@ describe("a person's holds (wren jobs pause)", () => {
   });
 
   it("a held loop runs no pass and keeps its chain; resume runs it again", async () => {
-    setLoopHoldReader((service, key) => readLoopHold(pg.db, service, key));
-    await pauseJob(pg.db, { job: "Limited", why: "all keys off", by: "cli" });
+    setLoopHoldReader((service, key) => pauseOn(pg.db.$client, [service, `${service}/${key}`]));
+    await pause(pg.db.$client, { job: "Limited", why: "all keys off", by: "cli" });
     const held = await sync("person");
     expect(held.stats).toBeNull();
     expect(held.paused).toBe("held by cli: all keys off");
     expect(held.delayMs).toBe(10 * 60_000);
-    await resumeJob(pg.db, "Limited", "cli");
+    await resume(pg.db.$client, "Limited", "cli");
 
-    await pauseJob(pg.db, { job: "Limited/person", why: "one key", by: "cli", forMs: 60_000 });
+    await pause(pg.db.$client, { job: "Limited/person", why: "one key", by: "cli", forMs: 60_000 });
     const timed = await sync("person");
     expect(timed.paused).toBe("held by cli: one key");
     expect(timed.delayMs).toBeLessThanOrEqual(60_000);
     expect((await sync("own")).paused).toBeUndefined();
-    await resumeJob(pg.db, "Limited/person", "cli");
+    await resume(pg.db.$client, "Limited/person", "cli");
     expect((await sync("person")).stats?.said).toEqual(["replies a", "replies b", "invites a"]);
   });
 });

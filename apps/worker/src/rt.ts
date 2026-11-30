@@ -9,13 +9,14 @@
 import { readFileSync, statSync } from "node:fs";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { DEAD_LETTERS_KEY } from "@wren/core/dead-letters";
-import { callPauseJobs } from "@wren/core/job-pauses";
+import { callPauseJobs, OWN_WAY_PAUSES } from "@wren/core/job-pauses";
 import {
   boxStarted,
   Dispatcher,
   migrate,
   newestBox,
   newInvocationId,
+  pauseOn,
   postgres,
   Registry,
   register,
@@ -163,23 +164,8 @@ async function callHold(
   sql: ReturnType<typeof rtSql>,
   c: { service: string; handler: string; input: Uint8Array },
 ): Promise<string | null> {
-  const jobs = callPauseJobs(c.service, c.handler, c.input);
-  const [r] = await sql<{ job: string; why: string }[]>`
-    SELECT job, why FROM rt.pauses
-    WHERE released_at IS NULL AND until > now() AND job IN ${sql(jobs)} LIMIT 1`;
-  return r ? `${r.job}: ${r.why}` : null;
-}
-
-/** A person's open pause on a schedule (`wren jobs pause capture`), or on its whole service. */
-async function scheduleHold(
-  sql: ReturnType<typeof rtSql>,
-  name: string,
-  service: string,
-): Promise<string | null> {
-  const [r] = await sql<{ why: string }[]>`
-    SELECT why FROM rt.pauses
-    WHERE released_at IS NULL AND until > now() AND job IN (${name}, ${service}) LIMIT 1`;
-  return r?.why ?? null;
+  const p = await pauseOn(sql, callPauseJobs(c.service, c.handler, c.input));
+  return p ? `${p.job}: ${p.why}` : null;
 }
 
 export async function startRt(o: {
@@ -333,7 +319,7 @@ export async function startRt(o: {
             leaseMs: LEASE_MS,
             locked: LOCKED,
             // careers and later namespaces: a paused service's runs wait in the table
-            pauses: { except: ["wren"] },
+            pauses: { except: OWN_WAY_PAUSES },
             refuse: (c) => callHold(doorSql, c),
           },
           time: timed.of("door"),
@@ -366,7 +352,8 @@ export async function startRt(o: {
   // one pass at a time on all nodes (an advisory lock); a superseded slot stops its own
   const schedules = setInterval(() => {
     if (superseded) return;
-    schedulePass(sql, { held: (s) => scheduleHold(sql, s.name, s.service) })
+    // a person's pause on the schedule, or on its whole service
+    schedulePass(sql, { held: async (s) => (await pauseOn(sql, [s.name, s.service]))?.why ?? null })
       .then((ticks) => {
         if (ticks.length) o.log.info({ ticks }, "rt: schedule ticks");
       })

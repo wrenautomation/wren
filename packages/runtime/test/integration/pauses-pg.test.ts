@@ -1,5 +1,5 @@
 // rt migrations 15-16 (wren designs/2026-11-30-shared-job-runtime.md, phase 1): public.job_pauses
-// moves to rt.pauses with its rows, ids and sequence; a view keeps the old name for one deploy.
+// moves to rt.pauses with its rows, ids and sequence; V16 drops the hand-over view.
 import { startTestPostgres } from "@wren/db/testing";
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
@@ -29,7 +29,7 @@ const oldPause = (sql: postgres.Sql, job: string, why: string) =>
 const newPause = (sql: postgres.Sql, job: string, why: string) =>
   upsert(sql, "rt.pauses", job, why);
 
-describe("rt migration 15", () => {
+describe("rt migrations 15-16", () => {
   it("moves public.job_pauses with its rows, ids, sequence and open-job index", async () => {
     const sql = await db();
     await sql`insert into job_pauses (job, why, held_by, until, released_at, released_by)
@@ -40,12 +40,8 @@ describe("rt migration 15", () => {
 
     await migrate(sql);
 
-    // the previous build reads the hand-over view
-    const [kind] = await sql<{ v: string }[]>`
-      SELECT relkind::text v FROM pg_class WHERE oid = 'public.job_pauses'::regclass`;
-    expect(kind?.v).toBe("v");
+    expect(await sql`SELECT to_regclass('public.job_pauses') r`).toEqual([{ r: null }]);
     expect(await sql`select * from rt.pauses order by id`).toEqual(before);
-    expect(await sql`select * from job_pauses order by id`).toEqual(before);
 
     // the sequence goes on; one open row per job
     const [again] = await newPause(sql, "desk:linkedin", "still off");

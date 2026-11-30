@@ -1649,6 +1649,9 @@ importers:
       '@wren/db':
         specifier: workspace:*
         version: link:../db
+      commander:
+        specifier: 15.0.0
+        version: 15.0.0
       typescript:
         specifier: 5.9.3
         version: 5.9.3

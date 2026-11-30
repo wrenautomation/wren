@@ -19,6 +19,14 @@ export {
   type ServiceRow,
   serviceNamespaces,
 } from "./namespaces.js";
+export {
+  durationMs,
+  openPauses,
+  type PauseRow,
+  pause,
+  pauseOn,
+  resume,
+} from "./pauses.js";
 export { type HandlerSpec, Registry } from "./registry.js";
 export {
   dropSchedule,
