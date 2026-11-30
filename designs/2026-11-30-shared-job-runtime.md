@@ -219,7 +219,7 @@ The ideal is a runtime repo and a runtime database that wren and careers both us
 
 **Apply runs twice** (JS-18, JS-19, JS-25). A rerun that finds `submitting` from an earlier attempt never submits blind. It looks for the application on the ATS. If it cannot tell, it moves the posting to `needs-human`. A duplicate application is worse than a manual check. Which ATSs show a past application, and whether that needs a sign-in, is checked per vendor in the phase 3 dry runs.
 
-**Two holders of one Chrome profile** (JS-23 to JS-26). Apply's slot n maps to profile dir `profiles-w<n>`, and autobrowse's profile lock refuses a second holder and names it. Only the host agent opens `microsoft@uw`, through autobrowse, so the lock covers it (next deep dive). `mailcode.mjs` and its raw Playwright launch go away. Prepare's Chromes are throwaway profiles and need no lock.
+**Two holders of one Chrome profile** (JS-23 to JS-26). Apply's slot n maps to profile dir `profiles-w<n>`, and autobrowse's profile lock refuses a second holder and names it. Codes come from Gmail (next deep dive), so no job opens `microsoft@uw`. `mailcode.mjs` and its raw Playwright launch go away. Prepare's Chromes are throwaway profiles and need no lock.
 
 **Greenhouse security code** (JS-23, JS-25, JS-26). During submit, Greenhouse may mail a code to the UW address. Today `mailcode.mjs` opens `microsoft@uw` with raw Playwright for each code. Facts, 11-30:
 
@@ -265,7 +265,7 @@ The shared Outlook Chrome, kept as the design if a fails (c, or b's fallback):
 | JS-7 to JS-11 | job specs vs runs; schedules insert runs; send returns an id; a service per kind of work; admission by declared and live resources |
 | JS-12 to JS-16 | lease, renew, attempt fence (`JOB_ATTEMPT`, careers writes); the scheduler's advisory lock |
 | JS-17 to JS-22 | key posting + stage + `rev`; `submitting` before submit; retry caps per job spec; dead letters in `rt` |
-| JS-23 to JS-26 | slot = profile dir; autobrowse profile lock; the agent alone opens `microsoft@uw`; the Outlook hold is the socket |
+| JS-23 to JS-26 | slot = profile dir; autobrowse profile lock; codes from Gmail, so no job opens `microsoft@uw` |
 | JS-27 to JS-31 | `rt.pauses`; careers held at claim, rows stay pending |
 | JS-32 to JS-35 | plain rows: each careers run is one job, no journal (JS-35) |
 | JS-36, JS-37 | schedule or parent on each run; `AUTOBROWSE_JOB` names the run on each launch |
@@ -275,7 +275,7 @@ No line is unmet. These parts do not exist yet and are built in the phases: `rt.
 ## Phases
 
 1. **Runtime.** `rt.services` (migration), seeded with every service in `rt.handlers` as `wren` in the same migration, before the door checks it; otherwise wren's own register gets 403 at deploy. Door grants (Caddy: one token per grant, a header naming it) name a namespace; `PULLED` becomes per grant. Hold at claim for careers services. `job_pauses` moves to `rt.pauses` (`ALTER TABLE … SET SCHEMA`), with a `public.job_pauses` view for the old slot during the deploy's hand-over, dropped one deploy later. The `jobs` CLI moves to the runtime package. Tests: a `careers` token gets 403 on a wren service and the reverse; a service with no row gets 403; a held careers row stays `pending` and runs on resume; a held desk call still ends at claim.
-2. **Host agent.** It moves out of `wren/scripts` and gains the `mac` grant, the live-count admission, pools, the memory floor, `JOB_SLOT`, `JOB_ATTEMPT` and orphan reaping. autobrowse exports `profileRoots` and `memoryNow`, and returns the CDP endpoint of a Chrome it launched. `CommandRun` moves onto it first, pool 1 (today `MAX = 2`; its two daily jobs never overlap, and capture needs a Chrome). Tests: a fake Chrome count blocks a claim; a killed agent's child is reaped at restart.
+2. **Host agent.** It moves out of `wren/scripts` and gains the `mac` grant, the live-count admission, pools, the memory floor, `JOB_SLOT`, `JOB_ATTEMPT` and orphan reaping. autobrowse exports `profileRoots` and `memoryNow`. `CommandRun` moves onto it first, pool 1 (today `MAX = 2`; its two daily jobs never overlap, and capture needs a Chrome). Tests: a fake Chrome count blocks a claim; a killed agent's child is reaped at restart.
 3. **Careers repo.** `wren_automation/careers/`, one copy of the code. Schema and login `careers` by its setup script. Its own Google service account. The Sheet data is imported once. Job specs and schedules for the six services. LLM calls go through `@william_jin/models` (headless). Proof: dry runs (`--dry` exists in prepare and apply), with free memory logged at each claim. Then William's go.
 4. **Desk under the agent.** The desk claims its slots from the agent's budget.
 
@@ -296,4 +296,4 @@ The 7 launchd plists and `toggle.sh` are removed in phase 3, once the agent runs
 - 2026-11-30: goldfish review: 36 findings (critic 15, reader 15, zoom-out 6), 27 applied, 9 rejected or merged (namespace column dropped with Option 2; Kafka column kept, since William frames this in those terms; the pause and CLI moves kept, as `ALTER … SET SCHEMA` plus a view, so careers needs no wren table). Open: Option 2 (prefix vs column), Option 3 (answers on prod), apply's Chrome peak.
 - 2026-11-30: William: Option 3 yes (careers schema on prod, answers included). Apply's Chrome peak: measure in the dry runs and settle the cap there. Option 2: he leans to a column; open.
 - 2026-11-30: William: Option 2 is C, `rt.services` (service PK, namespace), set by the operator; the door checks it against the token's grant; names stay global. Security codes: no long-running Outlook Chrome; an on-demand Outlook Chrome that runs share is fleshed out as option c. UW mail forwards to Gmail since 10-30, but code forwarding is untested (apply was off). Open: codes by Gmail (a) or the shared Chrome (c).
-- 2026-11-30: William: the design is sound; build it. Codes by Gmail (a). `rt.services` and the new tables, yes. Nothing turns on before the phase 3 dry runs and his go.
+- 2026-11-30: William: "a. for sure namespaces and new tables ure. design is sound imo." Build in phases. Codes by Gmail (a). `rt.services` and the new tables, yes. Nothing turns on before the phase 3 dry runs and his go.
