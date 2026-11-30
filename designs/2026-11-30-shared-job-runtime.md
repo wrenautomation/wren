@@ -1,0 +1,267 @@
+# Shared job runtime: namespaces, careers, one Mac host agent (WA-1467)
+
+2026-11-30. Status: design, for William's check. Nothing is built or turned on. Builds on `2026-11-27-central-queue.md` (WA-1465): the runtime tables, pauses, schedules, events and the Mac command runner. Diagram: `2026-11-30-shared-job-runtime.excalidraw` (devboard project "Shared job runtime"). Rule ids JS-n: Canon `rules/system-design/system-design-job-systems.md`.
+
+## Goal
+
+One job runtime runs every job William owns, split into namespaces. `wren` is one namespace. `careers` (the internship pipeline) is a second, apart from wren in code and data. One host agent per machine starts that machine's job processes. It starts a run only when the machine's Chrome count, its `claude` runs and its free memory are under their caps. It counts every Chrome on the Mac, also the ones it did not start (the desk, explore sessions).
+
+| Term | Means | Kafka / Kubernetes word |
+|---|---|---|
+| namespace | a product boundary: a service-name prefix, a door grant, its own repo and schema | prefixed ACL / namespace |
+| topic | one service, e.g. `CareersApply`; one kind of job | topic |
+| grant | a door token and the services it may claim, send, renew and finish | ACL |
+| host | a machine that runs jobs; the Mac is one host today | node |
+| pool | the most runs of one topic at once on one host | consumer group size |
+| host budget | the host's caps: Chromes, `claude` runs, a free-memory floor | node allocatable |
+| host agent | the process that claims runs only when they fit the budget | kubelet |
+
+Wren terms: the box worker, door, scheduler, relay and command runner are in `2026-11-27-central-queue.md`. The desk is autobrowse's call worker on the Mac.
+
+## Problem
+
+The careers pipeline (`~/Documents/personal_portfolio/scripts/internships`, audit 11-30) runs as 7 launchd jobs: poll, prepare, draft, mail, apply-0..2. All are off since 11-27, and apply since 10-29.
+
+- **No cap across jobs.** 3 apply loops, prepare, mail (an Outlook Chrome every 3 min), draft (`claude -p`), the desk and wren's command runner all start processes with no shared limit. Measured 11-30: Chrome 2.6 GB, `claude` 1.8 GB, 34 to 40% free (`kern.memorystatus_level`) on a 16 GB Mac.
+- **Two copies of the code.** `install.sh` copies it to `~/.local/share/internships-poll`. An edit does nothing until a reinstall.
+- **No pause, trace or retry control.** Each launchd job is a loop with its own lock, watchdog and shard (`APPLY_SHARD=k/3`).
+- **The Sheet is the queue.** Its Status column is the state machine, and workers poll it. It was a stopgap for audit.
+- **Browsers the desk cannot see.** `flows/mailcode.mjs` opens profile `microsoft@uw` with raw Playwright. Its file lock is shared by mail and apply only; the desk cannot see it. `prepare.mjs` launches bare headless Chromes.
+- **It borrows wren's credentials.** The Sheet token comes from wren's service account (`sa-token.mjs`, `~/.config/wren/wren-sender.json`).
+
+Apply success (21% applied, 73% needs-human over 1,831 runs) and the résumé variants pass belong to the application system session (handed off 11-30). This design gives them a sound place to run.
+
+## Requirements
+
+### Functional
+
+1. William can run every careers job (scan, prepare, draft, apply, mail, sheet sync) on a schedule or by hand, through the same runtime as wren's jobs, and pause, resume, trace and list them per namespace and per topic.
+2. The agent starts no run that would take the Mac over its Chrome cap or its `claude` cap, or while free memory is under the floor.
+3. William can see every posting, every application and every run's result in the Google Sheet, and steer by editing his own columns (`go`, answers, drafts, manual applications).
+
+Also:
+
+4. Careers code, data and credentials never touch wren's, and the reverse holds too. The only shared parts are the runtime tables and the Postgres server.
+5. Every careers model call goes through the shared LLM package `@william_jin/models`, in headless Claude mode (`claudeCode`, `@william_jin/models/command`).
+6. One copy of each repo's code. The host agent runs it in place.
+
+### Non-functional
+
+| # | Requirement | Number | Source |
+|---|---|---|---|
+| N1 | Memory | No run starts while `kern.memorystatus_level` is under 25%. Running jobs finish. | guess: 34 to 40% today leaves room for 2 or 3 more Chromes |
+| N2 | Chrome cap | Live Chromes on the Mac (all owners) plus Chromes reserved for claimed runs ≤ 3 when the agent claims | guess; tune after a week of logs |
+| N3 | Start delay | A due run with a free slot starts within 30 s | the scheduler pass is 30 s; the claim long-poll wakes on `NOTIFY rt_wake` (`pull.ts`) |
+| N4 | Durability | No run is lost to a Mac sleep, an agent crash or a lost lease. Apply submits at most once; when a rerun cannot tell, the posting goes to `needs-human`. | JS-17, JS-18 |
+| N5 | Isolation | A careers token gets 403 on any non-`Careers*` service, and the reverse. The `careers` login can read no `rt` or `public` table. | — |
+| N6 | Scale | Careers adds about 1,500 runs a day to wren's ~12,000 | apply ~260 a day (1,831 a week), prepare about as many, scan 96, sheet-sync 288, mail 288; wren: `schema.ts` V12 note |
+
+N2 is checked when the agent claims, so a desk or explore Chrome that opens after the check can take the Mac to 4 for a while. N1 covers that gap. N6 is far under what one Postgres does (Core Concepts, "Numbers to Know"). No broker or shard is added (JS-6).
+
+### Out of scope
+
+- A queue UI: the Sheet is the view for now (William, 11-30).
+- The apply success rate and the résumé variants: the application system session.
+- Putting the desk's calls under the host agent: phase 4. Until then the agent counts desk Chromes but does not schedule them.
+- A second host, and moving the runtime to its own repo or box: see Option 7.
+- Moving `job_pauses` into `rt` and `wren jobs` to a neutral `jobs` CLI: with Option 7. Until then careers pauses sit in `job_pauses` and `wren jobs` drives them.
+- Turning anything on: only after this is built and proven.
+
+## Core entities
+
+| Entity | Where | Notes |
+|---|---|---|
+| namespace | a service-name prefix (`Careers*`) plus a grant in the door's config | no table, no column (Option 2) |
+| topic | a service in `rt.handlers` | names are global and have no `/`: `CareersScan`, `CareersPrepare`, `CareersDraft`, `CareersApply`, `CareersMail`, `CareersSheetSync` |
+| grant | door config: name, token (SSM), service patterns, pulled services | `wren`: all but `Careers*`; `careers`: `Careers*` (send only); `mac`: `CommandRun`, `Careers*` (claim) |
+| job spec (the task, JS-7) | a file in the owning repo: `deploy/mac/commands.json` (wren), `jobs.json` (careers) | `commands.json` shape plus `uses: {chrome, claude}`, the run's peak. A run names the job only; a write to prod never picks a command. |
+| schedule | `rt.schedules` | names are global: careers ones start `careers-` |
+| run | `rt.invocations` | opaque byte payload |
+| lease | `rt.invocations.attempt`, `lease_until` | the attempt is the fence (JS-14); the agent passes it to the child as `JOB_ATTEMPT` |
+| pause | `public.job_pauses` (`job`, `why`, `held_by`, `until`, `released_at`, `released_by`) | names `careers` (all) or `CareersApply` (one topic) |
+| host budget, pools | the agent's config file on each host | it describes one machine |
+| careers data | schema `careers`, login `careers` | see Option 3 for the tables and what each may hold |
+
+Two state machines, two owners. **Execution** (pending, running, done) is the runtime's, in `rt`. **Domain** (a posting is `todo`, `ready`, `needs-answer`, `submitting`, `applied`, `interview`) is careers', in `careers`. Neither copies the other. They join by run id.
+
+## API
+
+Door routes (`/rt/*`) are as today. The grant, never the body, decides what a caller may touch.
+
+| Call | Changes |
+|---|---|
+| any route | Caddy accepts each grant's token and sets a header that names the grant. The door keeps the services in that grant. Loopback `:8090` (no bearer, box callers only) is grant `wren`. |
+| `POST /rt/register {services}` | a service outside the grant, or not pulled by it → 403. Replaces the fixed `PULLED` list (`apps/worker/src/rt.ts:81`). |
+| `POST /rt/claim {services, max}` | claims due runs of the grant's services. A paused careers service is skipped in the claim query, so its rows stay `pending`. |
+| `POST /rt/renew`, `POST /rt/finish` | a run outside the grant → 403. The agent treats 403 like 409: the run is lost, kill it. |
+| `POST /<Service>/<handler>/send` | queues a run, returns its id at once (JS-9) |
+| `wren jobs ls / pause / resume / trace / watch / schedule / run` | as today (operator access to prod); works on careers services too |
+
+Careers reads and writes its own schema directly as login `careers`. It reaches `rt` only through the door.
+
+## Data flow (one application)
+
+`CareersScan` is the only writer of careers runs. Every 15 min it reads `careers.postings` and queues the next stage of each posting. Idem key = posting + stage + `rev`. `rev` rises on every state change of the posting, so a posting that goes back (apply → needs-answer → draft → apply) gets a new run each time. Scan owns apply's order (tier A first, then best pay: `run_at` = now + rank ms), its daily cap (`PER_DAY`) and its review gate (drafts that wait on William). A posting moves one stage per scan at most, so posting to applied takes about 45 min. That is fine for applications.
+
+1. `CareersPrepare` reads the form *(outside: the ATS page, throwaway headless Chrome)* and writes the fields and the next state.
+2. `CareersDraft` drafts missing answers *(outside: headless Claude)*.
+3. `CareersApply` writes `submitting` with its run id and attempt, renews its lease, then submits *(outside: the ATS)*, then writes `applied` and the confirmation. A Greenhouse security code opens the Outlook profile *(outside: UW mail)*.
+4. `CareersMail` reads Gmail by API *(outside: Gmail, Keychain `internships-gmail`, as `gmail.mjs` does)* and moves statuses. Today's 3-min Outlook scan (`mail.mjs:177`) goes away. Opening verification links (`mail.mjs:160-172`) moves into apply.
+5. `CareersSheetSync` (every 5 min) writes `careers` → Sheet and reads William's columns back *(outside: Sheets API, careers' own service account)*.
+
+Each outside step carries an idempotency key from the run id and the step (JS-18).
+
+## High-level design
+
+```
+ prod box (EC2)                                   Mac (one host)
+ ┌────────────────────────────────────┐          ┌──────────────────────────────────────────┐
+ │ Postgres                           │          │ host agent (launchd, one process)         │
+ │  rt.*  shared, blind to job type   │◄─claim──┤  budget: chrome 3 · claude 2 · free ≥25%  │
+ │  public (wren)   careers schema    │  renew   │  pools: CommandRun 1                      │
+ │ box worker: scheduler · dispatcher │  finish  │   CareersPrepare 1 · Apply 1 · Draft 1    │
+ │   door /rt/* (grant → services)    │  (mac    │   Mail 1 · Scan 1 · SheetSync 1           │
+ │   relay → NATS                     │   grant) │  runs argv from each repo, in place       │
+ └────────────────────────────────────┘          │ desk (autobrowse): own pull until phase 4 │
+            ▲  careers login (own schema only)    └──────────────────────────────────────────┘
+            └──────── careers runs ──────────────► Google Sheet (mirror + William's columns)
+```
+
+The host agent grows from `scripts/command-run.mjs`, which claims, renews, kills process groups, retries and keeps a log per job for one topic with a fixed `MAX = 2`. The claim loop is rewritten:
+
+- **Grant.** One `mac` grant token claims `CommandRun` and `Careers*`. Each repo's job-spec file lists its jobs.
+- **Admission.** Before each claim the agent counts live Chromes on the Mac (autobrowse `profileRoots`, any owner) and adds each running agent job's declared `uses.chrome` minus the Chromes that job already has open. It counts `claude` by declared `uses.claude` only: William's own Claude Code sessions are not jobs. Memory comes from autobrowse `memoryNow` (`kern.memorystatus_level`). autobrowse must export these three.
+- **One resource class per claim.** The agent claims Chrome topics in one call with `max` = free Chrome slots, then `claude` topics, then the rest, in series. Two long polls never race for one slot. `CommandRun` reserves 1 Chrome until its job is known (capture uses one).
+- **Slot index.** A run gets `JOB_SLOT=<n>`, a free slot in its pool. Apply's slot n uses profile dir `profiles-w<n>`.
+- **Attempt.** A run gets `JOB_ATTEMPT`, its claim's attempt number.
+- **Exit and restart.** It writes each child's process group id to a state file. At start, before its first claim, it kills any group left from a crash. On SIGTERM it kills its groups with SIGKILL after 10 s, and the timer holds the process open.
+- **Install.** It moves from `wren/scripts` to the runtime package with its own install script. It runs in place from `~/Documents` with `/opt/homebrew/bin/node`, as `command-run` does today (launchd reads `~/Documents` for that binary; capture has run this way since 11-28).
+
+## Options weighed
+
+### 1. One queue or two (decided 11-30: one runtime, namespaces)
+
+| | Namespaces on one runtime | Two queues, one host agent |
+|---|---|---|
+| Resource control | one agent | one agent |
+| Pause, trace, schedules | built once | built twice |
+| Coupling | shared runtime platform; code and data apart | fully apart |
+| Agent | one protocol | two protocols |
+
+This reverses call 2(b) of 11-27 (keep internships on launchd), on William's word of 11-30. The cost that call named holds: careers now needs prod and the internet to run (see the deep dive "the box is down").
+
+### 2. How a namespace is kept apart in shared `rt` tables (recommend: name prefix)
+
+The `rt` tables hold a service name, a key, a status and an opaque payload. Nothing in them is wren-specific (`packages/runtime/src/pg/schema.ts`). Every key and index is the bare service name (`schema.ts:36-38`; `rt.schedules` key `name`).
+
+| | Name prefix + door grant (recommended) | `namespace` column | A schema per namespace |
+|---|---|---|---|
+| Change | door grants; Caddy accepts a second token | column on 5 tables; keys, the unique index, the schedule key and the events trigger all gain it | every query takes a schema name; one claim, scheduler and relay per schema |
+| Enforced by | the door (only the door and the box write `rt`) | the door; the database too only with row security | the database |
+| List, trace across namespaces | one query | one query | a union |
+| Split later | mechanical: `WHERE service LIKE 'Careers%'` | mechanical | — |
+
+The column buys database-level checks we do not use: careers never touches `rt` directly. The prefix gets the same isolation from the door alone, with no key or trigger rework. Kafka keeps tenants apart the same way, with prefixed ACLs.
+
+### 3. Where careers data lives (recommend: `careers` schema on prod)
+
+| | `careers` schema on the prod Postgres | SQLite on the Mac |
+|---|---|---|
+| Durability | box backups | the Mac's disk only |
+| Reach | any host; the Sheet sync can run on the box | the Mac only |
+| Isolation | its own login, grants on its own schema only | complete |
+| Precedent | Aerie: schema `aerie`, login `aerie`, made by `aerie/src/setup.ts` | `mail.db`, `runs.db` today |
+
+The careers repo owns its migrations and a setup script like Aerie's: an admin login makes role `careers` and schema `careers` once, and grants nothing on `rt` or `public`.
+
+| Table | Holds | Personal? |
+|---|---|---|
+| `postings` | company, title, URL, ATS, tier, pay, status, `rev`, form fields, holder run id and attempt | no |
+| `applications` | posting, applied at, confirmation, résumé variant | no |
+| `answers` | question, answer, source (William, draft) | some: William's own answers (work authorization, availability) |
+| `drafts` | question, drafted text, review state | some |
+| `mail_events` | message id, posting, kind, date | no; bodies stay in `mail.db` on the Mac |
+
+Phone, address and the profile facts stay sealed on the Mac (`profile.mjs`, credvault). Careers jobs print ids and counts only, since the agent stores each job's stdout tail in `rt.invocations.result`.
+
+### 4. Where the Chrome cap is enforced (recommend: at claim, from the live count)
+
+| | At claim, live count + reservations | At claim, declared use only | At every Chrome launch, inside autobrowse |
+|---|---|---|---|
+| Counts | every Chrome on the Mac | the agent's runs only | every Chrome autobrowse launches |
+| Change | the agent; autobrowse exports 3 functions | the agent only | autobrowse's launch asks the agent for a slot; bare Playwright (`mailcode`, `prepare`) is missed |
+| Gap | a Chrome opened after the check (N1 covers it) | the desk, explore sessions, nested launches | bare Playwright |
+
+### 5. Run size (recommend: one run per posting per stage)
+
+| | One run per posting per stage | One run per batch pass (today's loops) |
+|---|---|---|
+| Retry, trace, dead letter | per application | per pass; one bad posting hides in a batch |
+| Idempotency key | posting + stage + `rev` | one per item anyway |
+| Order, daily cap | scan sets `run_at` by rank and stops at the cap | inside the loop |
+| Cost | a node start and a Chrome start (a few s) per run | one start per pass |
+
+At ~260 apply runs a day (about 55 of them submit), the start cost is small.
+
+### 6. The Sheet
+
+Each column has one writer. The sync writes system columns (status, applied at, confirmation, notes) and reads William's columns: a new `go` column, the Answers tab, the Drafts tab, the Manual tab. Today `go` is a Status value (`apply.mjs:193`); the one-time import moves each `go` status to the `go` column. A system column edited by hand is overwritten at the next sync. The `careers` schema is the truth.
+
+### 7. Runtime in its own repo and box (not now)
+
+The ideal is a runtime repo and a runtime database that wren and careers both use, with pauses in `rt` and a neutral `jobs` CLI. Not now: wren's handlers write business rows and queue runs in one transaction, which needs `rt` in wren's database, and a second box costs money. So the runtime is apart in names and grants, and shares the Postgres server. Revisit when a third namespace or a second host joins.
+
+## Deep dives
+
+**Mac sleeps or the agent dies mid-apply** (JS-12 to JS-14, JS-17). The lease lapses, and the run is claimed again with a new attempt. A crashed agent's children keep running, so the new agent kills the old process groups before it claims. A process frozen by sleep wakes with a stale attempt: its renew before submit fails, so it never clicks. Its `careers` writes carry its attempt, and a posting that holds a higher attempt rejects them.
+
+**Apply runs twice** (JS-18, JS-19, JS-25). A rerun that finds `submitting` from an earlier attempt never submits blind. It looks for the application on the ATS. If it cannot tell, it moves the posting to `needs-human`. A duplicate application is worse than a manual check. Which ATSs show a past application, and whether that needs a sign-in, is checked per vendor in the phase 3 dry runs.
+
+**Two holders of one Chrome profile** (JS-23 to JS-26). Apply's slot n maps to profile dir `profiles-w<n>`, and autobrowse's profile lock refuses a second holder and names it. `mailcode.mjs` stays on Playwright (autobrowse treats "enter the code" as a wall), and calls autobrowse's `assertProfileFree` before it opens `microsoft@uw`. Prepare's Chromes are throwaway profiles and need no lock.
+
+**A person pauses careers mid-run** (JS-27 to JS-31). `wren jobs pause careers` (or `CareersApply`) writes a `job_pauses` row. The claim query skips held careers services, so queued runs stay `pending` and run on resume (mode hold, JS-28). Today a held pulled call ends at claim instead (`pull.ts:126-135`): that stays for the desk, whose pause names come from the call's input. Running applies finish. Cancel stays a separate flag.
+
+**Memory under the floor** (N1). The agent stops claiming. Running jobs finish. Due runs wait in the table and start once memory frees up.
+
+**The door or the box is down for an hour.** The agent cannot claim, so nothing new starts, and runs in flight lose their leases at the next failed renew. Careers waits. Accepted: offline work is the lowest priority (11-29).
+
+**A careers bug floods the queue.** Scan's idem key stops duplicates. Pools cap what runs at once. `wren jobs pause careers` stops all of it.
+
+## Rules check (Canon `system-design-job-systems`)
+
+| Lines | Met by |
+|---|---|
+| JS-1 to JS-3 | runs only in `rt.invocations`. Careers cannot write a state and a run in one transaction across schemas; scan re-derives the next run from the posting state, and the key drops a repeat. |
+| JS-6 | no new store: N6 is far under one Postgres |
+| JS-7 to JS-11 | job specs vs runs; schedules insert runs; send returns an id; a service per kind of work; admission by declared and live resources |
+| JS-12 to JS-16 | lease, renew, attempt fence (`JOB_ATTEMPT`, careers writes); the scheduler's advisory lock |
+| JS-17 to JS-22 | key posting + stage + `rev`; `submitting` before submit; retry caps per job spec; dead letters in `rt` |
+| JS-23 to JS-26 | slot = profile dir; autobrowse profile lock; `assertProfileFree` in `mailcode` |
+| JS-27 to JS-31 | `job_pauses`; careers held at claim, rows stay pending |
+| JS-32 to JS-35 | plain rows: each careers run is one job, no journal (JS-35) |
+| JS-36, JS-37 | schedule or parent on each run; `AUTOBROWSE_JOB` names the run on each launch |
+
+No line is unmet. These parts do not exist yet and are built in the phases: door grants, hold at claim, the attempt fence, orphan reaping, the live-count admission, and the careers `submitting` mark.
+
+## Phases
+
+1. **Runtime.** Door grants (Caddy: one token per grant, a header naming it); `PULLED` becomes per grant. Hold at claim for careers services. Tests: a `careers` token gets 403 on a wren service and the reverse; a held careers row stays `pending` and runs on resume; a held desk call still ends at claim.
+2. **Host agent.** It moves out of `wren/scripts` and gains the `mac` grant, the live-count admission, pools, the memory floor, `JOB_SLOT`, `JOB_ATTEMPT` and orphan reaping. autobrowse exports `profileRoots`, `memoryNow` and `assertProfileFree`. `CommandRun` moves onto it first, pool 1 (today `MAX = 2`). Tests: a fake Chrome count blocks a claim; a killed agent's child is reaped at restart.
+3. **Careers repo.** `wren_automation/careers/`, one copy of the code. Schema and login `careers` by its setup script. Its own Google service account. The Sheet data is imported once. Job specs and schedules for the six services. LLM calls go through `@william_jin/models` (headless). Proof: dry runs (`--dry` exists in prepare and apply), with free memory logged at each claim. Then William's go.
+4. **Desk under the agent.** The desk claims its slots from the agent's budget.
+
+The 7 launchd plists and `toggle.sh` are removed in phase 3, once the agent runs careers.
+
+## Risks
+
+- **Apply needs 2 Chromes at peak** (its own, plus Outlook on a Greenhouse code). With the cap at 3, apply runs one at a time. If that is too slow, raise the cap after a week of memory logs, or forward UW mail to Gmail so apply needs one.
+- **An agent restart kills in-flight runs in every namespace.** They rerun with a new attempt. Deploy the agent when no apply is running.
+- **The Sheet's two-way sync loses an edit.** One writer per column. A conflict is logged, never merged.
+- **The memory floor is wrong.** Log free memory at each claim for a week, then tune.
+- **Per-run Chrome starts are slow on Workday.** Measure in the dry runs. If a start takes over 10 s, a pool may keep its Chrome warm across runs.
+- **Prod's Postgres holds William's job answers.** Only the tables in Option 3. Profile facts stay sealed on the Mac.
+
+## Decision log
+
+- 2026-11-30: William: careers is its own system, apart from wren in concept, code and data. One runtime with namespaces, not two queues. Shared `rt` tables are fine, since they are blind to the job's type. Careers has its own tables. The Sheet stays the audit view; a queue UI waits. Headless Claude for all model calls, through the shared LLM interface. Prebuilt résumé variants stay (quality pass: application system session). Nothing turns on until the architecture is sound. Limits are per resource on the host and per topic.
+- 2026-11-30: goldfish review: 36 findings (critic 15, reader 15, zoom-out 6), 27 applied, 9 rejected or merged (namespace column, pause move and CLI move dropped with Option 2; Kafka column kept, since William frames this in those terms). Open: Option 2 (prefix vs column), Option 3 (answers on prod), apply's Chrome peak.
