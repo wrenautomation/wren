@@ -1,6 +1,7 @@
 name: ci
 on:
-  push: { branches: [main] }
+  # renovate/*: the bot's package bumps (renovate.yml); tested here, merged once green, never deployed
+  push: { branches: [main, "renovate/**"] }
   pull_request:
 # Many sessions push to main: a newer push cancels the older run's checks, and deploy
 # follows the newest green one. The gates run side by side on turbo's remote cache, so a
@@ -17,7 +18,9 @@ jobs:
     strategy:
       # No fail-fast: a red gate must not cancel the others; each one reports.
       fail-fast: false
-      matrix: { gate: [lint, unit, unit-ui, schema] }
+      # a bump branch skips the report-only gate: a red report would hold the bot's merge
+      matrix:
+        gate: ${{ fromJSON(startsWith(github.ref, 'refs/heads/renovate/') && '["lint","unit","schema"]' || '["lint","unit","unit-ui","schema"]') }}
     name: ${{ matrix.gate }}
     runs-on: ${{ github.event_name != 'pull_request' && vars.WORK_RUNNER || 'ubuntu-latest' }}
     concurrency: { group: "ci-${{ github.ref }}-${{ matrix.gate }}", cancel-in-progress: true }
@@ -77,6 +80,7 @@ jobs:
   # (designs/2026-10-17-storybook-visual-tests.md). The image brings Chromium.
   stories:
     name: test:stories
+    if: ${{ !startsWith(github.ref, 'refs/heads/renovate/') }}
     runs-on: ${{ github.event_name != 'pull_request' && vars.WORK_RUNNER || 'ubuntu-24.04-arm' }}
     concurrency: { group: "ci-${{ github.ref }}-stories", cancel-in-progress: true }
     container: mcr.microsoft.com/playwright:v1.63.0-noble

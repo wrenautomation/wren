@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Our own npm packages only (@william_jin/*): exact pins, one branch per source repo, merged into main by the bot once CI on its renovate/* branch is green (WA-1475). Everything else stays as pinned.",
+  "enabledManagers": ["npm"],
+  "dependencyDashboard": false,
+  "lockFileMaintenance": { "enabled": false },
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "branchConcurrentLimit": 0,
+  "semanticCommits": "disabled",
+  "commitMessagePrefix": "deps:",
+  "commitMessageAction": "bump",
+  "commitMessageExtra": "to {{newVersion}}",
+  "packageRules": [
+    { "matchPackageNames": ["*"], "enabled": false },
+    {
+      "matchPackageNames": ["/^@william_jin\\//"],
+      "enabled": true,
+      "rangeStrategy": "pin",
+      "automerge": true,
+      "automergeType": "branch",
+      "rebaseWhen": "behind-base-branch"
+    },
+    {
+      "description": "engine repo: one release carries them all",
+      "matchPackageNames": [
+        "@william_jin/models",
+        "@william_jin/read",
+        "@william_jin/weaver",
+        "@william_jin/orrery",
+        "@william_jin/compaction",
+        "@william_jin/knowledge"
+      ],
+      "groupName": "engine packages",
+      "groupSlug": "engine"
+    }
+  ]
+}
