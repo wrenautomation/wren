@@ -6,8 +6,6 @@ import { useSyncExternalStore } from "react";
 
 export interface Hand {
   id: number;
-  /** Setup name: the chat that takes the turn. None: the chat open now. */
-  setup?: string | undefined;
   text: string;
   /** Typed into the box, not sent: the person reads it, edits it and sends. */
   draft?: boolean | undefined;
@@ -27,16 +25,12 @@ const sub = (f: () => void) => {
 };
 
 /** Open the chat and hand it `text`: sent as the person's turn, or typed only (`draft`). A second hand-off replaces one not yet taken. */
-export function handToChat(
-  setup: string | undefined,
-  text: string,
-  { draft }: { draft?: boolean } = {},
-): void {
-  hand = { id: ++n, setup, text, draft };
+export function handToChat(text: string, { draft }: { draft?: boolean } = {}): void {
+  hand = { id: ++n, text, draft };
   tell();
 }
 
-/** The chat took the turn (or no such setup exists): the hand-off is spent. */
+/** The chat took the turn: the hand-off is spent. */
 export function takeHand(id: number): void {
   if (hand?.id !== id) return;
   hand = null;

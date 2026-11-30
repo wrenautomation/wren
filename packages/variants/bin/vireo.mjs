@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `vireo` for the Vireo chat: wren's `variants` commands under the product's name.
+// `vireo` for the portal chat (Anton): wren's `variants` commands under the product's name.
 // VIREO_TARGET=prod: prod's database, read by scripts/prod-wren.mjs, so its URL never enters the agent's env.
 // `run`, `runs`, `stop`: headless Vireo runs in a subject's workspace, through the relay (`wren agent`).
 import { spawnSync } from "node:child_process";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const [cmd, ...rest] = process.argv.slice(2);
 
-/** `run <subject> "<prompt>"` → `agent run vireo --subject`; runs and stop as they are. */
+/** `run <subject> "<prompt>"` → `agent run anton --subject`; runs and stop as they are. */
 function agentArgs() {
   if (cmd === "run") {
     const [subject, ...prompt] = rest;
@@ -17,9 +17,9 @@ function agentArgs() {
       console.error('vireo run <subject> "<prompt>" [--model m] [--file path]');
       process.exit(2);
     }
-    return ["agent", "run", "vireo", "--subject", subject, ...prompt];
+    return ["agent", "run", "anton", "--subject", subject, ...prompt];
   }
-  if (cmd === "runs") return ["agent", "runs", "--setup", "vireo", ...rest];
+  if (cmd === "runs") return ["agent", "runs", "--setup", "anton", ...rest];
   if (cmd === "stop") return ["agent", "stop", ...rest];
   return null;
 }

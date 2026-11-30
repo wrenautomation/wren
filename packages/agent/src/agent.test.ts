@@ -7,7 +7,7 @@ import type { Setup } from "./setup.js";
 const setup: Setup = {
   name: "demo",
   title: "Demo",
-  app: "research",
+  apps: ["research"],
   cwd: "work",
   model: "haiku",
   models: ["sonnet"],

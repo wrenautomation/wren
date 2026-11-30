@@ -1,29 +1,11 @@
 [
   {
-    "name": "weaver",
-    "title": "Weaver",
-    "app": "research",
-    "model": "sonnet",
-    "models": ["sonnet", "haiku", "opus", "fable"],
-    "tools": ["Bash", "Read", "Skill", "AskUserQuestion"],
-    "skills": ["weaver:weaver"]
-  },
-  {
-    "name": "vireo",
-    "title": "Vireo",
-    "app": "variants",
+    "name": "anton",
+    "title": "Anton",
+    "apps": ["research", "variants", "map"],
     "model": "sonnet",
     "models": ["sonnet", "haiku", "opus", "fable"],
     "tools": ["Bash", "Read", "Write", "Skill", "AskUserQuestion"],
-    "skills": ["vireo:variants"]
-  },
-  {
-    "name": "orrery",
-    "title": "Orrery",
-    "app": "map",
-    "model": "sonnet",
-    "models": ["sonnet", "haiku", "opus", "fable"],
-    "tools": ["Bash", "Read", "Write", "Skill", "AskUserQuestion"],
-    "skills": ["orrery:shape"]
+    "skills": ["weaver:weaver", "vireo:variants", "orrery:shape", "folders:folders"]
   }
 ]

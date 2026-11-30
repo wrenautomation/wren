@@ -213,7 +213,6 @@ export function SampleDetail({
         <Button
           onClick={() =>
             handToChat(
-              "vireo",
               `Branch from ${s.name} (sample ${s.id}, ${subject})\nMake the next batch with sample ${s.id} as the parent.`,
             )
           }

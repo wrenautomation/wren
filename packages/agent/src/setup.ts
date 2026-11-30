@@ -14,8 +14,8 @@ export interface Setup {
   /** URL key: `/s/<name>`. */
   name: string;
   title: string;
-  /** Portal app a grant names (`@wren/core/access` APPS): `can(who, "run", {client, app})`. */
-  app: string;
+  /** Portal apps it reaches (`@wren/core/access` APPS): a person needs `can(who, "run", {app})` on each. */
+  apps: readonly string[];
   /** Working dir; relative paths resolve from the workspace root. */
   cwd: string;
   model: string;

@@ -234,14 +234,16 @@ export function relay(o: RelayOptions): {
   // setup: fixed at queue time; a subject's run carries its workspace on top
   const runs: { run: Run; person: Person; setup: Setup }[] = [];
   const running = new Map<string, ChildProcess>();
-  // a `runs` session's own token: the person who opened it, and the app they proved a grant on
-  const sessionTokens = new Map<string, { person: Person; app: string }>();
+  // a `runs` session's own token: the person who opened it, and the apps they proved grants on
+  const sessionTokens = new Map<string, { person: Person; apps: readonly string[] }>();
 
   // one gate for the socket and every HTTP route
   const authorize: Authorize = async (a) => {
     const mine = a.origin ? undefined : sessionTokens.get(a.credential);
     if (!mine) return o.authorize(a);
-    return mine.person.owner || mine.app === a.setup.app ? mine.person : null;
+    return mine.person.owner || a.setup.apps.every((x) => mine.apps.includes(x))
+      ? mine.person
+      : null;
   };
 
   function allowed(origin: string | undefined): boolean {
@@ -367,7 +369,7 @@ export function relay(o: RelayOptions): {
       vars.WREN_AGENT_TURN_FILE = turnFile;
     }
     if (token) {
-      sessionTokens.set(token, { person, app: setup.app });
+      sessionTokens.set(token, { person, apps: setup.apps });
       vars[RUN_ENV.url] = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
       vars[RUN_ENV.token] = token;
     }
@@ -707,7 +709,7 @@ export function relay(o: RelayOptions): {
         o.setups.map((s) => ({
           name: s.name,
           title: s.title,
-          app: s.app,
+          apps: s.apps,
           model: s.model,
           models: [s.model, ...(s.models ?? []).filter((m) => m !== s.model)],
           tools: s.tools,

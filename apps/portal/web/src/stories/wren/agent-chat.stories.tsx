@@ -43,7 +43,7 @@ const NO_RUNS = [
 
 type Stored = NonNullable<Parameters<typeof fakeRelay>[0]["stored"]>[number];
 
-/** `?setup=weaver[&chat=…]` in `at`: the side panel opens on that chat (the chat lives only there). */
+/** `?setup=anton[&chat=…]` in `at`: the side panel opens on that chat (the chat lives only there). */
 const story = (
   at: string,
   tape: TapeLine[],
@@ -118,7 +118,7 @@ const background = (tape: TapeLine[]) => {
 };
 
 /** Tools, a command allowed, a background task and its output, a question answered, a second turn. */
-export const Work = story("/research/runs?setup=weaver", TAPES.work ?? [], async (page) => {
+export const Work = story("/research/runs?setup=anton", TAPES.work ?? [], async (page) => {
   const c = within(page);
   const tape = TAPES.work ?? [];
   const [first = "", second = ""] = typedOn(tape);
@@ -146,7 +146,7 @@ export const Work = story("/research/runs?setup=weaver", TAPES.work ?? [], async
 });
 
 /** Stopped mid-answer: the turn ends where it was, and the next one runs. */
-export const Stop = story("/research/runs?setup=weaver", TAPES.stop ?? [], async (page) => {
+export const Stop = story("/research/runs?setup=anton", TAPES.stop ?? [], async (page) => {
   const c = within(page);
   const [first = "", second = ""] = typedOn(TAPES.stop ?? []);
   await say(page, first);
@@ -157,7 +157,7 @@ export const Stop = story("/research/runs?setup=weaver", TAPES.stop ?? [], async
 });
 
 /** Typed commands: two refused by the relay, the rest run; the pickers follow /model and /effort. */
-export const Commands = story("/research/runs?setup=weaver", TAPES.commands ?? [], async (page) => {
+export const Commands = story("/research/runs?setup=anton", TAPES.commands ?? [], async (page) => {
   const c = within(page);
   const typed = typedOn(TAPES.commands ?? []);
   const after: Record<string, () => Promise<unknown>> = {
@@ -177,7 +177,7 @@ export const Commands = story("/research/runs?setup=weaver", TAPES.commands ?? [
 });
 
 /** A stored chat, read back from the relay. */
-export const Stored = story(`/research/runs?setup=weaver&chat=${STORED}`, [], async (page) => {
+export const Stored = story(`/research/runs?setup=anton&chat=${STORED}`, [], async (page) => {
   const c = within(page);
   await c.findByText(/A test of the chat page/, {}, LONG);
   await c.findByText(/42/, {}, LONG);
@@ -185,7 +185,7 @@ export const Stored = story(`/research/runs?setup=weaver&chat=${STORED}`, [], as
 
 /** What the chat changed and asks (designs/2026-11-11-agent-panel.md): a Yes or No card over the box, a tally at the reply's foot, Changes per turn. */
 export const ChangesAndAsk = story(
-  `/research/runs?setup=weaver&chat=${STORED}`,
+  `/research/runs?setup=anton&chat=${STORED}`,
   [],
   async (page) => {
     const c = within(page);
@@ -260,7 +260,7 @@ export const ChangesAndAsk = story(
 
 /** A chat the Mac no longer holds (404): the box reads only and says why; no Retry (WA-1173). */
 export const Gone = story(
-  "/research/runs?setup=weaver&chat=00000000-0000-4000-8000-0000000000ff",
+  "/research/runs?setup=anton&chat=00000000-0000-4000-8000-0000000000ff",
   [],
   async (page) => {
     const box = await within(page).findByRole("textbox", { name: "Message" }, LONG);
@@ -282,11 +282,11 @@ export const Panel = story("/research/runs", [], async (page) => {
   await menu.findByText("Bakery buyers", {}, LONG);
 });
 
-/** On the Map, the panel opens on Orrery: the Map's product. */
+/** On the Map, the panel opens on Anton. */
 export const OnMap = story("/", [], async (page) => {
   const c = within(page);
   await userEvent.click(await agentDoor(c));
-  await c.findByPlaceholderText("Ask Orrery", {}, LONG);
+  await c.findByPlaceholderText("Ask Anton", {}, LONG);
 });
 
 /**
@@ -303,7 +303,7 @@ const CARD_SERVED = [
 export const Card = (() => {
   const base = story(
     // Explorer's Weaver root draws no graph: the card keeps its own
-    `/explorer/weaver?setup=weaver&chat=${CARDED}`,
+    `/explorer/weaver?setup=anton&chat=${CARDED}`,
     [],
     async (page) => {
       const c = within(page);
@@ -348,7 +348,7 @@ export const CardOnLive = (() => {
     ...turns,
     ...(end ? [{ ...end, t: t0 + 300 * CARD.length }] : []),
   ] as TapeLine[];
-  const base = story("/research/runs?setup=weaver", tape, async (page) => {
+  const base = story("/research/runs?setup=anton", tape, async (page) => {
     const c = within(page);
     await say(page, typedOn(tape)[0] ?? "");
     await c.findByRole("article", { name: /^Weaver run: / }, LONG);
@@ -367,7 +367,7 @@ export const CardOnLive = (() => {
  * tree. Each reads the page's own call from the fake server.
  */
 export const VireoCards = story(
-  `/research/runs?setup=weaver&chat=${VIREO}`,
+  `/research/runs?setup=anton&chat=${VIREO}`,
   [],
   async (page) => {
     const c = within(page);
@@ -385,7 +385,7 @@ export const VireoCards = story(
  * compaction, and the meter, kept from the chat's last turn, opens its menu.
  */
 const Compacted0 = story(
-  `/research/runs?setup=weaver&chat=${COMPACTED}`,
+  `/research/runs?setup=anton&chat=${COMPACTED}`,
   [],
   async (page) => {
     const c = within(page);

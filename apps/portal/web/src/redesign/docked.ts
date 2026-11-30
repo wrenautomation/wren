@@ -26,11 +26,7 @@ export const docked = (
       (base.beforeEach as (() => void) | undefined)?.();
       if (chat !== undefined) {
         localStorage.setItem(PANEL_KEYS.open, JSON.stringify({ open: true }));
-        sessionStorage.setItem(
-          PANEL_KEYS.chat,
-          // Variants is Vireo's page: its setup comes first
-          JSON.stringify({ setup: "vireo", for: "Vireo", chats: { vireo: chat } }),
-        );
+        sessionStorage.setItem(PANEL_KEYS.chat, JSON.stringify({ chats: { anton: chat } }));
       }
     },
     parameters: {

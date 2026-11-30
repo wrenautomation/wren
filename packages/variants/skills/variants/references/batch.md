@@ -40,7 +40,7 @@ Each batch tests one or two ideas. Vary one thing per sample when you can, so hi
 
 ## After `add`
 
-Tell him: `<subject>` batch N waits in Variants › Batches (`n` from `add`). Stop. In the portal he marks, then presses Hand to Vireo: that closes the batch and tells the Vireo chat. In a Claude Code session he tells you himself.
+Tell him: `<subject>` batch N waits in Variants › Batches (`n` from `add`). Stop. In the portal he marks, then presses Hand to Vireo: that closes the batch and tells the Anton chat. In a Claude Code session he tells you himself.
 
 ## Read `show`
 

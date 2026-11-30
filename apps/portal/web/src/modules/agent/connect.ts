@@ -26,7 +26,8 @@ export const HTTP = RELAY.replace(/^ws/, "http");
 export interface SetupInfo {
   name: string;
   title: string;
-  app: string;
+  /** Every app its skills write to. */
+  apps: string[];
   model: string;
   models: string[];
   skills: string[];

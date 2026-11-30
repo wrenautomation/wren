@@ -78,7 +78,7 @@ function pageGrant(local: string): Authorize {
     if (!origin) return tokenMatches(credential, local) ? { who: "local", owner: true } : null;
     const me = await meOf(origin, credential);
     const who = me && whoFromMe(me, null);
-    if (!who || !can(who, "run", { app: setup.app })) return null;
+    if (!who || !setup.apps.every((app) => can(who, "run", { app }))) return null;
     // owner: a Wren admin, the only role that may run this Mac's agent unprompted (Decision 11)
     return {
       who: emailOf(credential) ?? new URL(origin).host,
@@ -143,7 +143,7 @@ export function registerAgent(
     .action(() => {
       for (const s of SETUPS)
         console.log(
-          `${s.name}  app=${s.app}  model=${s.model}  tools=${s.tools.join(",")}  skills=${s.skills.join(",")}  credentials=${s.credentials.join(",")}  ${s.connection}${s.sandbox ? "  sandbox" : ""}${s.runs ? "  runs" : ""}`,
+          `${s.name}  apps=${s.apps.join(",")}  model=${s.model}  tools=${s.tools.join(",")}  skills=${s.skills.join(",")}  credentials=${s.credentials.join(",")}  ${s.connection}${s.sandbox ? "  sandbox" : ""}${s.runs ? "  runs" : ""}`,
         );
     });
 
@@ -227,7 +227,7 @@ export function registerAgent(
     .description(
       "open one session through a running relay; print what loaded and each turn's tokens",
     )
-    .argument("[setup]", "setup name", "weaver")
+    .argument("[setup]", "setup name", "anton")
     .option("--port <n>", "port", String(AGENT_PORT))
     .option("--say <text...>", "turns to send", ["Reply OK only."])
     .option("--resume <session>", "resume a session")

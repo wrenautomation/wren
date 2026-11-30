@@ -410,7 +410,7 @@ export function registerEgress(program: Command): void {
   egress
     .command("check")
     .description("parse the Wrenfile; print each role's ACL and each setup's sandbox")
-    .option("--setup <name...>", "setups to show", ["default", "weaver", "vireo"])
+    .option("--setup <name...>", "setups to show", ["default", "anton"])
     .action((o: { setup: string[] }) => {
       const w = readWrenfile();
       const root = resolve(repoDir(), "..");

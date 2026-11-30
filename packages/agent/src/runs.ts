@@ -1,6 +1,6 @@
 /**
  * Headless runs (designs/2026-11-05-variants.md, C3): one prompt to a setup with no page, queued
- * and held by the relay. `wren agent run` starts one (a Vireo chat: `vireo run`, a subject's run
+ * and held by the relay. `wren agent run` starts one (`vireo run`: a subject's run
  * in its workspace); this is the record and the HTTP client both use.
  */
 

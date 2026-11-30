@@ -1,6 +1,6 @@
 # Workspace runs
 
-A video, image or page batch builds in the subject's workspace: a project folder on William's Mac. Its `VIREO.md` is the recipe: how to brief, build and ship in that project. You start the runs. Each run is headless: no person answers, and a call no rule allows is denied. Only he can start them. In Claude Code the same commands are `./bin/wren agent run vireo --subject <subject>` and `./bin/wren agent runs|stop`.
+A video, image or page batch builds in the subject's workspace: a project folder on William's Mac. Its `VIREO.md` is the recipe: how to brief, build and ship in that project. You start the runs. Each run is headless: no person answers, and a call no rule allows is denied. Only he can start them. In Claude Code the same commands are `./bin/wren agent run anton --subject <subject>` and `./bin/wren agent runs|stop`.
 
 ```sh
 vireo run <subject> "<prompt>" [--model m]   # queues one run in the subject's workspace, prints its id

@@ -2,7 +2,7 @@
  * The agent beside any page (designs/2026-11-04-multi-user-runtime.md, Decision 6): one column in
  * the shell, outside the page's keyed tree, so a chat lives across pages. Closed and idle, it
  * unmounts: the socket closes and frees a relay slot; reopened, the chat reads back by its id.
- * Open and width on the device; the setup and chat per tab.
+ * Open and width on the device; the chat per tab.
  */
 import {
   AgentChatsMenu,
@@ -13,10 +13,9 @@ import {
   PanelAct,
   PanelClose,
   PanelDock,
-  Seg,
   SidePanel,
 } from "@wren/ui";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { useFolders } from "../../folders.js";
 import { useCall } from "../../load.js";
 import { keep, recall } from "../../local.js";
@@ -77,10 +76,7 @@ export function useAgentPanel(on: boolean) {
 }
 
 interface Tab {
-  /** The setup picked, and the product it was picked under (`""` = a page with none). */
-  setup?: string;
-  for?: string;
-  /** Per setup: its chat and model, so each product keeps its own thread. */
+  /** Per setup: its chat and model. */
   chats?: Record<string, string | null>;
   models?: Record<string, string>;
 }
@@ -102,7 +98,6 @@ export function AgentPanel({
   width,
   onWidth,
   onClose,
-  product,
   hand,
   page,
   owner,
@@ -111,8 +106,6 @@ export function AgentPanel({
   width: number;
   onWidth: (w: number) => void;
   onClose: () => void;
-  /** The open page's product (`Module.product`): the setup of that title comes first. */
-  product: string | undefined;
   /** A turn a page hands the chat (`drive.ts`). */
   hand: Hand | null;
   /** The page the next turn names, as `App › Page (/path)`. */
@@ -125,27 +118,18 @@ export function AgentPanel({
   if (!open && !busy) return null;
   return (
     <SidePanel open={open} label="Agent" width={width} onWidth={onWidth} onClose={onClose}>
-      <PanelChat
-        product={product}
-        hand={hand}
-        page={page}
-        owner={owner}
-        onRunning={setBusy}
-        onClose={onClose}
-      />
+      <PanelChat hand={hand} page={page} owner={owner} onRunning={setBusy} onClose={onClose} />
     </SidePanel>
   );
 }
 
 function PanelChat({
-  product,
   hand,
   page,
   owner,
   onRunning,
   onClose,
 }: {
-  product: string | undefined;
   hand: Hand | null;
   page: string | undefined;
   owner: boolean;
@@ -161,27 +145,9 @@ function PanelChat({
       tabKeep(n);
       return n;
     });
-  const [running, setRunning] = useState(false);
   const list = setups.data ?? [];
-  const named = (n: string | undefined) => list.find((s) => s.name === n);
-  const under = product ?? "";
-  // a pick holds for the product it was made under; another product brings its own setup;
-  // a page with none keeps the last one
-  const wanted =
-    (tab.for === under ? named(tab.setup) : undefined) ??
-    list.find((s) => s.title === product) ??
-    named(tab.setup) ??
-    list[0];
-  // a running chat stays through a page change: unmounting it would drop its stream
-  const held = useRef<string | undefined>(undefined);
-  const setup = (running ? named(held.current) : undefined) ?? wanted;
-  held.current = setup?.name;
-  // a hand-off opens its own setup's chat, once this one is idle; one with no setup takes this one
-  const lost = !!hand?.setup && !!setups.data && !named(hand.setup);
-  useEffect(() => {
-    if (!hand?.setup || running || lost || !setups.data || setup?.name === hand.setup) return;
-    put({ setup: hand.setup, for: under });
-  });
+  // one agent (WA-1470): the page and skill route the turn, not a picked setup
+  const setup = list.find((s) => s.name === "anton") ?? list[0];
   // the same list the Ask page reads: a name given in one shows in the other
   const sessions = useCall(setup ? `agent:sessions:${setup.name}` : null, async () =>
     relaySessions(setup?.name ?? "", await pageToken()),
@@ -195,15 +161,6 @@ function PanelChat({
       </div>
     );
   }
-  if (lost && hand)
-    return (
-      <div className="p-4">
-        <Alert onRetry={setups.retry}>
-          The relay on this Mac has no {hand.setup} setup. Restart the agent relay on this Mac, then
-          retry.
-        </Alert>
-      </div>
-    );
   if (!setup)
     return setups.data ? (
       <p className="m-0 p-4 text-[13.5px] text-(--ui-ink-2)">No agent setup on this Mac.</p>
@@ -213,9 +170,7 @@ function PanelChat({
       </div>
     );
   const chat = tab.chats?.[setup.name] ?? null;
-  const pick = { setup: setup.name, for: under };
-  const putChat = (id: string | null) =>
-    put({ ...pick, chats: { ...tabRead().chats, [setup.name]: id } });
+  const putChat = (id: string | null) => put({ chats: { ...tabRead().chats, [setup.name]: id } });
   const stored = sessions.data?.find((r) => r.session === chat)?.title;
   const model = tab.models?.[setup.name] || setup.model;
   return (
@@ -224,8 +179,8 @@ function PanelChat({
       setup={setup}
       chat={chat}
       model={model}
-      onModel={(v) => put({ ...pick, models: { ...tabRead().models, [setup.name]: v } })}
-      hand={hand && (!hand.setup || hand.setup === setup.name) ? hand : null}
+      onModel={(v) => put({ models: { ...tabRead().models, [setup.name]: v } })}
+      hand={hand}
       owner={owner}
       page={page}
       className="min-h-0 flex-1"
@@ -247,17 +202,6 @@ function PanelChat({
                   ? { id: `chats:${setup.name}`, ...filed, folders: filed.folders }
                   : undefined
               }
-              top={
-                list.length > 1 ? (
-                  <Seg
-                    label="Setup"
-                    dense
-                    items={list.map((s) => ({ value: s.name, label: s.title }))}
-                    value={setup.name}
-                    onChange={(v) => put({ setup: v, for: under })}
-                  />
-                ) : undefined
-              }
             />
             <PanelAct icon="plus" label="New chat" onClick={() => putChat(null)} />
             <PanelClose label="Agent" onClose={onClose} />
@@ -275,10 +219,7 @@ function PanelChat({
         </div>
       )}
       onSession={putChat}
-      onRunning={(r) => {
-        setRunning(r);
-        onRunning(r);
-      }}
+      onRunning={onRunning}
     />
   );
 }

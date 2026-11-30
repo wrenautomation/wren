@@ -155,7 +155,6 @@ export function MarkBatch({
       await call("variants/close", { batch: open.batch.id, note: null });
       // first line = the chat's title
       handToChat(
-        "vireo",
         none
           ? `Batch ${open.batch.n} of ${open.subject.slug}${open.batch.title ? `: ${open.batch.title}` : ""}\nNone of these: all ${open.samples.length} marked bad and closed. Read my notes, then tell me what you see.`
           : `Batch ${open.batch.n} of ${open.subject.slug}${open.batch.title ? `: ${open.batch.title}` : ""}\nMarked and closed: ${tally || "no calls"}${judged < open.samples.length ? `, ${open.samples.length - judged} unmarked` : ""}. Read my calls and notes, then tell me what you see.`,

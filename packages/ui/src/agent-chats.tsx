@@ -45,7 +45,7 @@ const short = (d: Date, head: string) =>
 
 /** The one folder tree, as the chat list uses it (designs/2026-11-08-folders.md). */
 export interface ChatFolders {
-  /** Names the list's open folders on the device: `chats:weaver`. */
+  /** Names the list's open folders on the device: `chats:anton`. */
   id: string;
   folders: readonly FolderNode[];
   folderOf: (session: string) => number | null;

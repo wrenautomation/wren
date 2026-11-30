@@ -52,7 +52,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
 const setup: Setup = {
   name: "demo",
   title: "Demo",
-  app: "research",
+  apps: ["research"],
   cwd: dir,
   model: "haiku",
   tools: ["Read"],
@@ -488,7 +488,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
 `,
     );
     const chat: Setup = { ...setup, name: "chat", runs: true };
-    const other: Setup = { ...setup, name: "other", app: "campaigns" };
+    const other: Setup = { ...setup, name: "other", apps: ["campaigns"] };
     await start({}, byToken, {
       setups: [chat, other, setup],
       spawn: (_c, _a, o) => spawn(process.execPath, [teller], o),

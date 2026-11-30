@@ -788,7 +788,6 @@ export function App() {
                   width={agent.width}
                   onWidth={(width) => agent.set({ width })}
                   onClose={() => agent.set({ open: false })}
-                  product={product}
                   hand={hand}
                   page={pageLine}
                   owner={ownerOf(whoAt(me.data, WREN.id))}

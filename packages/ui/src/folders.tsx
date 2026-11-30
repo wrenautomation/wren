@@ -497,7 +497,7 @@ export function FolderTree<T>({
   current,
   className,
 }: {
-  /** Names this view's open state on the device: `chats:weaver`, `subjects`. */
+  /** Names this view's open state on the device: `chats:anton`, `subjects`. */
   id: string;
   folders: readonly FolderNode[];
   /** This view's items; the unfiled ones are skipped here. */

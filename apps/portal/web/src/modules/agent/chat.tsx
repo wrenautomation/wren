@@ -33,28 +33,17 @@ import { ACCEPT } from "./files.js";
 import { pageToken, useAgent } from "./use-agent.js";
 import { VIEWS } from "./views.js";
 
-const WELCOME: Record<string, { title: string; text: string; suggestions: readonly string[] }> = {
-  vireo: {
-    title: "What are we tuning?",
-    text: "Vireo makes a batch of versions, you mark them on the Variants page, and it makes the next from your calls. Hand it a marked batch from the page, or ask here.",
-    suggestions: [
-      "What waits on me?",
-      "What is winning, and why?",
-      "Start a subject from my direction.",
-      "Which guides are ready to lock?",
-    ],
-  },
-  weaver: {
-    title: "What should I research?",
-    text: "The agent plans the research with weaver, runs it, and answers with sources. Each step shows as it runs. Add a file, a picture or a video and it reads that too.",
-    suggestions: [
-      "What did the last weaver run find?",
-      "What do dental clinics pay for patient reactivation?",
-      "Find benchmarks for cold email reply rates in 2026.",
-      "Which CRMs do small law firms use most?",
-    ],
-  },
-};
+// one agent (WA-1470): the page and the words pick the skill
+const WELCOME = {
+  title: "What are we working on?",
+  text: "Anton picks the skill from your words and the page you are on: Vireo for versions, Weaver for research, Orrery for the map. Type / to pick one yourself.",
+  suggestions: [
+    "What waits on me?",
+    "What is winning in Variants, and why?",
+    "What did the last research run find?",
+    "Find benchmarks for cold email reply rates in 2026.",
+  ],
+} as const;
 
 /** The Mac's owner: a Wren admin. The relay decides the same from `delivery/me` (Decision 11). */
 export const ownerOf = (who: Who | undefined): boolean =>
@@ -334,7 +323,6 @@ export function AgentChat({
         </div>
       </>
     );
-  const w = WELCOME[setup.name];
   return (
     <>
       {head?.(first, beside ? chip : undefined)}
@@ -381,11 +369,7 @@ export function AgentChat({
         views={VIEWS}
         readFile={async (path) => relayFile(setup.name, await pageToken(), path)}
         placeholder={
-          askAbout && shown
-            ? `Ask about ${shown.split(" › ").at(-1)}`
-            : setup.name === "weaver"
-              ? "Ask a research question"
-              : `Ask ${setup.title}`
+          askAbout && shown ? `Ask about ${shown.split(" › ").at(-1)}` : `Ask ${setup.title}`
         }
         tools={
           <>
@@ -411,7 +395,7 @@ export function AgentChat({
             )}
           </>
         }
-        welcome={w ?? { title: `Ask ${setup.title}` }}
+        welcome={WELCOME}
         above={
           <>
             {asking.map((c) => (
