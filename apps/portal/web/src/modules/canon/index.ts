@@ -10,7 +10,7 @@ import { TopicPage } from "./topic.js";
 export const canon: Module = {
   id: "canon",
   name: "Canon",
-  icon: "book",
+  icon: "canon",
   blurb:
     "The second brain: every topic's guide, rules, skill and notes, every record, every reference.",
   requires: { audience: "team" },

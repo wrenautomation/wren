@@ -9,7 +9,7 @@ const ROOTS: ExplorerRoot[] = [
   {
     id: "canon",
     label: "Canon",
-    icon: "book",
+    icon: "canon",
     about:
       "The whole brain as one tree: topics, their layers and lines, references, records and files.",
   },

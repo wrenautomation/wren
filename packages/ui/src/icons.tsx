@@ -190,6 +190,8 @@ const ICONS = {
   agent: brandMark("anton"),
   /** Vireo, the variant loop (WA-1469) */
   vireo: brandMark("vireo"),
+  /** Canon, the knowledge repo: an open book and its graph (WA-1469) */
+  canon: brandMark("canon"),
   sparkle: brandIcon("sparkle"),
   stack: Layers,
   mic: Mic,
