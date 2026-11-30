@@ -117,6 +117,14 @@ describe("pulled services", () => {
 
   it("a held call ends terminally at claim and never reaches the desk", async () => {
     const call = post("/desk/call", { site: "held-site" });
+    // held row first: else one claim can take only the status call and leave this one unclaimed
+    for (let i = 0; i < 100; i++) {
+      const [row] =
+        await sql`SELECT 1 FROM rt.invocations WHERE service = 'desk' AND handler = 'call'
+        AND status = 'pending' AND convert_from(input, 'UTF8') LIKE '%held-site%'`;
+      if (row) break;
+      await new Promise((r) => setTimeout(r, 20));
+    }
     const after = post("/desk/status", { site: "x" });
     const got = await take();
     expect(got.map((c) => c.handler)).toEqual(["status"]);
