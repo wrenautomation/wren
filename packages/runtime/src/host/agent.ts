@@ -9,7 +9,7 @@
  */
 import { type ChildProcess, spawn as nodeSpawn } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { admit, type Load, type Running, tagOf } from "./admission.js";
 import { type HostConfig, type JobSpec, type Pool, readSpecs } from "./config.js";
 import { type Left, listProcs, type Proc, reapLeft, writeState } from "./reap.js";
@@ -45,6 +45,8 @@ export interface AgentDeps {
   killGraceMs?: number;
   /** Claim long-poll. */
   waitMs?: number;
+  /** Claim poll while a pool waits on the budget. */
+  shortWaitMs?: number;
   /** Pause between looks while full. */
   idleMs?: number;
   build?: string;
@@ -87,6 +89,7 @@ export function startAgent(d: AgentDeps): Agent {
   const graceMs = d.killGraceMs ?? 10_000;
   const pools = new Map(c.pools.map((p) => [p.service, p]));
   mkdirSync(c.logs, { recursive: true });
+  mkdirSync(dirname(c.state), { recursive: true });
 
   const runs = new Map<string, Running & { slot: number; child?: ChildProcess; left?: Left }>();
   const stops = new Map<string, () => void>();
@@ -173,7 +176,8 @@ export function startAgent(d: AgentDeps): Agent {
     try {
       let spec: JobSpec | undefined;
       try {
-        spec = specsOf(pool)[job];
+        const all = specsOf(pool);
+        spec = Object.hasOwn(all, job) ? all[job] : undefined;
       } catch (e) {
         say("specs unreadable", { pool: pool.service, err: String(e) });
       }
@@ -185,7 +189,7 @@ export function startAgent(d: AgentDeps): Agent {
         });
       }
       me.job = job;
-      me.uses = spec.uses ?? {};
+      me.uses = spec.uses ?? pool.uses; // undeclared: the pool's
       await exec(call, pool, job, spec, input, raw, me);
     } finally {
       runs.delete(call.id);
@@ -343,6 +347,12 @@ export function startAgent(d: AgentDeps): Agent {
       }
       lastWhy = "";
       const caps = Object.fromEntries(services.map((s) => [s, a.caps[s] as number]));
+      // a pool capped to 0 by the budget is not in this claim: look again soon, not after a long poll
+      const starved = c.pools.some(
+        (p) =>
+          (a.caps[p.service] ?? 0) === 0 &&
+          [...runs.values()].filter((r) => r.service === p.service).length < p.size,
+      );
       let calls: Call[] = [];
       try {
         const r = await d.door(
@@ -351,7 +361,7 @@ export function startAgent(d: AgentDeps): Agent {
             services,
             caps,
             max: Object.values(caps).reduce((n, k) => n + k, 0),
-            waitMs: d.waitMs ?? 25_000,
+            waitMs: starved ? (d.shortWaitMs ?? 5_000) : (d.waitMs ?? 25_000),
           },
           claimAbort.signal,
         );

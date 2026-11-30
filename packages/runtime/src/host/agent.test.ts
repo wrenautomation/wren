@@ -184,6 +184,23 @@ describe("host agent", () => {
     expect(JSON.parse(readFileSync(s.config.state, "utf8"))).toEqual([]);
   });
 
+  it("a pool the budget caps to 0 makes the claim poll short", async () => {
+    const s = setup({}, () => ({
+      ...idle,
+      browsers: Array.from({ length: 3 }, (_, i) => ({ pid: i, dir: `/p${i}`, job: null })),
+    }));
+    s.config.pools.push({ service: "CareersMail", size: 1, root: dir, specs: "s.json", uses: {} });
+    const { door, seen } = fakeDoor([]);
+    const agent = startAgent({ ...s, door, token: TOKEN, shortWaitMs: 7, say: () => {} });
+    await until(() => seen.some((x) => x.path === "/rt/claim"));
+    agent.stop();
+    await agent.done;
+    expect(seen.find((x) => x.path === "/rt/claim")?.body).toMatchObject({
+      services: ["CareersMail"],
+      waitMs: 7,
+    });
+  });
+
   it("an unknown job ends terminally", async () => {
     const s = setup({});
     writeFileSync(join(dir, "s.json"), "{}");

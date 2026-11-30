@@ -15,7 +15,11 @@ const build = typeof __BUILD__ === "string" ? __BUILD__ : "dev";
 
 const root = process.env.WREN_ROOT ?? process.cwd();
 const config = readConfig(process.argv[2] ?? join(root, "deploy/mac/host-agent.json"));
-const token = parseEnv(readFileSync(config.token.file, "utf8"))[config.token.key];
+// dotenv, or a JSON object (scripts/secrets.mjs `parse`)
+const tokenText = readFileSync(config.token.file, "utf8").trim();
+const token = (tokenText.startsWith("{") ? JSON.parse(tokenText) : parseEnv(tokenText))[
+  config.token.key
+] as string | undefined;
 if (!token) throw new Error(`${config.token.file} lacks ${config.token.key}`);
 const base = config.door.replace(/\/$/, "");
 

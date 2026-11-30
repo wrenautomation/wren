@@ -16,6 +16,9 @@
       "youtube-playlists"
     ],
     "timeoutMin": 120,
+    "uses": {
+      "chrome": 1
+    },
     "retry": {
       "maxAttempts": 2,
       "initialInterval": 600000
