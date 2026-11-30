@@ -3,7 +3,8 @@
  * and runs each handler whole, with no journal of its own (designs/2026-11-09-own-runtime.md,
  * "Phase 5"). Nothing reaches into it, and calls wait in Postgres while it sleeps.
  *   POST /rt/register {services: [{name, handlers: [{name, private?}]}]}
- *   POST /rt/claim    {services, max?, waitMs?}  → {calls: [{id, attempt, service, handler, input, headers}]}
+ *   POST /rt/claim    {services, max?, waitMs?, caps?}  → {calls: [{id, attempt, service, handler, input, headers}]}
+ *     caps: {service: n}, at most n calls of that service (a host's pool slots); 0 skips it
  *     a call a person paused (`refuse`) ends there, terminally; a `locked` service's rows take their key's lock
  *   POST /rt/renew    {id, attempt}               → {cancel}   409: lost the lease
  *   POST /rt/finish   {id, attempt, value? | error + terminal?, retry?}
@@ -101,16 +102,25 @@ export async function pullRoute(
     return true;
   }
   if (op === "claim") {
-    const asked = (Array.isArray(b.services) ? (b.services as string[]) : []).filter((s) =>
-      allowed.has(s),
+    const caps = b.caps && typeof b.caps === "object" ? (b.caps as Record<string, unknown>) : {};
+    const capOf = (s: string) =>
+      Object.hasOwn(caps, s)
+        ? Math.max(0, Math.floor(Number(caps[s]) || 0))
+        : Number.POSITIVE_INFINITY;
+    const asked = (Array.isArray(b.services) ? (b.services as string[]) : []).filter(
+      (s) => allowed.has(s) && capOf(s) > 0,
     );
     const max = Math.min(Math.max(1, Number(b.max) || 1), MAX_CLAIM);
     const waitMs = Math.min(Math.max(0, Number(b.waitMs) || 0), MAX_WAIT_MS);
     const locked = new Set(o.locked ?? []);
     const hold = o.pauses ? { pauses: o.pauses } : {};
+    // a capped service claims in a lane of its own, so its cap holds
+    const capped = asked.filter((s) => Object.hasOwn(caps, s));
+    const free = asked.filter((s) => !Object.hasOwn(caps, s));
     const lanes: Lane[] = [
-      { only: asked.filter((s) => !locked.has(s)), lock: false, ...hold },
-      { only: asked.filter((s) => locked.has(s)), lock: true, ...hold },
+      ...capped.map((s) => ({ only: [s], lock: locked.has(s), ...hold })),
+      { only: free.filter((s) => !locked.has(s)), lock: false, ...hold },
+      { only: free.filter((s) => locked.has(s)), lock: true, ...hold },
     ].filter((l) => l.only.length);
     const end = Date.now() + waitMs;
     // req is spent once its body is read; the response closes when the caller leaves
@@ -122,11 +132,14 @@ export async function pullRoute(
     /** Claims due rows; a held one ends here. The count claimed, held ones too. */
     const take = async () => {
       const got = [];
-      for (const lane of lanes)
-        if (got.length < max - calls.length)
-          got.push(
-            ...(await claim(o.sql, max - calls.length - got.length, o.leaseMs, Date.now(), lane)),
-          );
+      for (const lane of lanes) {
+        const one = lane.only?.length === 1 ? (lane.only[0] as string) : null;
+        const room = Math.min(
+          max - calls.length - got.length,
+          one ? capOf(one) - calls.filter((c) => c.service === one).length : max,
+        );
+        if (room > 0) got.push(...(await claim(o.sql, room, o.leaseMs, Date.now(), lane)));
+      }
       for (const c of got) {
         const l = await load(o.sql, c.id, c.attempt);
         if (!l) continue;

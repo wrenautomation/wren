@@ -171,6 +171,22 @@ describe("pulled services", () => {
     });
   });
 
+  it("caps limit a claim per service; a cap of 0 claims none", async () => {
+    for (let i = 0; i < 3; i++)
+      expect((await post("/desk/status/send", { site: `cap-${i}` })).status).toBe(202);
+    const claimWith = async (caps: Record<string, number>) =>
+      (await rt("claim", { services: ["desk"], max: 5, caps })).body.calls as Call[];
+    expect(await claimWith({ desk: 0 })).toEqual([]);
+    const one = await claimWith({ desk: 1 });
+    expect(one).toHaveLength(1);
+    const rest = await claimWith({ desk: 9 });
+    expect(rest).toHaveLength(2);
+    for (const c of [...one, ...rest])
+      expect((await rt("finish", { id: c.id, attempt: c.attempt, value: b64("ok") })).status).toBe(
+        200,
+      );
+  });
+
   it("a drained door fails its health check and still serves calls", async () => {
     const health = () => fetch(`${base}/restate/health`).then((r) => r.status);
     expect(await health()).toBe(200);
