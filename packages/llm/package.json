@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@william_jin/models": "0.77.1",
+    "@william_jin/models": "0.84.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
