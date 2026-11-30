@@ -18,7 +18,7 @@ export function booksServices(deps: Deps): AnyService[] {
   const { db, llm, mailboxOf, notify, rootDir, settings } = deps;
   const services: AnyService[] = [];
   // The books' day: billing mail kept, read and posted, AWS spend in, alerts out;
-  // off until `wren books loop start`.
+  // daily from schedule `books-day`.
   services.push(
     makeBooks({
       db,

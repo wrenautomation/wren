@@ -42,7 +42,7 @@ Citations: `packages/books/src/schema.ts:397`, `:450`, `:803`, `packages/books/s
 | `wren books card import <file>` | writes (OFX/QFX or CSV) |
 | `wren books card sort [descriptor] [vendor\|personal]` | lists what's left, or sets a rule |
 | `wren books card link --card <last4>` then `card finish <linkToken>` | links a card through Plaid's hosted page (run under `scripts/secrets.mjs` with `PLAID_CLIENT_ID`, `PLAID_SECRET`; `--keep-to` gets the token for the worker's SSM env) |
-| daily `BooksClose/all` | reads alert mail, pulls Plaid feeds, sorts, matches |
+| daily schedule `books-day` | reads alert mail, pulls Plaid feeds, sorts, matches |
 | Money → Card | read |
 
 ## See

@@ -30,7 +30,8 @@ export type PlaidEnv = "production" | "sandbox";
  * has no `wren` client row for the key store). Each card's token: `PLAID_ACCESS_TOKEN_<last4>`.
  */
 type Env = Record<string, string | undefined>;
-const tokenName = (card: string) => `PLAID_ACCESS_TOKEN_${card}`;
+/** A card's access token's env name. */
+export const tokenName = (card: string) => `PLAID_ACCESS_TOKEN_${card}`;
 /** The secret by environment: the sandbox one has its own name. */
 const SECRET: Record<PlaidEnv, string> = {
   production: "PLAID_SECRET",
@@ -63,16 +64,24 @@ function plaidError(err: unknown): string {
     : errorText(err);
 }
 
-/** A hosted Link page for one card: the URL to open, and the token `finishLink` reads it back by. */
-export async function startLink(api: PlaidApi, o: { card: string }) {
+/**
+ * A hosted Link page for one card: the URL to open, and the token `finishLink` reads it back by.
+ * `accessToken`: Link's update mode, the bank sign-in again for a feed that lapsed
+ * (`ITEM_LOGIN_REQUIRED`); same item, same token, the cursor stays.
+ */
+export async function startLink(api: PlaidApi, o: { card: string; accessToken?: string }) {
   const { data } = await api.linkTokenCreate({
     client_name: "Wren Automation",
     language: "en",
     country_codes: [CountryCode.Ca],
     user: { client_user_id: `wren-card-${o.card}` },
-    products: [Products.Transactions],
-    // the most history Plaid gives; only asked at link time
-    transactions: { days_requested: 730 },
+    ...(o.accessToken
+      ? { access_token: o.accessToken }
+      : {
+          products: [Products.Transactions],
+          // the most history Plaid gives; only asked at link time
+          transactions: { days_requested: 730 },
+        }),
     hosted_link: { url_lifetime_seconds: 3600 },
   });
   if (!data.hosted_link_url) throw new Error("Plaid gave no hosted link");
@@ -117,6 +126,29 @@ export async function finishLink(
     // a new link for the same account: new token, start over
     .onConflictDoUpdate({ target: cardFeeds.accountId, set: { ...row, cursor: null } })
     .returning();
+  return feed;
+}
+
+/**
+ * After an update-mode sign-in (`startLink` with `accessToken`): clear the feed's error so the next
+ * pass pulls. Null: the page is not done yet. Throws when the person left with an error.
+ */
+export async function finishRelink(db: Db, api: PlaidApi, o: { linkToken: string; card: string }) {
+  const { data } = await api.linkTokenGet({ link_token: o.linkToken });
+  const done = data.link_sessions?.find((s) => s.finished_at);
+  if (!done) return null;
+  if (done.exit?.error)
+    throw new Error(
+      `the sign-in ended: ${done.exit.error.error_code} ${done.exit.error.error_message}`,
+    );
+  if (!done.on_success && !done.results?.item_add_results?.length && done.exit)
+    throw new Error("the sign-in was closed before it finished");
+  const [feed] = await db
+    .update(cardFeeds)
+    .set({ error: null })
+    .where(eq(cardFeeds.card, o.card))
+    .returning();
+  if (!feed) throw new Error(`no feed for card ${o.card}`);
   return feed;
 }
 
@@ -339,7 +371,7 @@ export async function syncFeeds(
           {
             key: `card:feed:${f.card}`,
             kind: "card",
-            message: `card ${f.card} feed failed (${f.error}); if the bank sign-in lapsed: wren books plaid link --card ${f.card}`,
+            message: `card ${f.card} feed failed (${f.error}); if the bank sign-in lapsed: wren books card link --card ${f.card} --again`,
           },
         ]
       : [],

@@ -16,6 +16,7 @@ import {
   documents,
   feedAccess,
   finishLink,
+  finishRelink,
   seedBooks,
   syncFeeds,
 } from "../../src/index.js";
@@ -206,6 +207,40 @@ describe("Plaid card feed", () => {
     const [f] = await pg.db.select().from(cardFeeds);
     expect(f?.error).toMatch(/^ITEM_LOGIN_REQUIRED/);
     expect(f?.cursor).toBeNull();
+  });
+
+  it("signs in again: keeps the cursor, clears the error; waits; fails on an exit error", async () => {
+    await pg.db.insert(cardFeeds).values({
+      card: "1234",
+      itemId: "item-1",
+      accountId: "acc-1",
+      keyLabel: "PLAID_ACCESS_TOKEN_1234",
+      cursor: "c-9",
+      error: "ITEM_LOGIN_REQUIRED: sign in again",
+    });
+    const api = (session: object | null) =>
+      ({
+        linkTokenGet: async () => ({ data: { link_sessions: session ? [session] : [] } }),
+      }) as unknown as PlaidApi;
+    const link = { linkToken: "link-x", card: "1234" };
+    expect(await finishRelink(pg.db, api(null), link)).toBeNull();
+    expect(await finishRelink(pg.db, api({ started_at: "t" }), link)).toBeNull();
+    await expect(
+      finishRelink(
+        pg.db,
+        api({
+          finished_at: "t",
+          exit: { error: { error_code: "INVALID_CREDENTIALS", error_message: "bad" } },
+        }),
+        link,
+      ),
+    ).rejects.toThrow(/INVALID_CREDENTIALS/);
+    const feed = await finishRelink(
+      pg.db,
+      api({ finished_at: "t", on_success: { public_token: "public-x" } }),
+      link,
+    );
+    expect(feed).toMatchObject({ card: "1234", error: null, cursor: "c-9" });
   });
 });
 

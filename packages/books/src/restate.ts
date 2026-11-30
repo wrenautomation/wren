@@ -1,7 +1,7 @@
 /**
- * `BooksClose/all`: the books' day (`booksDay`) once a day, unattended. A pass that
- * raised alerts sends one notice listing them; a failing pass is told once by
- * the loop itself. Served on the Postgres box: the reads wait on the model and
+ * `BooksClose/books-day`: the books' day (`booksDay`), run daily by schedule `books-day`
+ * (`wren jobs`; the key is the schedule's name, so a mail sync and the tick share one lock).
+ * A pass that raised alerts sends one notice listing them; a failing pass is told once. Served on the Postgres box: the reads wait on the model and
  * on the Mac's desk, and waiting there costs nothing.
  *
  * A bill the Monitor reads runs `sync` at once (designs/2026-10-06-mail-push.md): the same pass,
@@ -16,7 +16,8 @@ import { type BooksDay, type BooksDayDeps, booksDay } from "./daily.js";
 
 export * from "./console.js";
 
-export const BOOKS_KEY = "all";
+/** = the schedule's name: the scheduler keys each run by it. */
+export const BOOKS_KEY = "books-day";
 const BOOKS_COMMAND = "books day";
 const BOOKS_EVERY_MS = 24 * 3_600_000;
 const BOOKS_RETRY_MS = 3_600_000;
@@ -24,7 +25,7 @@ const BOOKS_RETRY_MS = 3_600_000;
 const BOOKS_AWS_EVERY_MS = 20 * 3_600_000;
 const AWS_AT = "aws at";
 
-/** What `start` may change; none today, kept for the loop contract. */
+/** No settings; kept for the loop contract. */
 type BooksSettings = Record<string, never>;
 
 interface BooksDeps extends Omit<BooksDayDeps, "log"> {

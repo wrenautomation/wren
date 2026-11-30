@@ -22,6 +22,7 @@ import {
   dismissDocuments,
   endSubscription,
   finishLink,
+  finishRelink,
   formatCents,
   formatMoney,
   getDocument,
@@ -45,6 +46,7 @@ import {
   sortCard,
   startLink,
   today,
+  tokenName,
   unsortedCard,
   usageByService,
   usageMonth,
@@ -64,7 +66,8 @@ type WithDb = <T>(fn: (db: Db) => Promise<T>) => Promise<T>;
 interface FinishOpts {
   card: string;
   sandbox?: boolean;
-  keepTo: string;
+  keepTo?: string;
+  again?: boolean;
   wait: number;
 }
 
@@ -518,10 +521,20 @@ export function registerBooks(
     .description("A Plaid hosted sign-in page for the card's bank; then `card finish`")
     .requiredOption("--card <last4>", "the card's last four")
     .option("--sandbox", "Plaid's sandbox, not production")
-    .action(async (opts: { card: string; sandbox?: boolean }) => {
-      const l = await startLink(plaidOf(opts.sandbox), { card: opts.card });
+    .option(
+      "--again",
+      "sign in again for a lapsed feed (ITEM_LOGIN_REQUIRED); reads PLAID_ACCESS_TOKEN_<last4> from the env",
+    )
+    .action(async (opts: { card: string; sandbox?: boolean; again?: boolean }) => {
+      const accessToken = opts.again ? process.env[tokenName(opts.card)] : undefined;
+      if (opts.again && !accessToken)
+        throw new Error(`no ${tokenName(opts.card)} in the env: run under scripts/secrets.mjs`);
+      const l = await startLink(plaidOf(opts.sandbox), {
+        card: opts.card,
+        ...(accessToken ? { accessToken } : {}),
+      });
       console.log(
-        `open: ${l.url}\nthen: wren books card finish ${l.linkToken} --card ${opts.card}`,
+        `open: ${l.url}\nthen: wren books card finish ${l.linkToken} --card ${opts.card}${opts.again ? " --again" : " --keep-to <file>"}`,
       );
     });
 
@@ -530,23 +543,39 @@ export function registerBooks(
     .description("After the bank sign-in: seal the card's Plaid token and add its feed")
     .requiredOption("--card <last4>", "the card's last four")
     .option("--sandbox", "Plaid's sandbox, not production")
-    .requiredOption("--keep-to <file>", "env file the access token is added to (0600)")
+    .option("--keep-to <file>", "env file the access token is added to (0600); a new link only")
+    .option("--again", "after `card link --again`: the feed keeps its token; clear its error")
     .option("--wait <minutes>", "poll until the sign-in is done", Number, 0)
     .action(async (linkToken: string, opts: FinishOpts) => {
       const api = plaidOf(opts.sandbox);
       const until = Date.now() + opts.wait * 60_000;
+      if (opts.again) {
+        for (;;) {
+          const feed = await withDb((db) => finishRelink(db, api, { linkToken, card: opts.card }));
+          if (feed) {
+            console.log(
+              `card ${feed.card} signed in again; the next books pass pulls from its cursor`,
+            );
+            return;
+          }
+          if (Date.now() > until) throw new Error("the sign-in isn't done yet");
+          await new Promise((r) => setTimeout(r, 10_000));
+        }
+      }
+      const keepTo = opts.keepTo;
+      if (!keepTo) throw new Error("--keep-to <file> is needed for a new link");
       for (;;) {
         const feed = await withDb((db) =>
           finishLink(
             db,
             api,
-            (k) => appendFile(opts.keepTo, `${k.name}=${k.value}\n`, { mode: 0o600 }),
+            (k) => appendFile(keepTo, `${k.name}=${k.value}\n`, { mode: 0o600 }),
             { linkToken, card: opts.card },
           ),
         );
         if (feed) {
           console.log(
-            `card ${feed.card} linked (${feed.institution ?? "bank"}); ${feed.keyLabel} is in ${opts.keepTo}: add it to the worker env`,
+            `card ${feed.card} linked (${feed.institution ?? "bank"}); ${feed.keyLabel} is in ${keepTo}: add it to the worker env`,
           );
           return;
         }
@@ -673,14 +702,9 @@ export function registerBooks(
   const daily = books
     .command("loop")
     .description(
-      "BooksClose/all on the Postgres box: import, read, post, AWS spend and alerts, daily",
+      "The books' day on the Postgres box (import, read, post, AWS spend, alerts): schedule books-day; pause with `wren jobs pause books-day`",
     );
   daily.command("status").action(async () => json(await loop().status()));
-  daily
-    .command("start")
-    .description("Daily from now on")
-    .action(async () => json(await loop().start()));
-  daily.command("stop").action(async () => json(await loop().stop()));
   daily
     .command("sync")
     .description("One pass now")
