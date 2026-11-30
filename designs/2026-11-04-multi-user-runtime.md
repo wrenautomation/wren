@@ -342,3 +342,13 @@ Chosen (session): A, for the same reason as Decision 15.
 - The meter shows `used/max` with auto-compact on and `used/off` with it off.
 - A failed `set_model` drops that model's meter, so a meter never carries the last model's numbers.
 - 5h and 7d are the account's. The page keeps the last seen values with their reset times and shows them until each resets. Before any turn on a fresh browser, they stay hidden, as in the terminal.
+
+## Decision 17: one agent, no setup picker (11-30, WA-1470)
+William: "should just be implicitly routed into the system … in the same way skills are not explicitly chosen (but can be)."
+
+| Option | For | Against |
+|---|---|---|
+| A. Hide the picker; keep the Weaver, Vireo and Orrery setups; the page picks one | no relay change | three threads, three chat lists; a chat stops at the page edge; a hand-off must name a setup |
+| B. One `anton` setup with every skill; the page line and the words pick the skill | one thread across pages, as in Claude Code; `/` picks a skill by hand | a person needs a run grant on every app the setup names (`apps[]`, all required) |
+
+Choice: B. `Setup.app` became `apps[]`; the relay and `wren agent` check all of them. cwd is `tasks/docs/agent`; the weaver ledger is global (`WEAVER_LEDGER`), so runs keep one home. `handToChat` takes no setup. Decision 3 holds: a client offer with fewer apps is a smaller setup beside `anton`. The 46 old weaver, vireo and orrery chats got `anton` rows in the session ledger and copies of their transcripts; the old rows stay. Aerie is not in Anton yet: it waits for WA-1364.
