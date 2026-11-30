@@ -1,0 +1,1 @@
+ALTER TABLE "username_probes" ADD COLUMN "residential_checks" integer DEFAULT 0 NOT NULL;
