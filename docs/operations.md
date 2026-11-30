@@ -556,29 +556,24 @@ links carry no code, so their clicks are not counted.
 
 `WREN_NOTIFY=discord` + `WREN_DISCORD_WEBHOOK_URL` (in `deploy/prod.env` → SSM; the URL
 authorises posting, so it is a secret). Counts only, never a reply's text or a lead's
-address:
+address.
 
-One Discord channel per sales channel, so their data stays apart. Each
-`WREN_DISCORD_<LANE>_WEBHOOK_URL` unset falls back to the main webhook, which keeps
-the digest and system pings (token renewal, audit seals):
+The server is barebones (William, 11-30, WA-1472): one category, three channels.
 
-| Lane | Setting | Loops |
+| Channel | Who posts | Webhook |
 |---|---|---|
-| email | `WREN_DISCORD_EMAIL_WEBHOOK_URL` | send, inbox, compose, warm replies |
-| sms | `WREN_DISCORD_SMS_WEBHOOK_URL` | SMS sender, events, desk, watch |
-| reach | `WREN_DISCORD_REACH_WEBHOOK_URL` | Reddit/LinkedIn DMs |
-| ads | `WREN_DISCORD_ADS_WEBHOOK_URL` | AdSpendGuard |
-| content | `WREN_DISCORD_CONTENT_WEBHOOK_URL` | content scheduler, metrics, planner |
-| clients | `WREN_DISCORD_CLIENTS_WEBHOOK_URL` | ClientUpdateMail, reactivation |
+| #ops | every wren loop, autobrowse ops, CI (lake, lag check) | `WREN_DISCORD_WEBHOOK_URL` (SSM; GitHub secret for CI) |
+| #intake | lander form | lander `DISCORD_WEBHOOK` |
+| #meetings | cal.com bookings via the lander | lander `DISCORD_MEETINGS_WEBHOOK` |
 
-Lander intake has its own channel too: the lander's `DISCORD_WEBHOOK`. autobrowse
-`discord-layout` makes the server's categories, channels and these webhooks.
+`WREN_DISCORD_PARKED` (default true) drops routine `info` posts; pings still post. autobrowse
+`PUT /guilds/<id>/layout` keeps the server in this shape.
 
 Pings vs. reports. `level` decides who gets a push:
 
 | Level | Means | Discord |
 |---|---|---|
-| `info` | routine report (digest, SMS today, content posted, search week, ads week, tokens renewed, recovered) | posted @silent |
+| `info` | routine report (digest, SMS today, content posted, search week, ads week, tokens renewed, recovered) | posted @silent; dropped while parked |
 | `action` | someone waits on William (new reply, warm reply to approve, call booked, inbound text, client message) | @mentions him |
 | `warning` | something broke or stopped (loop failed, bounces, kill switch, dry pool, ad to pause) | @mentions him |
 

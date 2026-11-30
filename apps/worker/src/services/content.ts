@@ -59,7 +59,7 @@ export function contentServices(deps: Deps): AnyService[] {
     db,
     googleLlm,
     keys,
-    lane,
+    notify,
     llm,
     log,
     mediaSigner,
@@ -72,7 +72,6 @@ export function contentServices(deps: Deps): AnyService[] {
     voice,
     watchLlm,
   } = deps;
-  const contentNotify = lane(settings.discordContentWebhookUrl);
   const services: AnyService[] = [
     // Write's Blog box: posts committed to the lander repo, then mailed (designs/2026-10-13-blog-box.md).
     makeBlog({
@@ -162,16 +161,16 @@ export function contentServices(deps: Deps): AnyService[] {
       clientDb,
       // A publish held by a paused desk call waits in To approve, not on the queue.
       pausedUnder: pausedUnder(runtimeAdmin(db).query),
-      ...contentNotify,
+      ...notify,
     }),
-    makePostMetrics({ db, clientDb, ...contentNotify }),
+    makePostMetrics({ db, clientDb, ...notify }),
     // Tomorrow's slots vs scheduled drafts, said once a day; off until `wren content planner start`.
     makePostPlan({
       db,
       clientDb,
       zone: settings.sendTimezone,
       liveCampaigns: liveCampaignsOf,
-      ...contentNotify,
+      ...notify,
     }),
     // Comments, activity and followers on our own accounts. Reads only; off until `wren social start`.
     makeSocialActivityRead({
@@ -179,7 +178,7 @@ export function contentServices(deps: Deps): AnyService[] {
       clientDb,
       platforms: settings.contentChannels,
       zone: SOCIAL_ZONE,
-      ...contentNotify,
+      ...notify,
       ...(operatorText && settings.notify !== "none" ? { texter: operatorText } : {}),
       // A client's Google reviews off Maps, by its Place ID, when its Profile can't read them.
       maps: {

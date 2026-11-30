@@ -16,11 +16,11 @@ import { type AnyService, BOOKS_DESK_TIMEOUT_MS, type Deps } from "./deps.js";
 export function reactivationServices(deps: Deps): AnyService[] {
   const {
     classify,
-    clientsNotify,
     db,
     freeVerdicts,
     keys,
     llm,
+    notify,
     openClient,
     settings,
     transport,
@@ -47,7 +47,7 @@ export function reactivationServices(deps: Deps): AnyService[] {
         }),
       freeVerify: freeVerdicts,
       transport,
-      ...clientsNotify,
+      ...notify,
     }),
     // `crm run`, `lookup`, `redraft` and `settle` from the CLI: here a client's own keys open.
     makeCrmRun({

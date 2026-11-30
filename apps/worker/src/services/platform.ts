@@ -36,8 +36,8 @@ export function platformServices(deps: Deps): AnyService[] {
     databaseUrl,
     db,
     edge,
-    laneNotifier,
     mediaSigner,
+    notifier,
     notify,
     openClient,
     policy,
@@ -125,7 +125,7 @@ export function platformServices(deps: Deps): AnyService[] {
       asked: async (client, by, c) => {
         const e = await engagementOf(db, client.id).catch(() => null);
         if (e) await postUpdate(db, e, { body: `Asked for ${c.name}.`, author: by });
-        await laneNotifier(settings.discordClientsWebhookUrl).notify(
+        await notifier.notify(
           `Clients: ${client.id} asks for ${c.name}`,
           `${by} asked in the Marketplace.${e ? " It's on their project's updates: answer there." : ""}`,
           "action",

@@ -43,13 +43,12 @@ export function clientsServices(deps: Deps): AnyService[] {
     callBriefs,
     clientDb,
     clientMail,
-    clientsNotify,
     db,
     fireAll,
     gmail,
-    laneNotifier,
     log,
     notifier,
+    notify,
     openClient,
     settings,
   } = deps;
@@ -80,7 +79,7 @@ export function clientsServices(deps: Deps): AnyService[] {
           of: (client) => failedRuns(client ? clientDb(client) : db),
           name: (id) => WORKFLOWS.find((w) => w.id === id)?.name ?? id,
         },
-        ...clientsNotify,
+        ...notify,
         // Wren's own workflows failing is ops news, not a client's (#ops, the main webhook).
         ...(settings.notify === "none" ? {} : { ops: notifier }),
       }),
@@ -134,11 +133,10 @@ export function clientsServices(deps: Deps): AnyService[] {
     makeTokens(db),
     makeCallBriefs({
       ...callBriefs,
-      // The email lane: a count and a link, named for the client. None with WREN_NOTIFY=none.
+      // A count and a link, named for the client. None with WREN_NOTIFY=none.
       notifierFor: (client) => {
         if (settings.notify === "none") return null;
-        const lane = laneNotifier(settings.discordEmailWebhookUrl);
-        return client ? namedFor(lane, client) : lane;
+        return client ? namedFor(notifier, client) : notifier;
       },
       portal,
     }),

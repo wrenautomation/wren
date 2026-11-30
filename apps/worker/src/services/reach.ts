@@ -14,7 +14,7 @@ import type { AnyService, Deps } from "./deps.js";
 
 /** The reach domain's services, in the order they were served from `services.ts`. */
 export function reachServices(deps: Deps): AnyService[] {
-  const { db, log, mediaBucket, reach, reachNotify, settings } = deps;
+  const { db, log, mediaBucket, reach, notify, settings } = deps;
   const services: AnyService[] = [];
   // Cold outreach on Reddit and LinkedIn, over the Mac's desk worker as each
   // reach account. Always bound: the sender and watch are off until
@@ -34,7 +34,7 @@ export function reachServices(deps: Deps): AnyService[] {
         ? { keep: (jpeg: Uint8Array) => putMedia(jpeg, ".jpg", { bucket: mediaBucket }) }
         : {}),
       linkedinAccount: "linkedin@wren",
-      ...reachNotify,
+      ...notify,
     }),
   );
   return services;

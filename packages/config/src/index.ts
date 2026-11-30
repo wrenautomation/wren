@@ -127,20 +127,11 @@ export const settingsSchema = z.object({
   /** Operator nudges: none | console | discord (needs the webhook URL, a secret). */
   notify: z.enum(["none", "console", "discord"]).default("none"),
   discordWebhookUrl: z.string().min(1).optional(),
-  /** Parked (11-08, William): no routine posts, every lane to the main channel; pings still post. */
+  /** Parked (11-08, William): no routine posts; pings still post. */
   discordParked: z
     .enum(["true", "false"])
     .default("true")
     .transform((v) => v === "true"),
-  /**
-   * One Discord channel per sales channel, so each one's pings stay apart. Unset = the
-   * main webhook, which keeps the digest and system pings (tokens, audit seals).
-   */
-  discordEmailWebhookUrl: z.string().min(1).optional(),
-  discordSmsWebhookUrl: z.string().min(1).optional(),
-  discordReachWebhookUrl: z.string().min(1).optional(),
-  discordContentWebhookUrl: z.string().min(1).optional(),
-  discordClientsWebhookUrl: z.string().min(1).optional(),
   /** William's Discord user id: pings (replies, bookings, breakage) @mention him; routine reports post silent. */
   discordPingUserId: z
     .string()
@@ -649,11 +640,6 @@ export const ENV_KEYS = {
   notify: "WREN_NOTIFY",
   discordWebhookUrl: "WREN_DISCORD_WEBHOOK_URL",
   discordParked: "WREN_DISCORD_PARKED",
-  discordEmailWebhookUrl: "WREN_DISCORD_EMAIL_WEBHOOK_URL",
-  discordSmsWebhookUrl: "WREN_DISCORD_SMS_WEBHOOK_URL",
-  discordReachWebhookUrl: "WREN_DISCORD_REACH_WEBHOOK_URL",
-  discordContentWebhookUrl: "WREN_DISCORD_CONTENT_WEBHOOK_URL",
-  discordClientsWebhookUrl: "WREN_DISCORD_CLIENTS_WEBHOOK_URL",
   discordPingUserId: "WREN_DISCORD_PING_USER_ID",
   operatorPhone: "WREN_OPERATOR_PHONE",
   composeDaysAhead: "WREN_COMPOSE_DAYS_AHEAD",

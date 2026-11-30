@@ -284,21 +284,8 @@ export async function buildDeps(
     discordPingUserId: settings.discordPingUserId ?? null,
     parked: settings.discordParked,
   });
+  // One channel (#ops) for every loop: per-lane channels cut 11-30 (WA-1472).
   const notify = settings.notify === "none" ? {} : { notifier };
-  // Each sales channel pings its own Discord channel when its webhook is set; else the main one.
-  // Parked: every lane goes to the main one.
-  const laneNotifier = (url: string | undefined): Notifier =>
-    settings.notify === "discord" && url && !settings.discordParked
-      ? makeNotifier("discord", {
-          discordWebhookUrl: url,
-          discordPingUserId: settings.discordPingUserId ?? null,
-        })
-      : notifier;
-  const lane = (url: string | undefined) =>
-    settings.notify === "none" ? {} : { notifier: laneNotifier(url) };
-  const smsNotify = lane(settings.discordSmsWebhookUrl);
-  const reachNotify = lane(settings.discordReachWebhookUrl);
-  const clientsNotify = lane(settings.discordClientsWebhookUrl);
   // SMS: a real provider sends nothing until WREN_SMS_LIVE (the registered campaign) says so.
   // The fake pretends to send: on Lambda (prod) it is refused and no provider runs instead.
   let smsProvider = providerFrom(settings);
@@ -581,7 +568,7 @@ export async function buildDeps(
     ]),
     pusher: pusherFrom(settings),
     llm: classify ? llm : null,
-    ...smsNotify,
+    ...notify,
     clientDb,
   };
   // A client's texts: its database and messaging profile, on its own Telnyx key or Wren's
@@ -691,7 +678,7 @@ export async function buildDeps(
     },
     // Phase 3 of designs/2026-11-02-campaigns.md: invites and comments walk the campaigns first.
     liveCampaigns: liveCampaignsOf,
-    ...reachNotify,
+    ...notify,
   };
   // A booked call's brief: Wren's or the client's database, its settings, the worker's model.
   // Wren's calls read the lander's export for the lead's visits; a client's have no lander.
@@ -719,12 +706,11 @@ export async function buildDeps(
   // What account setups check: DNS over HTTPS, Telnyx's 10DLC status, the roster's warmup and
   // the placement tests, Search Console's property list, a calendar's free/busy as its address,
   // and the client's ad account through autobrowse's `meta`. Free reads, all of them.
-  // Setup alerts reach Wren's team on the clients lane, named for the client; none with
+  // Setup alerts reach Wren's team, named for the client; none with
   // WREN_NOTIFY=none. Parts that need facts pause when one is lost.
   const setupLane = (client: string | null): Notifier | null => {
     if (settings.notify === "none") return null;
-    const lane = laneNotifier(settings.discordClientsWebhookUrl);
-    return client ? namedFor(lane, client) : lane;
+    return client ? namedFor(notifier, client) : notifier;
   };
   const setupParts = COMPONENTS.filter((c) => c.requires.facts.length > 0);
   // Client mail (designs/2026-10-07-mail-access.md): Wren's mail apps from settings or the key
@@ -838,7 +824,6 @@ export async function buildDeps(
     clientMail,
     clientSocial,
     clientTexts,
-    clientsNotify,
     databaseUrl,
     db,
     draftsLlm,
@@ -854,8 +839,6 @@ export async function buildDeps(
     instantlyReader,
     keyPath,
     keys,
-    lane,
-    laneNotifier,
     llm,
     mailOf,
     mailboxOf,
@@ -872,7 +855,6 @@ export async function buildDeps(
     portalMail,
     postmaster,
     reach,
-    reachNotify,
     renderer,
     rootDir,
     roster,

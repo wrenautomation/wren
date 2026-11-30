@@ -68,11 +68,11 @@ export function emailServices(deps: Deps): AnyService[] {
     instantlyReader,
     keyPath,
     keys,
-    lane,
-    laneNotifier,
     llm,
     mailboxes,
     noPush,
+    notifier,
+    notify,
     openClient,
     operatorText,
     policy,
@@ -84,11 +84,8 @@ export function emailServices(deps: Deps): AnyService[] {
     tracer,
     transport,
   } = deps;
-  const emailNotify = lane(settings.discordEmailWebhookUrl);
   // Warm replies wait on William, so their pings also text his phone (Discord stays the log).
-  const replyNotifier = operatorText
-    ? new Broadcast([laneNotifier(settings.discordEmailWebhookUrl), operatorText])
-    : laneNotifier(settings.discordEmailWebhookUrl);
+  const replyNotifier = operatorText ? new Broadcast([notifier, operatorText]) : notifier;
   // Each tick reads the console's campaign overrides, so a kill switch or opener stop needs no deploy.
   const wrenScope = async (): Promise<SendScope> => ({
     db,
@@ -140,7 +137,7 @@ export function emailServices(deps: Deps): AnyService[] {
           ? ((await sequencesSendScope(clients, key)) ?? (await clientSendScope(clients, key)))
           : wrenScope(),
       tickMs,
-      ...emailNotify,
+      ...notify,
     }),
     makeEmailInboxRead({
       reader,
@@ -163,7 +160,7 @@ export function emailServices(deps: Deps): AnyService[] {
       // Instantly's inboxes never send from here, so no reply waits on them, and Instantly
       // pushes only its own campaigns' replies (designs/2026-10-11-push-not-poll.md).
       quiet: (sender) => instantlyInboxes.includes(sender),
-      ...emailNotify,
+      ...notify,
       fire: fireAll,
     }),
     inboxPush,
@@ -263,7 +260,7 @@ export function emailServices(deps: Deps): AnyService[] {
         clientDb,
         // Phase 3 of designs/2026-11-02-campaigns.md: the default runs on what campaigns leave.
         liveCampaigns: liveCampaignsOf,
-        ...emailNotify,
+        ...notify,
       }),
     );
   }
@@ -274,7 +271,7 @@ export function emailServices(deps: Deps): AnyService[] {
     services.push(
       makeEmailFleetDigest({
         db,
-        notifier: laneNotifier(settings.discordEmailWebhookUrl),
+        notifier: notifier,
         policy,
         probers: proberHosts(settings.smtpProbeUrl),
         domains: mailDomains,
@@ -293,7 +290,7 @@ export function emailServices(deps: Deps): AnyService[] {
       fleet,
       niches: Object.fromEntries(roster.map((s) => [s.address, s.niches])),
       seeds: settings.placementSeeds,
-      notifier: laneNotifier(settings.discordEmailWebhookUrl),
+      notifier: notifier,
       sitesFor: (ctx) =>
         restateSites(ctx, {
           caller: "wren:placement",
