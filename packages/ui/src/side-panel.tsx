@@ -184,7 +184,7 @@ export function PanelButton({
       )}
       onClick={onToggle}
     >
-      <Icon name="agent" size={15} />
+      <Icon name="agent" size={15} className="[--icon-accent:var(--nav-icon-accent)]" />
       {compact ? null : "Agent"}
     </button>
   );
@@ -216,7 +216,7 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
       )}
       onClick={onToggle}
     >
-      <Icon name="agent" size={22} />
+      <Icon name="agent" size={22} className="[--icon-accent:var(--nav-icon-accent)]" />
     </button>
   );
 }

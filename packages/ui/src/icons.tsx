@@ -134,6 +134,7 @@ import {
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { brandIcon } from "./brand-icons.js";
+import { brandMark } from "./brand-marks.js";
 import { cx } from "./format.js";
 
 const ICONS = {
@@ -185,8 +186,10 @@ const ICONS = {
   globe: Globe,
   book: brandIcon("book"),
   chat: brandIcon("chat"),
-  /** the agent's door and head (WA-1469: its own mark goes here) */
-  agent: brandIcon("chat"),
+  /** Anton, the agent: its door and head (WA-1469) */
+  agent: brandMark("anton"),
+  /** Vireo, the variant loop (WA-1469) */
+  vireo: brandMark("vireo"),
   sparkle: brandIcon("sparkle"),
   stack: Layers,
   mic: Mic,
@@ -311,7 +314,10 @@ const ICONS = {
   // the run graph's dock: a detail window, a new one
   panelRight: PanelRight,
   newWindow: SquarePlus,
-} satisfies Record<string, LucideIcon | ReturnType<typeof brandIcon>>;
+} satisfies Record<
+  string,
+  LucideIcon | ReturnType<typeof brandIcon> | ReturnType<typeof brandMark>
+>;
 
 export type IconName = keyof typeof ICONS;
 
