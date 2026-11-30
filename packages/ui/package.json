@@ -84,7 +84,7 @@
     "@tanstack/react-table": "9.2.4",
     "@tanstack/react-virtual": "3.14.13",
     "@wren/core": "workspace:*",
-    "@william_jin/orrery": "0.77.0",
+    "@william_jin/orrery": "0.84.0",
     "@xyflow/react": "12.12.0",
     "class-variance-authority": "0.7.1",
     "cmdk": "1.1.1",
