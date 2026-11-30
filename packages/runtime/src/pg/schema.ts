@@ -420,11 +420,6 @@ BEGIN
 END $$;
 `;
 
-const V16 = `
--- the previous build reads rt.pauses (V15); the hand-over view goes
-DROP VIEW IF EXISTS public.job_pauses;
-`;
-
 const MIGRATIONS: readonly string[] = [
   V1,
   V2,
@@ -441,7 +436,6 @@ const MIGRATIONS: readonly string[] = [
   V13,
   V14,
   V15,
-  V16,
 ];
 
 /** Bring schema `rt` up to date. One advisory lock, so parallel starts take turns. */
