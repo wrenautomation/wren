@@ -275,6 +275,21 @@ GitHub environment `production` secrets: `AWS_DEPLOY_ROLE_ARN`,
 `LAMBDA_NAME`, `WREN_DATABASE_URL`, `WREN_API_HOST` (the door's host, an old name),
 `WREN_API_TOKEN`. Mirror: `deploy/github-secrets.env`.
 
+### Our own package bumps (Renovate)
+
+Our npm packages (`@william_jin/*`: autobrowse, the engine set) publish from their own repos.
+autobrowse publishes after each green `ci` on its main (`release.yml`: npm latest + 1 patch, tag
+`v<version>`, no commit back). Engine still publishes on a `v*` tag.
+
+`renovate.yml` runs hourly at :23 (self-hosted Renovate, `renovate.json`). It bumps only
+`@william_jin/*` pins, on a `renovate/*` branch; the engine packages share one branch. `ci` runs
+there with no deploy and no report-only gates. Green, the bot merges the branch into `main`, and
+`main`'s `ci` deploys it. Red, the branch waits; fix the package or the code, and the next hour
+rebases it. The GitHub App `wren-renovate` (id 5997108, org wrenautomation, this repo only)
+signs the pushes, so `ci` starts: a `GITHUB_TOKEN` push starts no workflow. Repo variable
+`RENOVATE_APP_ID`, secret `RENOVATE_APP_KEY` (the app's private key; a lost key: make a new one
+on the app's settings page and set the secret again). Run now: `gh workflow run renovate.yml`.
+
 ### Changing env vars
 
 Edit `deploy/prod.env`, run `deploy/scripts/push-secrets.sh`, then
