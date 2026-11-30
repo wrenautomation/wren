@@ -9,7 +9,7 @@ import { openBatches } from "./page.js";
 export const variants: Module = {
   id: "variants",
   name: "Variants",
-  icon: "split",
+  icon: "vireo",
   product: "Vireo",
   blurb:
     "Batches the agent made: mark what's good or bad and say where; it makes the next from that.",

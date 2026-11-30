@@ -650,6 +650,7 @@ export {
 } from "./sources.js";
 export { SplitGhost, SplitPanel, type SplitRow, sliceColor } from "./split.js";
 export { HOLD, type JobStep, type StepCard, type StepState, Steps } from "./steps.js";
+export { type Still, StillPeek, StillStrip } from "./still-strip.js";
 export { RecordSwitch, type SwitchWait } from "./switch-bar.js";
 export { TabBar } from "./tab-bar.js";
 export {

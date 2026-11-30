@@ -11,9 +11,6 @@ import type { Media } from "@wren/research/canon-console";
 import { allGuides, blindFeedback, playableUrl, samplesApplying, variants } from "@wren/variants";
 import { type VireoSource, vireoTree } from "./vireo-tree.js";
 
-/** an image sample is its own still */
-const IMAGE = /\.(jpe?g|png|gif|webp|avif)$/i;
-
 /** Vireo's 404 → `unknown-path`; any other no stays as it is. */
 const known = async <T>(fn: () => Promise<T>) => {
   try {
@@ -69,9 +66,8 @@ function vireoSource(db: Db, viewer: string | null, media: Media | null): VireoS
                   position: s.position,
                   name: s.name,
                   body: s.body,
-                  posterUrl: await url(
-                    s.poster ?? (s.media && IMAGE.test(s.media) ? s.media : null),
-                  ),
+                  // one rule: a still is the poster (an image's thumb, vireo `posters`)
+                  posterUrl: await url(s.poster),
                   mediaUrl: await url(s.media),
                   parents: s.parents.map((p) => ({ id: p.id })),
                   guides: s.guides,

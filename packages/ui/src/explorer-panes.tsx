@@ -50,6 +50,7 @@ import { FoldChevron } from "./folders.js";
 import { num } from "./format.js";
 import { Icon, type IconName } from "./icons.js";
 import { Img } from "./image.js";
+import { StillPeek, StillStrip } from "./still-strip.js";
 
 // --- wide: columns -----------------------------------------------------------------------------
 
@@ -546,6 +547,14 @@ const galleryLevel = (cols: Column[], whole: Whole | undefined) => {
 };
 
 function DefaultTile({ i }: { i: Item }) {
+  // a batch: every sample's still, each with its peek
+  if (i.stills)
+    return (
+      <StillStrip
+        stills={i.stills.map((url, n) => ({ url, label: `#${n + 1}` }))}
+        label={`${i.stills.length} samples`}
+      />
+    );
   return (
     // the hairline keeps a tile with no poster from melting into the page
     <span className="relative block aspect-[4/3] overflow-hidden bg-(--ui-band) shadow-[inset_0_0_0_1px_var(--ui-hair)] rounded-(--ui-radius)">
@@ -577,6 +586,7 @@ function Tiles({
     return <EmptyLevel ctx={ctx} c={c} className="p-4 text-[13px] text-(--ui-ink-3)" />;
   return (
     <div className={cn("flex flex-col gap-2", className)}>
+      {r.items.some((i) => i.stills) ? <StillPeek /> : null}
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3 p-0">
         {r.items.map((i) => {
           const current = within(i.path, route);

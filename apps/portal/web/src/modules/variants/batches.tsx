@@ -10,19 +10,23 @@ import {
   Button,
   cx,
   Empty,
+  Icon,
   LoadFailed,
   Loading,
   PAGE_TITLE,
   said,
   say,
+  typing,
   useSeen,
 } from "@wren/ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@wren/ui/components/ui/popover";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../../api.js";
-import { useCall } from "../../load.js";
+import { readCall, useCall } from "../../load.js";
 import type { ListPage, PageProps } from "../../module.js";
 import { TemplatePage } from "../../records.js";
 import { href, navigate } from "../../route.js";
+import { wholeHref } from "../explorer/href.js";
 import { dayLabel } from "../work/bits.js";
 import { FramesProvider } from "./live-page.js";
 import { type Kind, pct, type Sample } from "./marks.js";
@@ -56,10 +60,131 @@ export interface Whole {
   /** who called; null while open */
   judges: string[] | null;
   newer: { n: number; ref: string } | null;
+  /** the subject's batches, n ascending; absent on an answer kept from before Vireo 0.20 */
+  batches?: { n: number; title: string | null; state: string; ref: string }[];
   samples: (Sample & { change: string | null })[];
 }
 
 const HERE = "/variants/batches";
+const batchKey = (ref: string) => `variants-batch:${ref}`;
+const readBatch = (ref: string) => call<Whole>("variants/batch", { ref });
+
+/**
+ * ‹ "3 / 6" › and K / J: the subject's batches by their place in its list, never by n (a merge
+ * leaves gaps; "Batch 3 of 6" on batch 4 read as two numbers for one batch). Linear's issue
+ * header. The count opens a menu of them all; "Tree" opens the subject's tree.
+ */
+function BatchSwitch({ row: r, params }: { row: Whole; params: URLSearchParams }) {
+  const all = r.batches ?? [];
+  const at = all.findIndex((b) => b.ref === r.ref);
+  const prev = at > 0 ? all[at - 1] : undefined;
+  const next = at >= 0 ? all[at + 1] : undefined;
+  const [menu, setMenu] = useState(false);
+  // the menu opens on this batch's row, not the first
+  const here = useRef<HTMLAnchorElement>(null);
+  const go = (ref: string | undefined) => {
+    if (ref) navigate(href(HERE, { b: ref, batch: null }, params));
+  };
+  // the neighbours read now, so a step shows at once
+  useEffect(() => {
+    for (const b of [prev, next])
+      if (b) readCall(batchKey(b.ref), () => readBatch(b.ref)).catch(() => {});
+  }, [prev, next]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "k" && e.key !== "j") return;
+      if (e.defaultPrevented || typing(e) || e.shiftKey) return;
+      // a staged sample or an open dialog keeps its own keys
+      if (document.querySelector("[data-staged], [role=dialog]")) return;
+      go((e.key === "k" ? prev : next)?.ref);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  const tree = wholeHref(`vireo/subjects/${r.subject.slug}`);
+  const step =
+    "grid size-8 cursor-pointer place-items-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-2) transition-[background-color,color,opacity] duration-150 ease-(--ui-ease) hover:bg-(--ui-hover) hover:text-(--ui-ink) disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent motion-reduce:transition-none pointer-coarse:size-11";
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-[13px]">
+      {all.length > 1 && at >= 0 ? (
+        <>
+          <button
+            type="button"
+            aria-label={prev ? `Batch ${prev.n} (K)` : "No earlier batch"}
+            title="Earlier batch (K)"
+            disabled={!prev}
+            onClick={() => go(prev?.ref)}
+            className={step}
+          >
+            <Icon name="left" size={16} />
+          </button>
+          <Popover open={menu} onOpenChange={setMenu}>
+            <PopoverTrigger
+              aria-label={`All batches, ${at + 1} / ${all.length}`}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-(--ui-radius) border-0 bg-transparent px-2 text-[13px] text-(--ui-ink-2) tabular-nums transition-[background-color,color] duration-150 hover:bg-(--ui-hover) hover:text-(--ui-ink) data-[popup-open]:bg-(--ui-hover) pointer-coarse:h-11"
+            >
+              {at + 1} / {all.length}
+              <Icon name="down" size={14} />
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              aria-label={`Batches of ${r.subject.name}`}
+              initialFocus={here}
+              className="max-h-80 w-72 gap-0 overflow-y-auto p-1"
+            >
+              {all.map((b) => (
+                <a
+                  key={b.ref}
+                  ref={b.ref === r.ref ? here : undefined}
+                  href={href(HERE, { b: b.ref, batch: null }, params)}
+                  aria-current={b.ref === r.ref ? "true" : undefined}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    setMenu(false);
+                    go(b.ref);
+                  }}
+                  className="flex min-h-8 items-center gap-2 rounded-(--ui-radius) px-2 py-1 text-[13px] text-(--ui-ink) no-underline hover:bg-(--ui-hover) pointer-coarse:min-h-11"
+                >
+                  <span className="w-7 shrink-0 text-(--ui-ink-3) tabular-nums">{b.n}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{b.title || "No title"}</span>
+                  {b.state === "open" ? (
+                    <span className="text-[12px] text-(--ui-ink-3)">open</span>
+                  ) : null}
+                  {b.ref === r.ref ? (
+                    <Icon name="check" size={14} className="text-(--ui-ink-2)" />
+                  ) : null}
+                </a>
+              ))}
+            </PopoverContent>
+          </Popover>
+          <button
+            type="button"
+            aria-label={next ? `Batch ${next.n} (J)` : "No later batch"}
+            title="Later batch (J)"
+            disabled={!next}
+            onClick={() => go(next?.ref)}
+            className={step}
+          >
+            <Icon name="right" size={16} />
+          </button>
+        </>
+      ) : null}
+      <a
+        href={tree}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          navigate(tree);
+        }}
+        className="inline-flex h-8 items-center gap-1.5 rounded-(--ui-radius) px-2 text-(--ui-ink-2) no-underline transition-[background-color,color] duration-150 hover:bg-(--ui-hover) hover:text-(--ui-ink) pointer-coarse:h-11"
+      >
+        <Icon name="branch" size={14} />
+        Tree
+      </a>
+    </div>
+  );
+}
 
 /**
  * Close and Rename from the list (WA-1455). Hand to Vireo and None of these stay on the batch
@@ -97,7 +222,7 @@ const BATCHES_LIST: ListPage = {
   needs: { state: ["waiting"] },
   // a Vireo write anywhere pushes "variants": new batches show without a reload
   live: ["variants"],
-  cardGrid: { mark: "subject", kind: "kind", foot: "marked", media: "wide" },
+  cardGrid: { mark: "subject", kind: "kind", foot: "marked", media: "strip" },
   empty: {
     waiting: "No batch waits on you.",
     replaced: "No open batch was replaced by a newer one.",
@@ -111,7 +236,8 @@ export function BatchesPage(props: PageProps) {
   // ?batch=<id>: a card's click and links made before refs; the server reads an id too
   const ref = props.params.get("b") ?? props.params.get("batch");
   return ref ? (
-    <OneBatch key={ref} batchRef={ref} params={props.params} />
+    // no key: the batch on screen stays while the next one reads (useCall keeps the last answer)
+    <OneBatch batchRef={ref} params={props.params} />
   ) : (
     <TemplatePage {...props} page={BATCHES_LIST} path={HERE} id={undefined} app="variants" />
   );
@@ -119,11 +245,7 @@ export function BatchesPage(props: PageProps) {
 
 /** One batch by its ref. A read with new samples while he marks it waits behind a bar. */
 function OneBatch({ batchRef, params }: { batchRef: string; params: URLSearchParams }) {
-  const got = useCall(
-    `variants-batch:${batchRef}`,
-    () => call<Whole>("variants/batch", { ref: batchRef }),
-    { live: "variants" },
-  );
+  const got = useCall(batchKey(batchRef), () => readBatch(batchRef), { live: "variants" });
   const [row, setRow] = useState<Whole | null>(null);
   const [fresh, setFresh] = useState<Whole | null>(null);
   // remounts the open batch's marks after Show
@@ -132,9 +254,15 @@ function OneBatch({ batchRef, params }: { batchRef: string; params: URLSearchPar
   shown.current = row;
   // a session made the next batch while this one is open: say so, with the way there
   const newerSeen = useRef<number | null | undefined>(undefined);
+  const newerOf = useRef<number | null>(null);
   useEffect(() => {
     const d = got.data;
     if (!d) return;
+    // another batch on screen (K/J): its first read, never a toast
+    if (newerOf.current !== d.id) {
+      newerOf.current = d.id;
+      newerSeen.current = undefined;
+    }
     const id = `vireo-next:${d.subject.id}`;
     const n = d.newer;
     const was = newerSeen.current;
@@ -151,8 +279,10 @@ function OneBatch({ batchRef, params }: { batchRef: string; params: URLSearchPar
     const next = got.data;
     if (!next) return;
     const now = shown.current;
+    // more samples in the batch he marks: held behind Show; another batch: shown at once
     const held =
       now != null &&
+      now.id === next.id &&
       now.state === "open" &&
       next.state === "open" &&
       now.samples.length !== next.samples.length;
@@ -176,6 +306,21 @@ function OneBatch({ batchRef, params }: { batchRef: string; params: URLSearchPar
     );
   return (
     <>
+      {got.error && (
+        // a switch that failed: the batch on screen stays, with the way to read again
+        <div
+          role="alert"
+          className="mb-3 flex items-center justify-between gap-3 rounded-md bg-(--ui-wash) px-3 py-2 text-[13px]"
+        >
+          <span className="min-w-0 wrap-anywhere">
+            Batch {row.batches?.find((b) => b.ref === batchRef)?.n ?? batchRef} did not load:{" "}
+            {got.error.message}
+          </span>
+          <Button size="dense" onClick={got.retry}>
+            Retry
+          </Button>
+        </div>
+      )}
       {fresh && (
         <div
           role="status"
@@ -195,7 +340,7 @@ function OneBatch({ batchRef, params }: { batchRef: string; params: URLSearchPar
         </div>
       )}
       <BatchView
-        key={round}
+        key={`${row.id}:${round}`}
         row={row}
         patch={patch}
         params={params}
@@ -257,16 +402,19 @@ function BatchView({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span>
-          <Button
-            size="dense"
-            tone="quiet"
-            icon="left"
-            onClick={() => navigate(href(HERE, { b: null, batch: null }, params))}
-          >
-            Batches
-          </Button>
-        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <Button
+              size="dense"
+              tone="quiet"
+              icon="left"
+              onClick={() => navigate(href(HERE, { b: null, batch: null }, params))}
+            >
+              Batches
+            </Button>
+          </span>
+          <BatchSwitch row={r} params={params} />
+        </div>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <Rename
             value={r.subject.name}

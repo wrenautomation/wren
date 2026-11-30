@@ -23,6 +23,8 @@ export interface Item {
   /** on a moved item: the path asked for; the item is what took its place */
   was?: string;
   poster?: string;
+  /** every part's still, in shown order (a batch's samples); null = none yet */
+  stills?: (string | null)[];
   /** a gap or state the row shows: a line's backing, `missing`, `retired` */
   mark?: string;
   /** holds nothing under it */

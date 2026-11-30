@@ -208,11 +208,15 @@ export async function getKey(key: string, path: string, o: MediaStoreOptions): P
   await writeFile(path, await r.Body.transformToByteArray());
 }
 
+const HOUR_MS = 3_600_000;
+
 export function s3MediaHost(o: MediaStoreOptions & { expiresSeconds?: number }): MediaHost {
   const s3 = clientOf(o);
   const sign = (bucket: string, key: string) =>
     getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), {
       expiresIn: o.expiresSeconds ?? 86_400,
+      // signed as of the hour: one URL per object per hour, so a re-read list hits the browser cache
+      signingDate: new Date(Math.floor(Date.now() / HOUR_MS) * HOUR_MS),
     });
   return {
     async host(source) {

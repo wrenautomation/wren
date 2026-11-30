@@ -19,6 +19,9 @@ import type { Command } from "commander";
 
 type WithDb = <T>(fn: (db: Db) => Promise<T>) => Promise<T>;
 
+/** a sample still's long side */
+const THUMB_PX = 640;
+
 export function registerVariants(
   program: Command,
   withDb: WithDb,
@@ -42,6 +45,14 @@ export function registerVariants(
     ...(settings.mediaBucket ? { bucket: checked(settings.mediaBucket) } : {}),
     // a live page with no poster: the render Lambda shoots one (vireo `posters`)
     shoot: (url) => renderLambda(settings.renderFunction ?? "wren-prod-render").shot(url),
+    // an image's still: 640 px on its long side, webp (a card strip shows up to 8)
+    thumb: async (bytes) => {
+      const { default: sharp } = await import("sharp");
+      return sharp(bytes, { animated: false })
+        .resize(THUMB_PX, THUMB_PX, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 80 })
+        .toBuffer();
+    },
     // a board link's title and still from its own page head (og:image)
     unfurl: async (url) => {
       const res = await fetch(url, {
@@ -140,6 +151,7 @@ function checked(bucket: string): Bucket {
       return s3.put(bytes, ext);
     },
     url: s3.url,
+    get: s3.get,
   };
 }
 

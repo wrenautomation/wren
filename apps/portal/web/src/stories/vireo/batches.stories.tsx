@@ -279,3 +279,91 @@ const nextBatch = (go: boolean) =>
 export const NextBatch = nextBatch(false);
 /** Its toast's button opens it. */
 export const NextBatchOpen = nextBatch(true);
+
+/** The switcher (WA-1476): ‹ "i / n" › by place in the subject's list; opener has 1, 2, 4. */
+const whole = (b: Record<string, unknown>) =>
+  (ANSWERS["variants/batch"] as (b: Record<string, unknown>) => Record<string, unknown>)(b);
+const switcher = async (page: HTMLElement, label: string) =>
+  within(page).findByRole("button", { name: label }, LATE);
+
+/** In the middle: both steps live; the count is by place, so n 4 is "3 / 3". */
+export const SwitchMiddle = pageAt("/variants/batches?b=opener:2", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    await switcher(page, "All batches, 2 / 3");
+    await expect(within(page).getByRole("button", { name: "Batch 1 (K)" })).toBeEnabled();
+    await expect(within(page).getByRole("button", { name: /^Batch 4/ })).toBeEnabled();
+  },
+});
+
+/** The first batch: K has nowhere to go. */
+export const SwitchFirst = pageAt("/variants/batches?b=opener:1", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    await switcher(page, "All batches, 1 / 3");
+    await expect(within(page).getByRole("button", { name: "No earlier batch" })).toBeDisabled();
+  },
+});
+
+/** The menu: every batch of the subject, this one marked. */
+export const SwitchMenu = pageAt("/variants/batches?b=opener:2", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    await userEvent.click(await switcher(page, "All batches, 2 / 3"));
+    const body = within(document.body);
+    const here = await body.findByRole("link", { name: /Openers that name a place/ }, LATE);
+    await expect(here).toHaveAttribute("aria-current", "true");
+    await expect(body.getByRole("link", { name: /^4/ })).not.toHaveAttribute("aria-current");
+  },
+});
+
+/** A subject with one batch: no steps, no count; Tree stays. */
+export const SwitchOne = pageAt("/variants/batches?b=opener:2", {
+  me: ADMIN,
+  empty: false,
+  answers: {
+    "variants/batch": (b: Record<string, unknown>) => {
+      const w = whole(b);
+      return { ...w, batches: [{ n: 2, title: null, state: "closed", ref: "opener:2" }] };
+    },
+  },
+  check: async (page) => {
+    await within(page).findByText(/^Batch 2 ·/, {}, LATE);
+    await expect(within(page).queryByRole("button", { name: /^All batches/ })).toBeNull();
+  },
+});
+
+/** J, then K: the batch swaps in place and the link follows. */
+export const SwitchKeys = pageAt("/variants/batches?b=opener:2", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    await switcher(page, "All batches, 2 / 3");
+    await userEvent.keyboard("j");
+    await waitFor(() => expect(storyHref()).toMatch(/b=opener(%3A|:)4/), LATE);
+    await switcher(page, "All batches, 3 / 3");
+    await userEvent.keyboard("k");
+    await waitFor(() => expect(storyHref()).toMatch(/b=opener(%3A|:)2/), LATE);
+    await switcher(page, "All batches, 2 / 3");
+  },
+});
+
+/** A step that fails: the batch on screen stays, with a bar to read again. */
+export const SwitchFailed = pageAt("/variants/batches?b=opener:2", {
+  me: ADMIN,
+  empty: false,
+  answers: {
+    "variants/batch": (b: Record<string, unknown>) =>
+      b.ref === "opener:1" ? refuse(500, "the store did not answer") : whole(b),
+  },
+  check: async (page) => {
+    await switcher(page, "All batches, 2 / 3");
+    await userEvent.keyboard("k");
+    const bar = await within(page).findByRole("alert", {}, LATE);
+    await expect(bar).toHaveTextContent(/^Batch 1 did not load/);
+    await within(page).findByText(/^Batch 2 ·/);
+  },
+});

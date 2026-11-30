@@ -687,6 +687,10 @@ export const CUSTOM_CURRENCY = "x__currency";
 export interface Thumb {
   url: string;
   kind: "image" | "video";
+  /** Every part's still, in shown order (a batch's samples); null = none yet. Card media "strip". */
+  stills?: (string | null)[];
+  /** how many parts in all, when `stills` holds only the first few */
+  total?: number;
 }
 
 /** A record type's channel: one, a field holding it, or none. */

@@ -239,3 +239,79 @@ export const Loading: Story = {
     </div>
   ),
 };
+
+/** A synthetic still per sample: one shape on its own ground, no words. */
+const HUES = [12, 48, 96, 150, 196, 232, 268, 300, 330];
+const still = (i: number) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="hsl(${HUES[i % 9]} 45% 88%)"/><${i % 2 ? "circle cx='32' cy='32' r='16'" : "rect x='18' y='18' width='28' height='28' rx='6'"} fill="hsl(${HUES[i % 9]} 55% 45%)"/></svg>`,
+  )}`;
+const stills = (n: number, gaps: number[] = []) =>
+  Array.from({ length: Math.min(n, 8) }, (_, i) => (gaps.includes(i) ? null : still(i)));
+const strip = (
+  id: number,
+  who: string,
+  n: number,
+  o: { gaps?: number[]; broken?: boolean } = {},
+) => {
+  const s = stills(n, o.gaps);
+  const shown = o.broken ? s.map((x, i) => (i === 1 ? "https://invalid.example/gone.webp" : x)) : s;
+  return {
+    row: { id, who, platform: null, kind: "post", body: null },
+    thumb: { kind: "image", url: shown.find(Boolean) as string, stills: shown, total: n },
+  } satisfies Item;
+};
+const STRIP_PARTS: CardParts = { ...PARTS, note: null, foot: null, body: null, media: "strip" };
+const STRIPS: Item[] = [
+  strip(11, "One sample", 1),
+  strip(12, "Two samples", 2),
+  strip(13, "Three samples", 3),
+  strip(14, "Four samples", 4),
+  strip(15, "Eight samples", 8),
+  strip(16, "Nine samples: 7 and +2", 9),
+  strip(17, "A hundred samples", 100),
+  strip(18, "No thumb yet for #2 and #5", 6, { gaps: [1, 4] }),
+  strip(19, "Still #2 fails to load", 4, { broken: true }),
+];
+
+/** Every count a batch card's strip takes (designs/2026-11-30-variants-previews.md): one 16:9 box. */
+export const Strips: Story = {
+  render: () => (
+    <div className="max-w-5xl">
+      <CardGrid label="batches" loading={false} peek>
+        {STRIPS.map((it, i) => (
+          <RecordCard
+            key={String(it.row.id)}
+            row={it.row}
+            index={i}
+            parts={STRIP_PARTS}
+            title={String(it.row.who)}
+            href={`#${it.row.id}`}
+            thumb={it.thumb}
+            pending={false}
+            wait={null}
+            quiet={false}
+            cursor={false}
+            open={false}
+            picked={false}
+            anyPicked={false}
+            going={undefined}
+            changed={false}
+            onPick={() => {}}
+            onOpen={() => {}}
+            onSettled={() => {}}
+            actions={null}
+          />
+        ))}
+      </CardGrid>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(view.getByText("+2")).toBeVisible();
+    await expect(view.getByText("+93")).toBeVisible();
+    // a sample with no still yet: its number in the fill
+    await expect(view.getAllByText("#5").length).toBeGreaterThan(0);
+    await expect(view.getByRole("img", { name: "100 samples" })).toBeVisible();
+  },
+};

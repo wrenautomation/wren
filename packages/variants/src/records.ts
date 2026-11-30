@@ -13,12 +13,16 @@ import {
   prose,
   type RecordType,
   status,
+  type Thumb,
   text,
 } from "@wren/core/records";
 import type { Db, Queryable } from "@wren/db";
 import { sql } from "drizzle-orm";
 import { variants } from "./index.js";
 import { playableUrl, type Sign } from "./media-url.js";
+
+/** tiles on a batch card: two rows of 4 (designs/2026-11-30-variants-previews.md) */
+const STRIP_MAX = 8;
 
 /** waits = open and its subject's newest; any other open one was replaced by a newer batch */
 const BATCH_STATES = {
@@ -136,21 +140,35 @@ export function batchRecord(at?: { db: Db; sign: Sign | null }): RecordType {
       { id: "all", label: "All", sort: "-created" },
     ],
     actions: ["variants.close", "variants.rename"],
-    // a card's poster: the batch's first sample that has one; never its verdict
+    // a card's strip: the first 8 samples' posters in his shown order (#N) and the count; poster
+    // and position only, never a verdict, name or why, so an open batch stays blind
     thumbs: async (db, ids) => {
       const want = ids.map(Number).filter(Number.isSafeInteger);
       if (!want.length) return {};
-      const got = await db.execute<{ batch: number; poster: string }>(sql`
-        select distinct on (batch_id) batch_id batch, poster from vireo.samples
-        where batch_id in (${sql.join(
-          want.map((n) => sql`${n}`),
-          sql`, `,
-        )}) and poster is not null
-        order by batch_id, id`);
-      const out: Record<string, { url: string; kind: "image" }> = {};
+      const got = await db.execute<{ batch: number; poster: string | null; total: number }>(sql`
+        select batch, poster, total from (
+          select batch_id batch, poster,
+            row_number() over (partition by batch_id order by position, id) n,
+            count(*) over (partition by batch_id)::int total
+          from vireo.samples
+          where batch_id in (${sql.join(
+            want.map((n) => sql`${n}`),
+            sql`, `,
+          )})
+        ) s where n <= ${STRIP_MAX}
+        order by batch, n`);
+      const by = new Map<number, { stills: (string | null)[]; total: number }>();
       for (const r of got) {
-        const link = await url(r.poster);
-        if (link) out[String(r.batch)] = { url: link, kind: "image" };
+        const link = r.poster ? await url(r.poster) : null;
+        const b = by.get(r.batch) ?? { stills: [], total: Number(r.total) };
+        b.stills.push(link ?? null);
+        by.set(r.batch, b);
+      }
+      const out: Record<string, Thumb> = {};
+      for (const [batch, { stills, total }] of by) {
+        const first = stills.find((s) => s !== null);
+        // a batch of text samples has no picture
+        if (first) out[String(batch)] = { url: first, kind: "image", stills, total };
       }
       return out;
     },

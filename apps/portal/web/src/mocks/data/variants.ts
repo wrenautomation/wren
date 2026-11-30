@@ -429,6 +429,9 @@ const wholeOf = (r: Mock) => {
     ref: refOf(r),
     judges: open ? null : ["person@example.com"],
     newer: top && top.id !== r.id ? { n: top.n, ref: refOf(top) } : null,
+    batches: BATCHES.filter((x) => x.subject.id === r.subject.id)
+      .sort((x, y) => x.n - y.n)
+      .map((x) => ({ n: x.n, title: x.title ?? null, state: x.state, ref: refOf(x) })),
   };
 };
 const VERDICTS = ["amazing", "good", "okay", "bad"] as const;
@@ -511,11 +514,14 @@ export const BATCH_ROWS = BATCHES.map(rowOf).map((r) => ({
   why: r.why,
   note: r.note,
 }));
-/** Each card's poster: its batch's first sample that has one. */
+/** Each card's strip, as packages/variants records.ts sends it: the first 8 stills, null where none. */
 export const BATCH_THUMBS = Object.fromEntries(
   BATCHES.flatMap((b) => {
-    const url = b.samples.find((x) => x.posterUrl)?.posterUrl;
-    return url ? [[String(b.id), { url, kind: "image" as const }]] : [];
+    const stills = b.samples.slice(0, 8).map((x) => x.posterUrl ?? null);
+    const url = stills.find((x) => x !== null);
+    return url
+      ? [[String(b.id), { url, kind: "image" as const, stills, total: b.samples.length }]]
+      : [];
   }),
 );
 

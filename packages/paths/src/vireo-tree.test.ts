@@ -152,6 +152,8 @@ describe("vireoTree", () => {
       [`${S}/batches/20`, "open", undefined],
       [`${S}/batches/10`, undefined, "https://s/11.jpg"],
     ]);
+    // every sample's still in shown order; a batch with no still has none
+    expect(bs.map((i) => i.stills)).toEqual([undefined, ["https://s/11.jpg", null]]);
     const ss = (await t.children(`${S}/batches/10`)).items;
     expect(ss.map((i) => [i.path, i.name, i.mark, i.leaf])).toEqual([
       [`${S}/batches/10/11`, "Named place", "kept", undefined],

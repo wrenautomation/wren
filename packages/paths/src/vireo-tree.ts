@@ -156,7 +156,11 @@ export function vireoTree(src: VireoSource): Adapter {
   });
   const batchHome = (slug: string, b: number) => join(ROOT, "subjects", slug, "batches", String(b));
   const batchRow = (slug: string, b: VireoBatch): Item => {
-    const poster = b.samples.find((s) => s.posterUrl)?.posterUrl;
+    // his shown order, so tile #N is the #N he marked
+    const stills = [...b.samples]
+      .sort((x, y) => x.position - y.position || x.id - y.id)
+      .map((s) => s.posterUrl ?? null);
+    const poster = stills.find((s) => s !== null);
     return {
       path: batchHome(slug, b.id),
       name: b.title ?? `Batch ${b.n}`,
@@ -164,6 +168,7 @@ export function vireoTree(src: VireoSource): Adapter {
       kind: "batch",
       ...(b.state === "open" ? { mark: "open" } : {}),
       ...(poster ? { poster } : {}),
+      ...(poster && stills.length > 1 ? { stills } : {}),
     };
   };
 

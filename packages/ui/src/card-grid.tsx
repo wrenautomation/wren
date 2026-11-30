@@ -13,6 +13,7 @@ import { cueOf, FieldCell, StateMark, shownOf } from "./fields.js";
 import { Icon } from "./icons.js";
 import { type Place, textOf } from "./records-types.js";
 import { Age, type RowsWait } from "./rows.js";
+import { StillPeek, StillStrip } from "./still-strip.js";
 
 /** What a page's card shows beyond the record's title and subtitle: field keys. */
 export interface CardSpec {
@@ -27,8 +28,9 @@ export interface CardSpec {
   /** The row's picture (the type's `thumbs`): its shape. */
   media?: CardMedia | null;
 }
-export type CardMedia = "wide" | "square" | "tall";
-const MEDIA_RATIO: Record<CardMedia, string> = {
+/** "strip": every still of the row (`Thumb.stills`) as tiles, each with its peek. */
+export type CardMedia = "wide" | "square" | "tall" | "strip";
+const MEDIA_RATIO: Record<Exclude<CardMedia, "strip">, string> = {
   wide: "16 / 9",
   square: "1 / 1",
   tall: "4 / 5",
@@ -74,29 +76,35 @@ const PLACEHOLDERS = ["a", "b", "c", "d", "e", "f", "g", "h"];
 export function CardGrid({
   label,
   loading,
+  peek = false,
   children,
 }: {
   label: string;
   loading: boolean;
+  /** Its cards carry stills strips: mount the one peek float they share. */
+  peek?: boolean;
   children: ReactNode;
 }) {
   return (
-    <ul aria-label={label} aria-busy={loading || undefined} className={GRID}>
-      {loading
-        ? PLACEHOLDERS.map((k) => (
-            <li
-              key={k}
-              aria-hidden
-              className={cn(CARD_SURFACE, "grid gap-2 bg-(--ui-paper) px-4 py-3.5")}
-            >
-              <span className="h-3 w-1/3 animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
-              <span className="h-4 w-4/5 animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
-              <span className="aspect-video animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
-              <span className="h-3 w-full animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
-            </li>
-          ))
-        : children}
-    </ul>
+    <>
+      {peek ? <StillPeek /> : null}
+      <ul aria-label={label} aria-busy={loading || undefined} className={GRID}>
+        {loading
+          ? PLACEHOLDERS.map((k) => (
+              <li
+                key={k}
+                aria-hidden
+                className={cn(CARD_SURFACE, "grid gap-2 bg-(--ui-paper) px-4 py-3.5")}
+              >
+                <span className="h-3 w-1/3 animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
+                <span className="h-4 w-4/5 animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
+                <span className="aspect-video animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
+                <span className="h-3 w-full animate-pulse rounded-(--ui-radius) bg-(--ui-fill)" />
+              </li>
+            ))
+          : children}
+      </ul>
+    </>
   );
 }
 
@@ -268,10 +276,16 @@ export function RecordCard({
       >
         {title || <span className="text-(--ui-ink-3)">Untitled</span>}
       </a>
-      {media ? (
+      {media === "strip" && thumb?.stills ? (
+        <StillStrip
+          stills={thumb.stills.map((url, i) => ({ url, label: `#${i + 1}` }))}
+          total={thumb.total}
+          label={`${thumb.total ?? thumb.stills.length} samples`}
+        />
+      ) : media ? (
         <div
           className="overflow-hidden rounded-[calc(var(--ui-radius-panel)-6px)] bg-(--ui-fill)"
-          style={{ aspectRatio: MEDIA_RATIO[media] }}
+          style={{ aspectRatio: MEDIA_RATIO[media === "strip" ? "wide" : media] }}
         >
           {thumb ? <Picture thumb={thumb} /> : <div className="size-full animate-pulse" />}
         </div>

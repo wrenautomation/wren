@@ -322,6 +322,8 @@ export function SampleCard({
 
   const card = (
     <article
+      // the batch page's K/J leave a staged sample alone
+      data-staged={staged ? "" : undefined}
       className={cx(
         "flex min-w-0 flex-col gap-3 bg-(--ui-paper) p-3",
         staged ? "fixed inset-0 z-50" : "rounded-(--ui-radius-panel) border",

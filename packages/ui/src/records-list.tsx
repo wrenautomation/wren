@@ -770,7 +770,7 @@ function List({
   const parts = cardGrid ? cardPartsOf(meta, cardGrid, grouped?.key) : null;
   const thumbs = page.data?.thumbs;
   const cards = parts ? (
-    <CardGrid label={many} loading={!page.data}>
+    <CardGrid label={many} loading={!page.data} peek={parts.media === "strip"}>
       {drawn.map((l) => {
         if (l.kind === "tier")
           return (
