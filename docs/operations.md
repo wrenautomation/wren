@@ -187,8 +187,8 @@ own namespace; a service already in another one fails the register. The door pic
 bearer: Caddy sets `x-wren-grant` from the token (`WREN_API_TOKEN` wren, `WREN_CAREERS_TOKEN`
 careers, `WREN_MAC_TOKEN` mac) and strips any the client sent. A grant calls and reads only its
 own namespaces' services, and pulls only its listed ones (`namespace:<ns>` = every service there):
-mac pulls `CommandRun` and all careers. Anything else is 403. No careers or mac token is set yet,
-so only wren reaches the door. `wren jobs pause careers` (or one careers service) holds at claim:
+mac pulls `CommandRun` and all careers. Anything else is 403. The mac token is set (11-30: SSM
+`/wren/prod/box` for Caddy, the prod env file for the host agent); no careers token yet. `wren jobs pause careers` (or one careers service) holds at claim:
 its runs stay `pending` in the table and run on resume; the door looks again on each poll. wren's
 own pauses keep their ways (above).
 
