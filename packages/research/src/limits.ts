@@ -107,6 +107,16 @@ export const TEAM_LIMIT = bucket(
   "7 mills each, from the free credits a month",
 );
 
+/** Username probes (WA-1471): `wren people probe`, counted over the last 24 hours. */
+export const USERNAME_PROBE_LIMIT: LimitDef = {
+  name: "research.username-probe",
+  unit: "username probes in 24 hours",
+  why: "45 sites each from the box's one IP; more puts the IP on the sites' block lists",
+  perDay: 200,
+  burst: null,
+  scope: "wren",
+};
+
 /** A signal collector's subjects a day: one pool for Wren and every client (`collectorRoom`). */
 const collectorLimit = (c: Pick<Collector, "name" | "bucket">): LimitDef =>
   bucket(`research.signals.${c.name}`, c.bucket, "shared", `${c.name} subjects`, "signal reads");
@@ -123,6 +133,7 @@ export const RESEARCH_LIMITS: readonly LimitDef[] = [
   EXA_SEARCH_LIMIT,
   TRIGGERS_LIMIT,
   TEAM_LIMIT,
+  USERNAME_PROBE_LIMIT,
   ...COLLECTORS.map(collectorLimit),
 ];
 

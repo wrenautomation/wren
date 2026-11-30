@@ -33,6 +33,7 @@ export default defineConfig({
     "../research/src/canon-adds-schema.ts",
     "../research/src/captures-schema.ts",
     "../research/src/creators-schema.ts",
+    "../research/src/username-probes-schema.ts",
     "../starling/channels/email/src/schema.ts",
     "../starling/channels/email/src/access/schema.ts",
     "../starling/channels/email/src/views.ts",

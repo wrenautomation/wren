@@ -42,6 +42,8 @@ export const BOX_SERVICES = [
   "BooksClose",
   "MyMailTriage",
   "SocialActivityRead",
+  // Maigret on the box's loopback (127.0.0.1:4790)
+  "UsernameProbe",
 ];
 
 type Domain = (deps: Deps) => AnyService[];

@@ -54,15 +54,17 @@ Maigret 0.6.7, `--timeout 15 --retries 1`. Names: three public creators, two mad
 | One probe, all 45 sites at once | 3.4 to 4.1 s on the box (Maigret runs the sites in parallel, 20 connections) |
 | Residential, bytes per probe | 2.0 to 2.1 MB for a real name, 1.2 MB for a made-up one |
 
-Hits by exit, same name (hormozi), same 45 sites:
+Hits by exit, same name (hormozi). Every exit refused ProductHunt, Behance, BuyMeACoffee and Hashnode, so those 4 are out of the 45. Refusals among the 45:
 
 | Exit | Claimed | Sites that refused |
 |---|---|---|
-| Mac home | 15 | ProductHunt, Behance, BuyMeACoffee, Hashnode |
-| Residential, exit 1 | 15 | the same 4, plus Beacons, SlideShare |
-| Residential, exit 2 | 14 (Threads 429) | the same 6 |
-| Box direct, morning | same as the Mac | the same 4 |
-| Box direct, afternoon | 14 | the same 4, plus Twitch, Ko-fi, Linktree, lnk.bio, Beacons, SlideShare |
+| Mac home | 15 | none |
+| Residential, exit 1 | 15 | Beacons, SlideShare |
+| Residential, exit 2 | 14 (Threads 429) | Beacons, SlideShare, Threads |
+| Box direct, morning | same as the Mac | none |
+| Box direct, afternoon (library, in the container) | 14 | Twitch, Ko-fi, Linktree, lnk.bio, Beacons, SlideShare |
+
+`/selfcheck` from the Mac: 45 sites in 34 s; one broken check (Rumble: its known-taken name reads free).
 
 The box's afternoon refusals hit Maigret's requests only: a plain `curl` from the box with a browser agent got 200 from Linktree, Ko-fi and Twitch at the same time. So a site judges the box IP and the client together, and the result changes during a day.
 
@@ -132,11 +134,13 @@ Either is reversible: every hit is in `username_probes`.
 
 ### 3. `UsernameProbe` service (box lane)
 
-- `probe({username, why, by, profileId?, personId?})`, in `BOX_SERVICES`. A `personId` with no `profileId`: the profile whose `handle:<platform>` key matches the probed username on that person's accounts; none matches: no profile.
-- Step 1 inserts the `username_probes` row as `running`. Step 2 calls the box and writes the results and `done` or `failed`. A crash in step 2 probes again on the retry. The call's timeout is 750 s (the 120 s wait plus the 600 s cap, plus margin).
-- Then the reader on the known accounts' link pages and bios, and the scores (section 5).
-- A site the latest canary marks `unchecked` reads `unchecked`, whatever the box said. With the residential exit on (Decision 3), a site marked refused on the box IP goes in a second request with `proxy`.
-- Daily cap: setting `usernameProbe.dailyMax`, default 200, counts kind `probe` only. Over it, the call fails with `daily cap reached: <n> of <max> probes today`.
+- `UsernameProbe/<username>/probe({probeId})`, in `BOX_SERVICES`. The key is the username: two probes of one name never overlap.
+- The CLI queues the row first (`queueUsernameProbe`, state `running`), then sends its id. A send that fails marks the row `failed`.
+- A `personId` with no `profileId`: the profile whose `handle:<platform>` key matches the probed username on that person's accounts; none matches: no profile.
+- The service calls the box (4 tries, 30 s apart) and writes the results and `done`, or `failed` with the error. The call's timeout is 750 s (the 120 s wait plus the 600 s cap, plus margin).
+- Then the reader on the known accounts' link pages and bios (kept in `documents`, kind `profile`), and the scores (section 5).
+- A site the latest canary marks `broken` reads `unchecked`, whatever the box said; the box's answer stays in its `error`. With the residential exit on (Decision 3), a site marked refused on the box IP goes in a second request with `proxy`.
+- Cap: limit `research.username-probe` (`wren limits`), default 200 in a rolling 24 h, counts kind `probe` only, under an advisory lock. Over it, the queue refuses with `daily cap reached: <n> of <max> probes in the last 24 hours`.
 
 ### 4. Table `username_probes` (`packages/research/src/username-probes-schema.ts`, built)
 
@@ -162,13 +166,14 @@ Only for a probe with a profile. One example per case:
 | Case | kind | platform | value | source | ref |
 |---|---|---|---|---|---|
 | YouTube hit | handle | youtube | `@name` | probe | `handle:youtube:@name` |
-| Patreon hit | link | patreon | `https://www.patreon.com/name` | probe | `link:patreon:https://www.patreon.com/name` |
-| A link on a known account's Linktree | link | substack | `https://name.substack.com` | bio | `link:substack:https://name.substack.com` |
+| Patreon hit | link | patreon | `https://www.patreon.com/name` | probe | `link:patreon:name` |
+| A link on a known account's Linktree | link | substack | `https://name.substack.com/` | bio | `link:substack:name` |
 
-- Platform: `pageOf`'s id when it knows the host, else the site's lowercase id from one map in `username-sites.ts`.
+- Ref: `<kind>:<platform>:<username>`, lower case. Two sites on one account give one row, the higher score.
+- Platform: `linkOf`'s id when it knows the host, else the site's name in lower case. Labels: `packages/core/src/username-site-labels.ts`, written by `scripts/username-sites.mjs`.
 - `detail = {probeId, site, matched: {name, firm, selfLinked}, ids}`.
-- Score, on `judge`'s terms: `name` 0.4 when `ids.fullname` matches the profile's name (`sameName`); `firm` 0.3 when the bio names their firm (`mentionsFirm`). Self-linked: 0.9. No `ids` and no self-link: 0.1. No `handle` term: the probed name is in every hit's URL.
-- `bio` rows come only from known accounts' pages and bios.
+- Score, on `judge`'s terms: `name` 0.4 when `ids.fullname` matches the profile's name (`sameName`); `firm` 0.3 when the bio names their firm (`mentionsFirm`). Self-linked: 0.9. Another full name shown (and the profile has one): 0.05. No `ids` and no self-link: 0.1. No `handle` term: the probed name is in every hit's URL.
+- `bio` rows come only from known accounts' pages and bios: 0.8 from the bio, 0.7 one page on.
 - The probe writer never lowers a row's confidence and never changes the `source` of a row another writer made. It adds its `probeId` to that row's `detail`.
 - Never auto-kept.
 
@@ -182,11 +187,11 @@ Only for a probe with a profile. One example per case:
 - It sends `/selfcheck` on the box IP; with Decision 3 on, it checks the sites that failed again with `proxy`.
 - One `username_probes` row, kind `canary`. Per site: `ok`, `refused on the box IP`, or `broken`.
 - Before the first canary, every site is trusted. A site can break and read wrong for up to 24 h.
-- A site newly broken or refused: one message to the notifier (#ops), each site with its issue. A broken site reads `unchecked` until a green canary.
+- A site newly broken or refused, or back to ok: one message to the notifier (#ops), each site with its issue. A broken site reads `unchecked` until a green canary.
 
-### 8. CLI `wren people probe <username> --why "<reason>" [--profile <id> | --creator <person id>] [--json]`
+### 8. CLI `wren people probe <username> --why "<reason>" [--profile <id> | --creator <person id>] [--by <who>] [--wait <s>] [--json]`
 
-The agent's tool. JSON out: the row id, every hit with its `ids`, the scores. Weaver and the people skill call it; the agent decides when (as with skills: implicit, or named).
+The agent's tool. It queues the row, sends it, then reads the row every 3 s until it ends (`--wait`, default 900 s). Out: the row id, every site's result with its `ids`, the findings and their scores. Weaver and the people skill call it; the agent decides when (as with skills: implicit, or named).
 
 ### 9. Creators
 
@@ -202,20 +207,21 @@ The agent's tool. JSON out: the row id, every hit with its `ids`, the scores. We
 | site refused or timed out | that site `unknown`, with its `error`; the rest stand | |
 | box busy | 503 after 120 s; the step fails, the runtime retries | running |
 | box down | step fails, the runtime retries | done, failed |
-| over the daily cap | failed: `daily cap reached: <n> of <max> probes today` | |
+| over the cap | no row; the CLI fails with `daily cap reached: <n> of <max> probes in the last 24 hours` | |
+| send failed | `failed`: "The probe could not be started." | |
 | canary red | that site `unchecked`, one #ops message | canary green |
 
 ## Files
 
-- New: `username-sites.ts` (+ `scripts/username-sites.mjs`), `username-probes-schema.ts` (+ `packages/db/drizzle.config.ts`, a migration), `people/link-in-bio.ts`, `people/username-probe.ts`, `deploy/scripts/box-username-probe.sh`.
-- Changed: `FindingRow.source` (`profile-research.ts:175`) gains `probe` and `bio`; `FINDING_SOURCES` gains them with labels "Username probe" and "Link in bio"; `FINDING_SITES` gains each site's label; `foundFor` (`lead-fit.ts:99`); `BOX_SERVICES`; `deploy.sh`; the CLI's people command.
+- New: `username-sites.ts` and core `username-site-labels.ts` (both from `scripts/username-sites.mjs`), `username-probes-schema.ts` (+ `packages/db/drizzle.config.ts`, migration `0411`), `people/link-in-bio.ts`, `people/username-probe.ts`, `restate/username-probe.ts`, `deploy/scripts/box-username-probe.sh`.
+- Changed: `FINDING_SOURCES` gains `probe` and `bio` with labels "Username probe" and "Link in bio"; `FINDING_SITES` gains each site's label; `foundFor` (`lead-fit.ts`); `USERNAME_PROBE_LIMIT` in `research/src/limits.ts`; `BOX_SERVICES` and the worker's research services; `deploy.sh`; the CLI's people command (`actor` passed in).
 
 ## Test plan
 
 - Reader: fixtures from real Linktree, Beacons and YouTube pages, with synthetic names (8 tests, built).
 - Server: on the box, a real name and a made-up name (done 11-30); `/selfcheck` on the 45 sites; a second request during a run waits, then 503.
-- Service: unit tests with a fake box: two steps, the cap counts only `probe`, `unchecked` overrides the box, the creator's profile lookup.
-- Findings: the three example rows; a probe never lowers a row from another writer; a second probe keeps a decided row's state.
+- Pure steps (`username-probe.test.ts`, 17, built): canary verdicts and changes, `unchecked` over the box, the scores, one row per account, bio rows, the box client on a fake fetch.
+- Postgres (`test/integration/username-probe.test.ts`, 7, built): the cap counts only `probe` in 24 h; two callers cannot take the last probe; a probe never lowers a row; another writer's row keeps its source; a decided row keeps its state.
 - `foundFor`: an unkept probe row does not count; a kept one does; a `bio` row does.
 - Live: one probe on a real profile, read on its Keep and Drop page.
 
@@ -237,10 +243,10 @@ The agent's tool. JSON out: the row id, every hit with its `ids`, the scores. We
 
 1. Link-in-bio reader (built).
 2. Box unit and server (built; on the box since 11-30).
-3. `username_probes` and its migration.
-4. `UsernameProbe` service, with `/selfcheck` on the server.
-5. Findings and scores; the labels.
-6. `foundFor` filter.
+3. `username_probes` and its migration (built).
+4. `UsernameProbe` service, with `/selfcheck` on the server (built).
+5. Findings and scores; the labels (built).
+6. `foundFor` filter (built).
 7. Canary schedule.
 8. `wren people probe`, proved on a real profile.
 
@@ -251,3 +257,4 @@ The agent's tool. JSON out: the row id, every hit with its `ids`, the scores. We
 - 2026-11-30: goldfish review: 34 findings (critic 15, reader 15, zoom-out 8, with overlaps), 24 applied, 10 rejected. Applied: proof only from known accounts, one way; `judge`'s score terms with no handle term; two steps; `/selfcheck` on Maigret's `self_check`; the cap counts probes only; a probe never lowers another writer's row; the files list; the test plan; box memory measured on the box. Rejected: a fifth option in TypeScript (kept as E, not picked), renaming `bio`, glossing house terms, and the serial-time estimate (Maigret runs sites in parallel). Section 9 shrank to `--creator`; the find sheet moved to WA-1473.
 - 2026-11-30: the Weaver proxy measured (Decision 3). Recommended c; the build is a until William says yes to the box holding the DataImpulse login and the spend. Option C (Lambda) is no longer the way out of a ban.
 - 2026-11-30: Decision 4 A (every hit on a profile is a `found` row), open for William.
+- 2026-11-30: built. The cap is limit `research.username-probe` over a rolling 24 h, not a setting. The CLI queues the row and polls; the service takes only the row id. Ref is `link:<platform>:<username>`, so two sites on one account make one row. A hit showing another full name scores 0.05; bio links 0.8, one page on 0.7. The integration test found an untyped parameter in the other-writer update; fixed with a cast.

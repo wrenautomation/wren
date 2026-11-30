@@ -654,7 +654,7 @@ export const profileFindings = pgTable(
     /** The handle (normalized), the page's title, or "Title at Firm". */
     value: text("value").notNull(),
     url: text("url"),
-    /** The lookup step that found it: `cache`, `google`, `search`, `linkedin`, `elsewhere`. */
+    /** Who found it: a lookup step (`cache`, `google`, `search`, `linkedin`, `elsewhere`), or the username probe (`probe`, `bio`). */
     source: varchar("source", { length: 24 }).notNull(),
     /** 0..1: how sure it is theirs. */
     confidence: doublePrecision("confidence").notNull(),

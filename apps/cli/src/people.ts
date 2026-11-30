@@ -40,8 +40,17 @@ import { bulkBackfillProfiles } from "@wren/core/profiles-bulk";
 import { linkBookers } from "@wren/core/profiles-link";
 import type { Db } from "@wren/db";
 import type { LlmClient } from "@wren/llm";
+import {
+  failUsernameProbe,
+  queueUsernameProbe,
+  readUsernameProbe,
+  USERNAME_SITES_HASH,
+  usernameOf,
+} from "@wren/research/people";
+import { USERNAME_PROBE, type UsernameProbeObject } from "@wren/research/restate";
 import * as clients from "@wren/runtime/clients";
 import { type Command, InvalidArgumentError } from "commander";
+import { sql } from "drizzle-orm";
 
 type WithDb = <T>(fn: (db: Db) => Promise<T>) => Promise<T>;
 
@@ -137,8 +146,10 @@ export function registerPeople(
     client: () => string | undefined;
     /** A model by name, its keys loaded; for `personas` only. */
     llm?: (name: string) => LlmClient;
-    /** Where Restate's ingress is; for `research` only. */
+    /** Where Restate's ingress is; for `research` and `probe`. */
     settings?: Settings;
+    /** who runs the CLI: an agent's session id or a person; for `probe` */
+    actor?: string;
   },
 ): void {
   const people = program
@@ -324,4 +335,103 @@ export function registerPeople(
         );
       });
     });
+  // The agent's tool (WA-1471): one username on the 45 long-tail sites, through Maigret on the box.
+  people
+    .command("probe <username>")
+    .description(
+      "check one username on 45 long-tail sites (Linktree, Patreon, Substack, YouTube…): every hit is a found row on the profile, never kept by itself",
+    )
+    .requiredOption("--why <reason>", "why this probe: the agent's reason, kept on the row")
+    .option("--profile <id>", "the profile the hits land on", (v) => Number(v))
+    .option(
+      "--creator <person id>",
+      "a creator: the hits land on their profile whose handle is this username",
+      (v) => Number(v),
+    )
+    .option("--by <who>", "an agent's session id or a person", o.actor ?? "cli")
+    .option("--wait <seconds>", "how long to wait for the answer", (v) => Number(v), 900)
+    .option("--json", "the row and the findings as JSON")
+    .action(
+      async (
+        username: string,
+        a: {
+          why: string;
+          profile?: number;
+          creator?: number;
+          by: string;
+          wait: number;
+          json?: boolean;
+        },
+      ) => {
+        if (!o.settings) throw new Error("no Restate ingress in this build");
+        if (o.client()) throw new Error("probes run for Wren's own people, not a client's");
+        if (a.profile && a.creator) throw new Error("--profile or --creator, not both");
+        const ingress = clients.connect(ingressOf(o.settings));
+        await o.withMainDb(async (db) => {
+          const { probeId, profileId } = await queueUsernameProbe(db, {
+            username,
+            why: a.why,
+            by: a.by,
+            profileId: a.profile ?? null,
+            personId: a.creator ?? null,
+          });
+          try {
+            await ingress
+              .objectSendClient<UsernameProbeObject>(
+                USERNAME_PROBE,
+                usernameOf(username) ?? username,
+              )
+              .probe({ probeId });
+          } catch (err) {
+            await failUsernameProbe(db, probeId, "The probe could not be started.");
+            throw err;
+          }
+          if (!a.json)
+            console.log(
+              `Probe ${probeId} is queued${profileId ? ` for profile #${profileId}` : ", with no profile: no findings"}.`,
+            );
+          const until = Date.now() + a.wait * 1000;
+          let row = await readUsernameProbe(db, probeId);
+          while (row?.state === "running" && Date.now() < until) {
+            await new Promise((r) => setTimeout(r, 3000));
+            row = await readUsernameProbe(db, probeId);
+          }
+          if (!row) throw new Error(`probe ${probeId} is gone`);
+          const findings = profileId
+            ? ((await db.execute(sql`
+                select id, kind, platform, value, url, source, confidence, state, detail
+                from profile_findings
+                where profile_id = ${profileId} and (detail->>'probeId')::int = ${probeId}
+                order by confidence desc, id`)) as unknown as Record<string, unknown>[])
+            : [];
+          if (a.json) {
+            console.log(
+              JSON.stringify({ ...row, sitesHashNow: USERNAME_SITES_HASH, findings }, null, 2),
+            );
+            return;
+          }
+          if (row.state === "running") {
+            console.log(
+              `Probe ${probeId} still runs after ${a.wait} s. Its row and findings land when it ends.`,
+            );
+            return;
+          }
+          if (row.state === "failed") throw new Error(`probe ${probeId} failed: ${row.error}`);
+          const results = row.results ?? {};
+          const claimed = Object.entries(results).filter(
+            ([, r]) => (r as { status?: string }).status === "claimed",
+          );
+          const unread = Object.entries(results).filter(([, r]) =>
+            ["unknown", "unchecked"].includes((r as { status?: string }).status ?? ""),
+          );
+          console.log(
+            `${claimed.length} of ${Object.keys(results).length} sites have ${row.username} (${row.seconds} s). ${unread.length} could not be read: ${unread.map(([n]) => n).join(", ") || "none"}.`,
+          );
+          for (const f of findings)
+            console.log(
+              `  ${Number(f.confidence).toFixed(2)}  ${f.source}  ${f.platform}  ${f.url ?? f.value}  (${f.state})`,
+            );
+        });
+      },
+    );
 }

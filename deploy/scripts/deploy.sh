@@ -19,7 +19,7 @@ API_URL="https://$WREN_API_HOST"
 
 # Everything that changes nothing live starts now: the two Lambda bundles, the CLI bundle
 # (templates sync runs it), and a not-yet-live version of each Cloudflare Worker.
-# After the gates: the box's pgbouncer, listmonk and front door, beside the migrations.
+# After the gates: the box's pgbouncer, listmonk, front door and username probe, beside the migrations.
 # Phone: the ingress follows WREN_API_HOST like the portal's; its other secrets (Telnyx, cal.com,
 # Gmail push, credential links) are set by hand and kept: --secrets-file is additive.
 # LLM gateway: its keys are Worker secrets, set by scripts/llm-gateway-keys.mjs; a deploy keeps them.
@@ -30,6 +30,8 @@ API_URL="https://$WREN_API_HOST"
 # nats: the run-event stream the box worker's CDC relay writes (WREN_NATS_URL); before the box worker.
 # listmonk: the newsletter (designs/2026-10-21-esign-and-newsletter.md); no SSM param
 # /wren/prod/listmonk yet: the script says so and skips. Unchanged: left running.
+# username-probe: Maigret on 127.0.0.1:4790 for UsernameProbe (WA-1471). The worker retries
+# while it is down, so nothing waits on it. Unchanged: left running.
 phase start
 jq -n --arg url "$API_URL/" --arg token "$WREN_API_TOKEN" \
   '{WREN_API_URL: $url, WREN_API_TOKEN: $token}' > "$RUNNER_TEMP/phone-secrets.json"
@@ -63,6 +65,7 @@ bg pgbouncer box_script pgbouncer box-pgbouncer.sh
 bg nats box_script nats box-nats.sh
 bg listmonk box_script listmonk box-listmonk.sh us-east-1
 bg front-door box_script front-door box-front-door.sh us-east-1
+bg username-probe box_script username-probe box-username-probe.sh
 pnpm db:migrate
 await cli
 # templates: each changed file in packages/templates/defaults as a default version, in every database.
@@ -114,5 +117,5 @@ await templates
 curl -fsS -X POST "$API_URL/EmailQueueRerender/all/send" \
   -H "Authorization: Bearer $WREN_API_TOKEN" -H "content-type: application/json" -d 'null' > /dev/null
 
-await auth-lambda listmonk front-door
+await auth-lambda listmonk front-door username-probe
 phase done

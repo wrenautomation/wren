@@ -25,11 +25,13 @@ import {
 import { makeCanonIndexSync } from "@wren/research/canon-index";
 import { YOUTUBE_READ_SCOPE, youtubeApi } from "@wren/research/enrichment";
 import { s3PageStore } from "@wren/research/pages";
+import { usernameBox } from "@wren/research/people";
 import {
   makeCompanyEnrich,
   makeCompanySiteFind,
   makePageHtmlArchive,
   makeProfileResearch,
+  makeUsernameProbe,
 } from "@wren/research/restate";
 import { campaignPolicy, recheckLeads } from "@wren/starling-email";
 import {
@@ -146,6 +148,13 @@ export function researchServices(deps: Deps): AnyService[] {
       sites: profileSites,
       linkedin: settings.poolLinkedin ?? null,
       timezone: settings.sendTimezone,
+    }),
+    // One username on the frozen site list through Maigret on the box (box lane, WA-1471).
+    makeUsernameProbe({
+      db,
+      box: usernameBox(),
+      fetcher: ua ? new PoliteFetcher(ua, { timeout: 15, retries: 1 }) : null,
+      ...notify,
     }),
     // Discovery probes guessed hosts, most of them parked or dead: a short timeout and
     // one try per URL, or a single company's guesses can eat a Lambda invocation.

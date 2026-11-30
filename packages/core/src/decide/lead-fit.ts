@@ -93,8 +93,9 @@ export interface FoundFact {
 }
 
 /**
- * What research kept or found about a profile (`profile_findings`, written by the lookup): the
- * one place this check reads that table. Dropped findings never show. Empty before any lookup.
+ * What research kept or found about a profile (`profile_findings`, written by the lookup and the
+ * username probe): the one place this check reads that table. Dropped findings never show, nor a
+ * probe hit nobody kept. Empty before any lookup.
  */
 async function foundFor(
   db: Queryable,
@@ -104,6 +105,8 @@ async function foundFor(
   const rows = (await db.execute(sql`
     select kind, platform, value, confidence from profile_findings
     where profile_id = ${profileId} and state in ('kept', 'found')
+      -- a probe hit is often a stranger with the same name: it counts once a person keeps it
+      and not (source = 'probe' and state = 'found')
     order by (state = 'kept') desc, confidence desc, id
     limit 12`)) as unknown as {
     kind: string;

@@ -31,6 +31,7 @@ import {
 } from "./records.js";
 import { conditionsOf, dataOf, listSegments } from "./segments.js";
 import { PLATFORM_LABELS } from "./touches.js";
+import { USERNAME_SITE_LABELS } from "./username-site-labels.js";
 import type { Workflow } from "./workflows.js";
 
 const KINDS = cued(
@@ -456,6 +457,8 @@ const FINDING_SOURCES = cued({
   search: { label: "Search", tone: "neutral" },
   linkedin: { label: "LinkedIn", tone: "neutral" },
   elsewhere: { label: "Web search", tone: "neutral" },
+  probe: { label: "Username probe", tone: "neutral" },
+  bio: { label: "Link in bio", tone: "neutral" },
 } as const);
 
 const FINDING_KINDS = cued({
@@ -472,6 +475,8 @@ const FINDING_STATES = cued({
 
 /** The sites a finding can be on: the touch platforms, and the pages that are a link only. */
 const FINDING_SITES: Readonly<Record<string, string>> = {
+  ...USERNAME_SITE_LABELS,
+  "stan.store": "Stan",
   ...PLATFORM_LABELS,
   github: "GitHub",
   threads: "Threads",
