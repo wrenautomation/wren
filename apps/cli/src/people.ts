@@ -25,6 +25,7 @@ import { peopleMapPass } from "@wren/core/people-map-pass";
 import { STAGES, WARM_REASONS } from "@wren/core/people-map-schema";
 import {
   abandonProfileResearch,
+  decideFindings,
   PROFILE_RESEARCH,
   type ProfileResearchObject,
   queueProfileResearch,
@@ -332,6 +333,26 @@ export function registerPeople(
         }
         console.log(
           `Research for #${id} is queued (run ${lookupId}). The person's page in the portal shows it.`,
+        );
+      });
+    });
+  // Keep or drop found rows, as the portal's Keep and Drop do; a dropped ref stays dropped on later runs.
+  people
+    .command("finding <decision> <ids...>")
+    .description("keep (a handle joins the profile) or drop found rows by id, in Wren's own people")
+    .option("--by <who>", "an agent's session id or a person", o.actor ?? "cli")
+    .action(async (decision: string, ids: string[], a: { by: string }) => {
+      if (decision !== "keep" && decision !== "drop") throw new Error("decision: keep or drop");
+      if (o.client()) throw new Error("findings are in Wren's own people, not a client's");
+      const nums = ids.map((v) => {
+        const n = Number(v);
+        if (!Number.isInteger(n) || n <= 0) throw new Error(`not a finding id: ${v}`);
+        return n;
+      });
+      await o.withMainDb(async (db) => {
+        const got = await decideFindings(db, nums, decision === "keep" ? "kept" : "dropped", a.by);
+        console.log(
+          `${decision === "keep" ? "Kept" : "Dropped"} ${got.done.length} of ${nums.length}.`,
         );
       });
     });
