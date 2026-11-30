@@ -448,7 +448,8 @@ function useFiles(files: AgentFiles | undefined) {
 
 /** The reading column: replies, the box and the welcome share it. */
 
-const COLUMN = "mx-auto w-full max-w-[46rem] px-[clamp(12px,3vw,28px)]";
+// gutter by the thread's own width (@container/thread): a 440 panel gets 11 px, a page up to 28
+const COLUMN = "mx-auto w-full max-w-[46rem] px-[clamp(8px,2.5cqi,28px)]";
 
 /**
  * assistant-ui's queue on the host's run: a send while a turn is out waits, the next goes on the
@@ -552,7 +553,7 @@ export function AgentThread(p: AgentThreadProps) {
                 <ReplyFoot.Provider value={p.replyFoot}>
                   <ThreadPrimitive.Root
                     data-agent-thread=""
-                    className={cx("flex h-full min-h-0 flex-col", p.className)}
+                    className={cx("@container/thread flex h-full min-h-0 flex-col", p.className)}
                   >
                     <ThreadPrimitive.Viewport
                       aria-busy={p.stale || undefined}
@@ -1026,12 +1027,12 @@ function Composer({
     <ComposerPrimitive.Root
       ref={root}
       // v116 `.cmp3`: a grey field, no rim; focus draws one
-      className="relative grid rounded-[14px] bg-(--ui-fill) transition-shadow duration-150 focus-within:shadow-[inset_0_0_0_1px_var(--ui-ink-3)] in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)]"
+      className="relative grid rounded-[12px] bg-(--ui-fill) transition-shadow duration-150 focus-within:shadow-[inset_0_0_0_1px_var(--ui-ink-3)] in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)]"
     >
       <ComposerPrimitive.TriggerPopoverRoot>
         {commands?.length ? <SlashMenu commands={commands} /> : null}
         {seen || files ? (
-          <div className="flex flex-wrap items-center gap-2 px-3 pt-3 empty:hidden">
+          <div className="flex flex-wrap items-center gap-1.5 px-2 pt-2 empty:hidden">
             {seen}
             {files ? (
               <ComposerPrimitive.Attachments>
@@ -1045,11 +1046,11 @@ function Composer({
           disabled={!!closed}
           placeholder={closed ?? placeholder ?? "Ask the agent"}
           aria-label="Message"
-          className="w-full resize-none border-0 bg-transparent px-4 pt-3.5 pb-1.5 text-[14.5px]/[1.5] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) disabled:cursor-not-allowed disabled:placeholder:text-(--ui-ink-2)"
+          className="w-full resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[14.5px]/[1.5] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) disabled:cursor-not-allowed disabled:placeholder:text-(--ui-ink-2)"
         >
           <MessageInput rows={1} maxRows={12} />
         </ComposerPrimitive.Input>
-        <div className="flex min-h-11 items-center gap-2 px-2.5 pb-2.5">
+        <div className="flex min-h-10 items-center gap-1 px-1.5 pb-1.5">
           {files ? (
             <ComposerPrimitive.AddAttachment
               multiple
