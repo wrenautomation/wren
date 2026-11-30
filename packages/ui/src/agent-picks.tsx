@@ -17,6 +17,8 @@ export interface PickOption {
   label: string;
   /** One line under the label. */
   hint?: string;
+  /** The chip's words when shorter than the row's (the menu keeps `label`). */
+  chip?: string;
   /** Drops a guard (bypass): the chip and row read in the warn tone. */
   warn?: boolean;
 }
@@ -47,7 +49,7 @@ export function AgentPick({
         )}
       >
         {on?.warn ? <Icon name="warn" size={13} /> : null}
-        <span className="whitespace-nowrap">{on?.label ?? value}</span>
+        <span className="whitespace-nowrap">{on?.chip ?? on?.label ?? value}</span>
         <Icon name="down" size={12} className="text-(--ui-ink-3)" />
       </PopoverTrigger>
       <PopoverContent

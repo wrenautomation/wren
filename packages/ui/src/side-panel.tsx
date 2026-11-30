@@ -184,15 +184,15 @@ export function PanelButton({
       )}
       onClick={onToggle}
     >
-      <Icon name="chat" size={15} />
+      <Icon name="agent" size={15} />
       {compact ? null : "Agent"}
     </button>
   );
 }
 
 /**
- * The door under pills, on a computer: a plain ink circle at the page's lower right (v116 `.orb`,
- * no gradient). Hidden while the panel is open; focus comes back to it on close.
+ * The door on a computer, every frame: a paper circle at the lower right with the agent's mark
+ * (Notion AI's corner button). Hidden while the panel is open; focus comes back to it on close.
  */
 export function AgentCircle({ open, onToggle }: PanelDoor) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -211,12 +211,12 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
       tabIndex={open ? -1 : undefined}
       {...tipProps("Ask the agent about this page", { side: "left" })}
       className={cx(
-        "fixed right-[22px] bottom-[22px] z-30 grid size-[46px] place-items-center rounded-full bg-(--ui-ink) text-(--ui-on-ink) shadow-(--ui-lift) transition-[opacity,scale] duration-150 ease-(--ui-ease) hover:opacity-90 active:scale-[.97] motion-reduce:transition-none max-[900px]:hidden",
+        "fixed right-[22px] bottom-[22px] z-30 grid size-[46px] place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink) shadow-[var(--ui-raise),var(--ui-lift)] transition-[opacity,scale,translate] duration-150 ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.97] motion-reduce:transition-none max-[900px]:hidden",
         open && "pointer-events-none scale-90 opacity-0",
       )}
       onClick={onToggle}
     >
-      <Icon name="chat" size={18} />
+      <Icon name="agent" size={22} />
     </button>
   );
 }

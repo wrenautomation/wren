@@ -460,14 +460,9 @@ export function AppShell({
             )}
           >
             {agent ? (
-              // a phone in an app: the top bar holds it
-              // pills: the circle at the lower right holds it on a computer
+              // a phone in an app: the top bar holds it; a computer: the circle at the lower right
               <span
-                className={cx(
-                  "contents",
-                  nav && app && "max-[900px]:hidden",
-                  pilled && "min-[901px]:hidden",
-                )}
+                className={cx("contents min-[901px]:hidden", nav && app && "max-[900px]:hidden")}
               >
                 <PanelButton {...agent} />
               </span>
@@ -479,7 +474,6 @@ export function AppShell({
         {folded ? (
           // Folded, his buttons wait behind one: the sidebar is only as wide as an icon.
           <div className="z-10 hidden flex-col items-center gap-1 border-t border-(--ui-hair) py-2.5 pl-(--ui-frame) [grid-area:me] min-[901px]:mb-(--ui-frame) min-[901px]:flex">
-            {agent ? <PanelButton {...agent} compact side="right" /> : null}
             {custom}
             {actions ? (
               <Popover>
@@ -639,7 +633,7 @@ export function AppShell({
           <PanelDock.Provider value={pilled}>{aside}</PanelDock.Provider>
         </div>
       </div>
-      {pilled && agent ? <AgentCircle {...agent} /> : null}
+      {agent ? <AgentCircle {...agent} /> : null}
       {nav ? (
         <>
           <PhonePull on={phone && !deep} app={!!app} />

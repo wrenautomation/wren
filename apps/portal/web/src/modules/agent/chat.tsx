@@ -72,7 +72,13 @@ const EFFORT: readonly PickOption[] = [
 function effortOptions(now: string | undefined): readonly PickOption[] {
   const name = EFFORT.find((o) => o.value === now)?.label;
   return [
-    { value: "", label: name ? `${name} · default` : "Default", hint: "The model's own level" },
+    {
+      value: "",
+      label: name ? `${name} · default` : "Default",
+      // the chip: the level alone, so the composer's foot stays one row at 440
+      chip: name ?? "Default",
+      hint: "The model's own level",
+    },
     ...EFFORT,
   ];
 }

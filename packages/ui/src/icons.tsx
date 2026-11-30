@@ -185,6 +185,8 @@ const ICONS = {
   globe: Globe,
   book: brandIcon("book"),
   chat: brandIcon("chat"),
+  /** the agent's door and head (WA-1469: its own mark goes here) */
+  agent: brandIcon("chat"),
   sparkle: brandIcon("sparkle"),
   stack: Layers,
   mic: Mic,
