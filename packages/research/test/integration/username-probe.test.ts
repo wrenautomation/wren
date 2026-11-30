@@ -12,6 +12,7 @@ import {
   type ProbeFinding,
   queueUsernameProbe,
   readUsernameProbe,
+  spendResidential,
   writeProbeFindings,
 } from "../../src/people/username-probe.js";
 import { usernameProbes } from "../../src/username-probes-schema.js";
@@ -91,6 +92,55 @@ describe("queueUsernameProbe", () => {
       queueUsernameProbe(pg.db, ask),
     ]);
     expect(got.filter((g) => g.status === "fulfilled")).toHaveLength(1);
+  });
+});
+
+describe("spendResidential", () => {
+  const capAt = (n: number) =>
+    pg.db.execute(sql`
+      insert into limits (name, client, per_day, updated_by) values ('research.username-probe-residential', null, ${n}, 'test')`);
+  const row = async (residentialChecks = 0, hoursAgo = 0) => {
+    const [r] = await pg.db
+      .insert(usernameProbes)
+      .values({
+        kind: "probe",
+        username: "a",
+        why: "w",
+        by: "t",
+        sitesHash: "h",
+        residentialChecks,
+        at: new Date(Date.now() - hoursAgo * 3_600_000),
+      })
+      .returning({ id: usernameProbes.id });
+    return (r as { id: number }).id;
+  };
+  const checksOn = async (id: number) =>
+    (await pg.db.select().from(usernameProbes).where(eq(usernameProbes.id, id)))[0]
+      ?.residentialChecks;
+
+  it("grants what is left in 24 hours and writes it on the row before the send", async () => {
+    await capAt(10);
+    await row(4);
+    await row(50, 25);
+    const id = await row();
+    expect(await spendResidential(pg.db, id, 9)).toBe(6);
+    expect(await checksOn(id)).toBe(6);
+    expect(await spendResidential(pg.db, id, 3)).toBe(0);
+  });
+
+  it("a self-check site costs 2; an odd unit left is not spent", async () => {
+    await capAt(5);
+    const id = await row();
+    expect(await spendResidential(pg.db, id, 45, 2)).toBe(2);
+    expect(await checksOn(id)).toBe(4);
+  });
+
+  it("two callers never take more than the cap", async () => {
+    await capAt(5);
+    const a = await row();
+    const b = await row();
+    const got = await Promise.all([spendResidential(pg.db, a, 5), spendResidential(pg.db, b, 5)]);
+    expect(got.reduce((x, y) => x + y, 0)).toBe(5);
   });
 });
 

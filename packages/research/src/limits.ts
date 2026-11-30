@@ -117,6 +117,16 @@ export const USERNAME_PROBE_LIMIT: LimitDef = {
   scope: "wren",
 };
 
+/** The probe's residential exit (WA-1477): site checks sent through DataImpulse, over 24 hours. */
+export const USERNAME_RESIDENTIAL_LIMIT: LimitDef = {
+  name: "research.username-probe-residential",
+  unit: "site checks through the residential exit in 24 hours",
+  why: "DataImpulse bills $1 a GB and a site check is about 45 KB (11-30), so 1000 is about $0.05 a day",
+  perDay: 1000,
+  burst: null,
+  scope: "wren",
+};
+
 /** A signal collector's subjects a day: one pool for Wren and every client (`collectorRoom`). */
 const collectorLimit = (c: Pick<Collector, "name" | "bucket">): LimitDef =>
   bucket(`research.signals.${c.name}`, c.bucket, "shared", `${c.name} subjects`, "signal reads");
@@ -134,6 +144,7 @@ export const RESEARCH_LIMITS: readonly LimitDef[] = [
   TRIGGERS_LIMIT,
   TEAM_LIMIT,
   USERNAME_PROBE_LIMIT,
+  USERNAME_RESIDENTIAL_LIMIT,
   ...COLLECTORS.map(collectorLimit),
 ];
 

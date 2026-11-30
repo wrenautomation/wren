@@ -12,10 +12,12 @@ import { profileFindings } from "@wren/core/profiles-schema";
 import { atomic, type Queryable } from "@wren/db";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { pgSafe } from "../findings.js";
-import { USERNAME_PROBE_LIMIT } from "../limits.js";
+import { USERNAME_PROBE_LIMIT, USERNAME_RESIDENTIAL_LIMIT } from "../limits.js";
 import { documents } from "../schema.js";
 import {
   type UsernameCanaryVerdict,
+  type UsernameExit,
+  type UsernameExitVerdict,
   type UsernameSiteResult,
   usernameProbes,
 } from "../username-probes-schema.js";
@@ -44,16 +46,35 @@ export const USERNAME_SITES_HASH = createHash("sha256")
 export interface ProbeAnswer {
   maigret: string;
   seconds: number;
+  /** absent from boxes before WA-1477: direct */
+  exit?: UsernameExit;
   sites: Record<string, UsernameSiteResult>;
 }
 export interface SelfCheckAnswer {
   maigret: string;
   seconds: number;
+  exit?: UsernameExit;
   sites: Record<string, { issues: string[]; recommendations: string[] }>;
 }
+/** `exit` by name only: the proxy login lives in the box container's env, never in a request */
+export interface BoxAsk {
+  exit?: UsernameExit;
+  /** a subset of the site list; absent = all */
+  sites?: readonly string[];
+}
 export interface UsernameBox {
-  probe(username: string, proxy?: string | null): Promise<ProbeAnswer>;
-  selfCheck(proxy?: string | null): Promise<SelfCheckAnswer>;
+  probe(username: string, ask?: BoxAsk): Promise<ProbeAnswer>;
+  selfCheck(ask?: BoxAsk): Promise<SelfCheckAnswer>;
+}
+
+/** The site list, or only the named sites of it. */
+export function sitesDb(names?: readonly string[]) {
+  if (!names) return USERNAME_SITES;
+  const all = USERNAME_SITES.sites as Record<string, unknown>;
+  return {
+    ...USERNAME_SITES,
+    sites: Object.fromEntries(names.filter((n) => n in all).map((n) => [n, all[n]])),
+  };
 }
 
 /** The box server over HTTP. A non-2xx (busy 503, cut 504) throws: the step retries. */
@@ -69,12 +90,103 @@ export function usernameBox(url = USERNAME_PROBE_URL, fetchFn: typeof fetch = fe
     if (!res.ok) throw new Error(`username box ${path}: ${res.status} ${text.slice(0, 500)}`);
     return JSON.parse(text) as T;
   };
-  const db = USERNAME_SITES as unknown as Record<string, unknown>;
   return {
-    probe: (username, proxy) =>
-      post("/probe", { username, db, timeout: 15, retries: 1, ...(proxy ? { proxy } : {}) }),
-    selfCheck: (proxy) => post("/selfcheck", { db, ...(proxy ? { proxy } : {}) }),
+    probe: (username, ask = {}) =>
+      post("/probe", {
+        username,
+        db: sitesDb(ask.sites),
+        timeout: 15,
+        retries: 1,
+        exit: ask.exit ?? "direct",
+      }),
+    selfCheck: (ask = {}) =>
+      post("/selfcheck", { db: sitesDb(ask.sites), exit: ask.exit ?? "direct" }),
   };
+}
+
+// ---- the residential exit (Decision 3, WA-1477) ----------------------------------------
+
+/**
+ * Takes up to `count` site checks from the daily residential cap and writes them on the row
+ * before the send, so failed and retried sends count too. `per`: requests a site check makes
+ * (a self-check sends 2: a claimed and an unclaimed name). Returns the site checks granted.
+ */
+export async function spendResidential(
+  db: Queryable,
+  rowId: number,
+  count: number,
+  per = 1,
+): Promise<number> {
+  if (count <= 0) return 0;
+  const max = (await limitOf(db, null, USERNAME_RESIDENTIAL_LIMIT)).perDay;
+  return atomic(db, async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('username_probes_residential'))`);
+    const [{ used } = { used: 0 }] = (await tx.execute(sql`
+      select coalesce(sum(residential_checks), 0)::int used from username_probes
+      where at > now() - interval '24 hours'`)) as unknown as { used: number }[];
+    const granted = Math.max(0, Math.min(count, Math.floor((max - used) / per)));
+    if (granted)
+      await tx
+        .update(usernameProbes)
+        .set({ residentialChecks: sql`${usernameProbes.residentialChecks} + ${granted * per}` })
+        .where(eq(usernameProbes.id, rowId));
+    return granted;
+  });
+}
+
+/**
+ * Sites to check again through the residential exit: the box IP gave `unknown`, and the last
+ * canary passed the site through the proxy. A proxy can get a consent or captcha page that reads
+ * as `available`, so only a site whose proxied self-check passed is trusted.
+ */
+export function recheckSites(
+  sites: Record<string, UsernameSiteResult>,
+  canary: { sites: Record<string, UsernameCanaryVerdict> } | null,
+): string[] {
+  return Object.entries(sites)
+    .filter(([name, r]) => {
+      const v = canary?.sites[name];
+      return r.status === "unknown" && v?.verdict !== "broken" && v?.residential?.verdict === "ok";
+    })
+    .map(([name]) => name);
+}
+
+/** What the recheck step did: the answer for the sites sent, or why some were not sent. */
+export interface Recheck {
+  asked: string[];
+  sent: string[];
+  answer: ProbeAnswer | null;
+  /** why `asked` sites were not sent or not answered */
+  note: string | null;
+}
+
+/**
+ * The box IP's answers with the recheck's: a residential answer that is not `unknown` wins.
+ * Each rechecked site keeps both whole answers in `exits`; one not sent says why in `recheck`.
+ */
+export function withResidential(
+  direct: Record<string, UsernameSiteResult>,
+  recheck: Recheck,
+): Record<string, UsernameSiteResult> {
+  const out: Record<string, UsernameSiteResult> = {};
+  const asked = new Set(recheck.asked);
+  for (const [name, r] of Object.entries(direct)) {
+    const rr = recheck.answer?.sites[name];
+    if (rr) {
+      const exits = { direct: r, residential: rr };
+      out[name] =
+        rr.status === "unknown"
+          ? { ...r, exit: "direct", exits }
+          : { ...rr, exit: "residential", exits };
+    } else if (asked.has(name)) {
+      out[name] = {
+        ...r,
+        exit: "direct",
+        recheck: recheck.note ?? "not answered on the residential exit",
+      };
+    } else out[name] = { ...r, exit: "direct" };
+  }
+  return out;
 }
 
 // ---- queue -----------------------------------------------------------------------------
@@ -180,7 +292,7 @@ export async function readUsernameProbe(db: Queryable, probeId: number) {
  * site's status `unknown`: the exit was refused. The rest (a claimed name not seen, an unclaimed
  * one seen, an error) mean the site's check no longer reads the page right.
  */
-export function canaryVerdict(issues: string[]): UsernameCanaryVerdict["verdict"] {
+export function canaryVerdict(issues: string[]): UsernameExitVerdict["verdict"] {
   if (!issues.length) return "ok";
   const refused = issues.every(
     (i) => i.startsWith("Error checking") || i.startsWith("Cannot connect"),
@@ -188,13 +300,31 @@ export function canaryVerdict(issues: string[]): UsernameCanaryVerdict["verdict"
   return refused ? "refused" : "broken";
 }
 
-export function canaryResults(a: SelfCheckAnswer): Record<string, UsernameCanaryVerdict> {
+const exitVerdict = (
+  s: { issues: string[]; recommendations: string[] } | undefined,
+): UsernameExitVerdict =>
+  s
+    ? { verdict: canaryVerdict(s.issues), issues: s.issues, recommendations: s.recommendations }
+    : { verdict: "broken", issues: ["not in the self-check's answer"], recommendations: [] };
+
+/**
+ * Per site: the box IP's verdict and, beside it, the residential one. `residential` null: that
+ * check did not run (`note` says why), so every site reads `unchecked` there.
+ */
+export function canaryResults(
+  direct: SelfCheckAnswer,
+  residential: SelfCheckAnswer | null = null,
+  note: string | null = null,
+): Record<string, UsernameCanaryVerdict> {
   const out: Record<string, UsernameCanaryVerdict> = {};
   for (const name of Object.keys(USERNAME_SITES.sites)) {
-    const s = a.sites[name];
-    out[name] = s
-      ? { verdict: canaryVerdict(s.issues), issues: s.issues, recommendations: s.recommendations }
-      : { verdict: "broken", issues: ["not in the self-check's answer"], recommendations: [] };
+    const r = residential?.sites[name];
+    out[name] = {
+      ...exitVerdict(direct.sites[name]),
+      residential: r
+        ? exitVerdict(r)
+        : { verdict: "unchecked", why: note ?? "not in the residential self-check" },
+    };
   }
   return out;
 }
@@ -202,11 +332,19 @@ export function canaryResults(a: SelfCheckAnswer): Record<string, UsernameCanary
 /** The last finished canary's verdicts; null before the first one (every site trusted). */
 export async function lastCanary(
   db: Queryable,
+  /** a canary's own row, left out when it reads the one before it */
+  notId?: number,
 ): Promise<{ id: number; at: Date; sites: Record<string, UsernameCanaryVerdict> } | null> {
   const [row] = await db
     .select({ id: usernameProbes.id, at: usernameProbes.at, results: usernameProbes.results })
     .from(usernameProbes)
-    .where(and(eq(usernameProbes.kind, "canary"), eq(usernameProbes.state, "done")))
+    .where(
+      and(
+        eq(usernameProbes.kind, "canary"),
+        eq(usernameProbes.state, "done"),
+        notId === undefined ? undefined : sql`${usernameProbes.id} <> ${notId}`,
+      ),
+    )
     .orderBy(desc(usernameProbes.at))
     .limit(1);
   if (!row?.results) return null;
@@ -259,27 +397,31 @@ export function withCanary(
   return out;
 }
 
-export async function finishCanary(
-  db: Queryable,
-  o: { why: string; by: string; answer: SelfCheckAnswer; results: Record<string, unknown> },
-): Promise<number> {
+/** The canary's row, `running`: the residential cap counts on it before the send. */
+export async function openCanary(db: Queryable, o: { why: string; by: string }): Promise<number> {
   const [row] = await db
     .insert(usernameProbes)
-    .values({
-      kind: "canary",
-      username: "-",
-      why: o.why,
-      by: o.by,
-      maigret: o.answer.maigret,
-      sitesHash: USERNAME_SITES_HASH,
-      state: "done",
-      seconds: o.answer.seconds,
-      results: pgSafe(o.results) as Record<string, UsernameCanaryVerdict>,
-      doneAt: sql`now()`,
-    })
+    .values({ kind: "canary", username: "-", why: o.why, by: o.by, sitesHash: USERNAME_SITES_HASH })
     .returning({ id: usernameProbes.id });
   if (!row) throw new Error("canary row not written");
   return row.id;
+}
+
+export async function finishCanary(
+  db: Queryable,
+  canaryId: number,
+  o: { answer: SelfCheckAnswer; seconds: number; results: Record<string, UsernameCanaryVerdict> },
+) {
+  await db
+    .update(usernameProbes)
+    .set({
+      maigret: o.answer.maigret,
+      state: "done",
+      seconds: o.seconds,
+      results: pgSafe(o.results) as Record<string, UsernameCanaryVerdict>,
+      doneAt: sql`now()`,
+    })
+    .where(eq(usernameProbes.id, canaryId));
 }
 
 // ---- the probe's row -------------------------------------------------------------------
@@ -289,12 +431,14 @@ export async function recordProbe(
   probeId: number,
   answer: ProbeAnswer,
   sites: Record<string, UsernameSiteResult>,
+  /** both exits' run time */
+  seconds = answer.seconds,
 ) {
   await db
     .update(usernameProbes)
     .set({
       maigret: answer.maigret,
-      seconds: answer.seconds,
+      seconds,
       results: pgSafe(sites),
       state: "done",
       error: null,

@@ -100,9 +100,16 @@ The Weaver proxy is the DataImpulse relay. Measured: it gives the same hits as h
 |---|---|---|
 | a. Box IP only | $0, no new secret | Sites the box IP loses stay `unknown` until it recovers |
 | b. Residential for every probe | One exit, varies less over a day | 2 more sites refused; $0.002 a probe; the vendor login on the box |
-| **c. Box IP first, residential per site when the canary marks the site refused on the box IP (recommended)** | Box IP where it works; residential only where it is needed: a few sites, a fraction of $0.002 a probe | Two requests per probe on a bad day; the vendor login on the box |
+| **c. Box IP first, residential per site (chosen 11-30)** | Box IP where it works; residential only where it is needed: a few sites, a fraction of $0.002 a probe | Two requests per probe on a bad day; the vendor login on the box |
 
-The relay runs on the Mac's loopback; the box cannot reach it. So b and c put the DataImpulse login on the box: a new SSM parameter, outside the credvault gate, read by the probe service only. That and the spend are William's call. Until he says yes, the build is a: the server already takes an optional `proxy`, and a refused site reads `unknown`.
+The relay runs on the Mac's loopback; the box cannot reach it. So b and c put the DataImpulse login on the box: a new SSM parameter, outside the credvault gate, read by the probe service only.
+
+**Chosen: c** (William, 11-30: "store the login and the traffic spend icnreasing is fine as longa s it doens't explode"). Built (WA-1477):
+
+- The login: SSM `/wren/prod/username-probe-proxy` (SecureString, US exits via the `__cr.us` login suffix), in Terraform with `ignore_changes`; the box role reads it. The unit puts it in the container's env only. A request names the exit (`exit: "residential"`), so the login is never in a request, a journal or a row. The server replaces the URL, login and password with `[residential]` in every reply, since Maigret puts exception text in results.
+- The trigger, refined: the canary runs the self-check on every site through the proxy too (about 4 MB a day). A probe sends a site again through the proxy when the box IP said `unknown` now and the last canary passed that site on the proxy. The afternoon loss came after a clean canary, so "refused at the canary" alone would miss it. A proxy can get a consent or captcha page that reads as `available`, so only a site whose proxied self-check passed is trusted. Beacons and SlideShare, refused on both, cost nothing.
+- The cap: limit `research.username-probe-residential`, 1000 site checks in a rolling 24 h (a self-check site counts 2), about $0.05 a day at the measured 45 KB a site check. Each send writes its count on the row first (`residential_checks`), so failed and retried sends count. Over the cap: the site keeps the box IP's answer and says why in `recheck`.
+- Spend shows on DataImpulse's own dashboard and draws on the same prepaid balance as Weaver's reads. `credvault gate usage` does not see it: the box goes to DataImpulse direct.
 
 ## Decision 4: which hits become findings
 
@@ -127,8 +134,10 @@ Either is reversible: every hit is in `username_probes`.
 
 - Image `wren-username-probe:0.6.7-<hash of the build files>`, from `python:3.12.8-slim` and `pip install maigret==0.6.7`. Dockerfile and `server.py` live in the script as heredocs. Same image running: left alone.
 - `--network host`, `127.0.0.1:4790`, `--memory 256m`, logs capped like nats. Up-check on `/health`; exit 1 if it does not answer in 20 s.
-- `POST /probe {username, db: {engines, sites}, timeout, retries, proxy?}` → `{maigret, seconds, sites: {<name>: UsernameSiteResult}}`. Parsing is on, so `ids` carries the profile fields Maigret reads (fullname, bio, links). Each probe runs in a child process.
-- `POST /selfcheck {db, proxy?}` → Maigret's own `self_check` (`auto_disable=False`): per site, its issues.
+- `POST /probe {username, db: {engines, sites}, timeout, retries, exit?: direct|residential}` → `{maigret, seconds, exit, sites: {<name>: UsernameSiteResult}}`. Parsing is on, so `ids` carries the profile fields Maigret reads (fullname, bio, links). Each probe runs in a child process.
+- `POST /selfcheck {db, exit?}` → Maigret's own `self_check` (`auto_disable=False`): per site, its issues.
+- `exit: "residential"` on a box with no login: 409. `/health` says `residential: true|false`.
+- The login: `box-username-probe.sh [region] [param]` reads the SSM parameter into `exit.env` (mode 600) and the container's `--env-file`. A missing or `{}` parameter: direct only. Any other read error keeps the exit it had. A changed login restarts the container (label `exit-env`, its hash).
 - One run at a time. A second request waits up to 120 s, then gets 503. A run is cut at 600 s (504). `/health` answers outside the lock.
 - `deploy.sh`: `bg username-probe box_script username-probe box-username-probe.sh` in phase "migrate", and `username-probe` joins the last `await` with listmonk and front door. The worker is live by then, so a failed unit fails the run but holds back nothing.
 
@@ -139,7 +148,8 @@ Either is reversible: every hit is in `username_probes`.
 - A `personId` with no `profileId`: the profile whose `handle:<platform>` key matches the probed username on that person's accounts; none matches: no profile.
 - The service calls the box (4 tries, 30 s apart) and writes the results and `done`, or `failed` with the error. The call's timeout is 750 s (the 120 s wait plus the 600 s cap, plus margin).
 - Then the reader on the known accounts' link pages and bios (kept in `documents`, kind `profile`), and the scores (section 5).
-- A site the latest canary marks `broken` reads `unchecked`, whatever the box said; the box's answer stays in its `error`. With the residential exit on (Decision 3), a site marked refused on the box IP goes in a second request with `proxy`.
+- A site the latest canary marks `broken` reads `unchecked`, whatever the box said; the box's answer stays in its `error`.
+- Three steps (Decision 3 c): `box` (the box IP, 4 tries); `residential` (never throws, never retried: the sites `recheckSites` picks, under the cap, in one request with `exit: "residential"`); `record`. A residential answer that is not `unknown` wins; each rechecked site keeps both whole answers in `exits`, and `exit` names the one shown.
 - Cap: limit `research.username-probe` (`wren limits`), default 200 in a rolling 24 h, counts kind `probe` only, under an advisory lock. Over it, the queue refuses with `daily cap reached: <n> of <max> probes in the last 24 hours`.
 
 ### 4. Table `username_probes` (`packages/research/src/username-probes-schema.ts`, built)
@@ -155,7 +165,8 @@ Either is reversible: every hit is in `username_probes`.
 | maigret, sites_hash | the Maigret release and the site list's hash |
 | state | `running`, `done`, `failed` |
 | seconds | the box's run time |
-| results | jsonb: every site's whole result, hits and misses |
+| results | jsonb: every site's whole result, hits and misses; `exit`, and `exits` with both answers when rechecked |
+| residential_checks | site checks sent through the proxy, written before each send (0412) |
 | links | jsonb: what the reader found per account |
 | error | text |
 
@@ -184,8 +195,8 @@ Only for a probe with a profile. One example per case:
 ### 7. Canary (daily)
 
 - An `rt.schedules` row `username-probe-canary`, cron `0 9 * * *` America/New_York, handler `UsernameProbe/canary`.
-- It sends `/selfcheck` on the box IP; with Decision 3 on, it checks the sites that failed again with `proxy`.
-- One `username_probes` row, kind `canary`. Per site: `ok`, `refused on the box IP`, or `broken`.
+- It opens its row (`running`), sends `/selfcheck` on the box IP (4 tries), then on every site with `exit: "residential"` under the cap (never throws), then finishes the row.
+- One `username_probes` row, kind `canary`. Per site: `ok`, `refused` (on the box IP) or `broken`, and beside it `residential`: the same verdict on the proxy, or `unchecked` with why.
 - Before the first canary, every site is trusted. A site can break and read wrong for up to 24 h.
 - A site newly broken or refused, or back to ok: one message to the notifier (#ops), each site with its issue. A broken site reads `unchecked` until a green canary.
 
@@ -215,6 +226,7 @@ The agent's tool. It queues the row, sends it, then reads the row every 3 s unti
 
 - New: `username-sites.ts` and core `username-site-labels.ts` (both from `scripts/username-sites.mjs`), `username-probes-schema.ts` (+ `packages/db/drizzle.config.ts`, migration `0411`), `people/link-in-bio.ts`, `people/username-probe.ts`, `restate/username-probe.ts`, `deploy/scripts/box-username-probe.sh`.
 - Changed: `FINDING_SOURCES` gains `probe` and `bio` with labels "Username probe" and "Link in bio"; `FINDING_SITES` gains each site's label; `foundFor` (`lead-fit.ts`); `USERNAME_PROBE_LIMIT` in `research/src/limits.ts`; `BOX_SERVICES` and the worker's research services; `deploy.sh`; the CLI's people command (`actor` passed in).
+- WA-1477 (Decision 3 c): migration `0412` (`residential_checks`), `USERNAME_RESIDENTIAL_LIMIT`, `aws_ssm_parameter.username_probe_proxy` and the box role's read (`deploy/terraform/postgres.tf`), the unit's `exit`, the service's three steps, the canary's residential self-check, the CLI's "read through the residential exit" line.
 
 ## Test plan
 
@@ -236,7 +248,9 @@ The agent's tool. It queues the row, sends it, then reads the row every 3 s unti
 
 - **Wrong person.** A taken name is often someone else. Mitigation: proof only from known accounts, scores by proof, never auto-kept, lead fit skips unkept probe rows.
 - **Site drift.** A site changes its page and reads wrong. Mitigation: the daily canary, the frozen list, a reviewed diff on update.
-- **Box IP refused.** Measured: 6 sites in one afternoon. Mitigation: the canary shows it; Decision 3 c.
+- **Box IP refused.** Measured: 6 sites in one afternoon. Mitigation: the canary shows it; Decision 3 c rechecks through the proxy.
+- **The proxy login leaks.** Mitigation: env only, a request names the exit, every reply scrubbed; the live proof searches new rows for the vendor host.
+- **Proxy spend.** Mitigation: the residential cap, counted before each send.
 - **Box memory.** 106 MB at peak for about 4 s, one probe at a time. If the box moves off the free tier or memory runs short, the unit moves with Decision 1 B.
 
 ## Build order
@@ -258,3 +272,4 @@ The agent's tool. It queues the row, sends it, then reads the row every 3 s unti
 - 2026-11-30: the Weaver proxy measured (Decision 3). Recommended c; the build is a until William says yes to the box holding the DataImpulse login and the spend. Option C (Lambda) is no longer the way out of a ban.
 - 2026-11-30: Decision 4 A (every hit on a profile is a `found` row), open for William.
 - 2026-11-30: built. The cap is limit `research.username-probe` over a rolling 24 h, not a setting. The CLI queues the row and polls; the service takes only the row id. Ref is `link:<platform>:<username>`, so two sites on one account make one row. A hit showing another full name scores 0.05; bio links 0.8, one page on 0.7. The integration test found an untyped parameter in the other-writer update; fixed with a cast.
+- 2026-11-30: Decision 3 c chosen by William; built (WA-1477). The login is in SSM `/wren/prod/username-probe-proxy`, in the container's env only. The trigger is widened from "refused at the canary" to "unknown now, and the canary passed the site on the proxy", because the measured afternoon loss came after a clean canary. Cap: `research.username-probe-residential`, 1000 site checks in 24 h, counted before each send in `residential_checks` (migration 0412).

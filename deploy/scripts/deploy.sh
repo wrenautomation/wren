@@ -65,7 +65,7 @@ bg pgbouncer box_script pgbouncer box-pgbouncer.sh
 bg nats box_script nats box-nats.sh
 bg listmonk box_script listmonk box-listmonk.sh us-east-1
 bg front-door box_script front-door box-front-door.sh us-east-1
-bg username-probe box_script username-probe box-username-probe.sh
+bg username-probe box_script username-probe box-username-probe.sh us-east-1
 pnpm db:migrate
 await cli
 # templates: each changed file in packages/templates/defaults as a default version, in every database.

@@ -64,6 +64,19 @@ resource "aws_ssm_parameter" "listmonk" {
   }
 }
 
+# The username probe's residential exit (deploy/scripts/box-username-probe.sh, WA-1477): the
+# DataImpulse proxy URL, read by that unit only. Set by hand; imported before the apply that grants it.
+resource "aws_ssm_parameter" "username_probe_proxy" {
+  name        = "${local.ssm_root}/username-probe-proxy"
+  description = "DataImpulse residential proxy URL (US exits) for the box username-probe unit only (WA-1477)"
+  type        = "SecureString"
+  value       = "{}"
+
+  lifecycle {
+    ignore_changes = [value, description]
+  }
+}
+
 resource "aws_security_group" "pg" {
   name        = "${local.prefix}-pg"
   description = "Postgres over TLS from anywhere; no SSH (use SSM Session Manager)"
@@ -172,7 +185,7 @@ locals {
     # The box worker runs with the Lambda's env, roster and mailboxes, plus its own.
     [aws_ssm_parameter.env.arn, aws_ssm_parameter.env_2.arn, aws_ssm_parameter.env_3.arn, aws_ssm_parameter.keystore.arn],
     [aws_ssm_parameter.roster.arn, aws_ssm_parameter.mailboxes.arn, aws_ssm_parameter.box.arn],
-    [aws_ssm_parameter.listmonk.arn],
+    [aws_ssm_parameter.listmonk.arn, aws_ssm_parameter.username_probe_proxy.arn],
   )
 }
 

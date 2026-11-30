@@ -424,8 +424,11 @@ export function registerPeople(
           const unread = Object.entries(results).filter(([, r]) =>
             ["unknown", "unchecked"].includes((r as { status?: string }).status ?? ""),
           );
+          const proxied = Object.entries(results).filter(
+            ([, r]) => (r as { exit?: string }).exit === "residential",
+          );
           console.log(
-            `${claimed.length} of ${Object.keys(results).length} sites have ${row.username} (${row.seconds} s). ${unread.length} could not be read: ${unread.map(([n]) => n).join(", ") || "none"}.`,
+            `${claimed.length} of ${Object.keys(results).length} sites have ${row.username} (${row.seconds} s). ${unread.length} could not be read: ${unread.map(([n]) => n).join(", ") || "none"}.${proxied.length ? ` Read through the residential exit: ${proxied.map(([n]) => n).join(", ")}.` : ""}`,
           );
           for (const f of findings)
             console.log(

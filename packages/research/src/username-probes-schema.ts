@@ -36,14 +36,28 @@ export interface UsernameSiteResult {
   query_time: number | null;
   error: { type: string; desc: string } | null;
   tags: string[];
+  /** which exit gave this answer; absent = `direct` (rows before WA-1477) */
+  exit?: UsernameExit;
+  /** both exits' whole answers, when the site was checked again through `residential` */
+  exits?: { direct: UsernameSiteResult; residential?: UsernameSiteResult };
+  /** a recheck was due but not sent: the daily cap, or the recheck failed */
+  recheck?: string;
 }
 
-/** One site in a canary row: Maigret's `self_check` issues, read as one verdict. */
-export interface UsernameCanaryVerdict {
+/** `direct`: the box's own IP; `residential`: the DataImpulse proxy (Decision 3, WA-1477) */
+export type UsernameExit = "direct" | "residential";
+
+/** Maigret's `self_check` issues for one site on one exit, read as one verdict. */
+export interface UsernameExitVerdict {
   /** `refused`: the exit was turned away; `broken`: the site's check reads the page wrong */
   verdict: "ok" | "refused" | "broken";
   issues: string[];
   recommendations: string[];
+}
+
+/** One site in a canary row: the box IP's verdict; `residential`: the same check through the proxy. */
+export interface UsernameCanaryVerdict extends UsernameExitVerdict {
+  residential?: UsernameExitVerdict | { verdict: "unchecked"; why: string };
 }
 
 export const usernameProbes = pgTable(
@@ -66,6 +80,9 @@ export const usernameProbes = pgTable(
       .notNull()
       .default("running"),
     seconds: real("seconds"),
+    /** site checks sent through the residential exit, counted before each send (a self-check: 2 a
+     * site); the daily cap sums it */
+    residentialChecks: integer("residential_checks").notNull().default(0),
     /** every site's result, claimed or not, keyed by Maigret's site name; a canary's verdicts */
     results: jsonb("results").$type<Record<string, UsernameSiteResult | UsernameCanaryVerdict>>(),
     /** what the link-in-bio reader found per known account, keyed `platform:handle` */

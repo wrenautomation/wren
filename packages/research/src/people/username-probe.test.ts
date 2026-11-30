@@ -10,9 +10,11 @@ import {
   canaryResults,
   canaryVerdict,
   probeFindings,
+  recheckSites,
   usernameBox,
   usernameOf,
   withCanary,
+  withResidential,
 } from "./username-probe.js";
 
 const hit = (url: string, ids: Record<string, unknown> | null = null): UsernameSiteResult => ({
@@ -84,6 +86,113 @@ describe("canaryResults", () => {
       verdict: "broken",
       issues: ["not in the self-check's answer"],
       recommendations: [],
+      residential: { verdict: "unchecked", why: "not in the residential self-check" },
+    });
+  });
+
+  it("puts the residential verdict beside the box IP's, never over it", () => {
+    const [first, second] = Object.keys(USERNAME_SITES.sites) as [string, string];
+    const refused = { issues: [`Error checking ${first}: timeout`], recommendations: [] };
+    const r = canaryResults(
+      { maigret: "0.6.7", seconds: 6, sites: { [first]: refused, [second]: refused } },
+      {
+        maigret: "0.6.7",
+        seconds: 9,
+        exit: "residential",
+        sites: { [first]: { issues: [], recommendations: [] }, [second]: refused },
+      },
+    );
+    expect(r[first]?.verdict).toBe("refused");
+    expect(r[first]?.residential?.verdict).toBe("ok");
+    expect(r[second]?.residential?.verdict).toBe("refused");
+  });
+
+  it("no residential run: every site says why", () => {
+    const r = canaryResults(
+      { maigret: "0.6.7", seconds: 6, sites: {} },
+      null,
+      "daily residential cap reached",
+    );
+    expect(Object.values(r).every((s) => s.residential?.verdict === "unchecked")).toBe(true);
+    expect(Object.values(r)[0]?.residential).toEqual({
+      verdict: "unchecked",
+      why: "daily residential cap reached",
+    });
+  });
+});
+
+describe("recheckSites", () => {
+  const passed = (verdict: UsernameCanaryVerdict["verdict"], proxied: "ok" | "refused") => ({
+    ...v(verdict),
+    residential: v(proxied),
+  });
+  it("only unknown answers on sites the canary passed through the proxy", () => {
+    const sites = {
+      A: miss("unknown"),
+      B: miss("unknown"),
+      C: miss("unknown"),
+      D: hit("https://d.test/janedoe"),
+      E: miss("unknown"),
+    };
+    const canary = {
+      sites: {
+        A: passed("refused", "ok"),
+        B: passed("refused", "refused"),
+        C: passed("broken", "ok"),
+        D: passed("refused", "ok"),
+        E: v("ok"),
+      },
+    };
+    expect(recheckSites(sites, canary)).toEqual(["A"]);
+  });
+  it("before a canary with a residential check, nothing", () => {
+    expect(recheckSites({ A: miss("unknown") }, null)).toEqual([]);
+  });
+});
+
+describe("withResidential", () => {
+  const direct = { A: miss("unknown"), B: miss("unknown"), C: miss("unknown"), D: miss() };
+  it("a residential answer wins unless it is unknown too; both stay in exits", () => {
+    const found = hit("https://a.test/janedoe");
+    const r = withResidential(direct, {
+      asked: ["A", "B", "C"],
+      sent: ["A", "B"],
+      answer: {
+        maigret: "0.6.7",
+        seconds: 2,
+        exit: "residential",
+        sites: { A: found, B: miss("unknown") },
+      },
+      note: "daily residential cap reached",
+    });
+    expect(r.A).toMatchObject({
+      status: "claimed",
+      exit: "residential",
+      exits: { direct: direct.A, residential: found },
+    });
+    expect(r.B).toMatchObject({
+      status: "unknown",
+      exit: "direct",
+      exits: { residential: miss("unknown") },
+    });
+    expect(r.C).toMatchObject({
+      status: "unknown",
+      exit: "direct",
+      recheck: "daily residential cap reached",
+    });
+    expect(r.D).toEqual({ ...miss(), exit: "direct" });
+  });
+  it("a failed recheck keeps every box IP answer and says why", () => {
+    const r = withResidential(direct, {
+      asked: ["A"],
+      sent: [],
+      answer: null,
+      note: "residential recheck failed: 409",
+    });
+    expect(r.A).toMatchObject({
+      status: "unknown",
+      exit: "direct",
+      recheck: "residential recheck failed: 409",
     });
   });
 });
@@ -280,7 +389,7 @@ describe("probeFindings", () => {
 });
 
 describe("usernameBox", () => {
-  it("posts the frozen list and throws on a busy box", async () => {
+  it("names the exit, never a proxy; sends a subset; throws on a busy box", async () => {
     const calls: { url: string; body: Record<string, unknown> }[] = [];
     const box = usernameBox("http://box.test", (async (url: string, init: RequestInit) => {
       calls.push({ url, body: JSON.parse(String(init.body)) });
@@ -288,18 +397,20 @@ describe("usernameBox", () => {
         ? new Response(JSON.stringify({ maigret: "0.6.7", seconds: 3, sites: {} }))
         : new Response("busy", { status: 503 });
     }) as typeof fetch);
-    expect(await box.probe("janedoe", "http://proxy.test")).toEqual({
+    const [first] = Object.keys(USERNAME_SITES.sites) as [string];
+    expect(
+      await box.probe("janedoe", { exit: "residential", sites: [first, "NoSuchSite"] }),
+    ).toEqual({
       maigret: "0.6.7",
       seconds: 3,
       sites: {},
     });
     expect(calls[0]?.url).toBe("http://box.test/probe");
-    expect(calls[0]?.body).toMatchObject({
-      username: "janedoe",
-      proxy: "http://proxy.test",
-      db: USERNAME_SITES,
-    });
+    expect(calls[0]?.body).toMatchObject({ username: "janedoe", exit: "residential" });
+    const sent = calls[0]?.body.db as { sites: Record<string, unknown> } | undefined;
+    expect(Object.keys(sent?.sites ?? {})).toEqual([first]);
+    expect(calls[0]?.body).not.toHaveProperty("proxy");
     await expect(box.selfCheck()).rejects.toThrow("503 busy");
-    expect(calls[1]?.body).not.toHaveProperty("proxy");
+    expect(calls[1]?.body).toMatchObject({ exit: "direct", db: USERNAME_SITES });
   });
 });
