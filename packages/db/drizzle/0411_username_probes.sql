@@ -24,4 +24,5 @@ ALTER TABLE "username_probes" ADD CONSTRAINT "fk_username_probes_profile_id_prof
 ALTER TABLE "username_probes" ADD CONSTRAINT "fk_username_probes_person_id_creator_people" FOREIGN KEY ("person_id") REFERENCES "public"."creator_people"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "ix_username_probes_username_at" ON "username_probes" USING btree ("username","at");--> statement-breakpoint
 CREATE INDEX "ix_username_probes_kind_at" ON "username_probes" USING btree ("kind","at");--> statement-breakpoint
-CREATE INDEX "ix_username_probes_profile_id" ON "username_probes" USING btree ("profile_id");
+CREATE INDEX "ix_username_probes_profile_id" ON "username_probes" USING btree ("profile_id");--> statement-breakpoint
+CREATE INDEX "ix_username_probes_person_id" ON "username_probes" USING btree ("person_id");

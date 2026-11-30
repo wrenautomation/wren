@@ -79,6 +79,7 @@ export const usernameProbes = pgTable(
     index("ix_username_probes_username_at").on(t.username, t.at),
     index("ix_username_probes_kind_at").on(t.kind, t.at),
     index("ix_username_probes_profile_id").on(t.profileId),
+    index("ix_username_probes_person_id").on(t.personId),
     oneOf("ck_username_probes_kind", t.kind, USERNAME_PROBE_KINDS),
     oneOf("ck_username_probes_state", t.state, USERNAME_PROBE_STATES),
     foreignKey({

@@ -76,6 +76,8 @@ export const PLATFORM = {
       "every 10 minutes: drafted comments and lead fits judged by Claude Code on the desk, each answer logged beside his call",
     ProfileResearch:
       "Research this person: Exa, Google and the account look for a profile's pages elsewhere, findings kept per profile",
+    UsernameProbe:
+      "one username on 45 long-tail sites through Maigret on the box, its hits as found rows; a daily canary of every site",
     Broadcast: "one approved broadcast: started on its time, then a batch of its people per run",
     MailAccess: "Account → Mail: a client's mailboxes, its admin's step, each mailbox's sign-in",
     MailCallback: "where Google and Microsoft send a mailbox's sign-in and an admin's consent back",

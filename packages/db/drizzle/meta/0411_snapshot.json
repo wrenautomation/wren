@@ -1,5 +1,5 @@
 {
-  "id": "cf418e8c-6d1f-4429-b495-4b57f70f85d6",
+  "id": "24cea6ea-5c28-40c7-93d5-e9a02ac3f976",
   "prevId": "3c55ad56-9b7a-462e-85f2-1e98c8adbb12",
   "version": "7",
   "dialect": "postgresql",
@@ -15622,6 +15622,21 @@
           "columns": [
             {
               "expression": "profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_username_probes_person_id": {
+          "name": "ix_username_probes_person_id",
+          "columns": [
+            {
+              "expression": "person_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
