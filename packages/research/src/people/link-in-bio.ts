@@ -104,6 +104,9 @@ const decode = (s: string) =>
  * One link as an account: `https://x.com/https://x.com/jane` keeps its last URL, a bare
  * `twitter.com/jane` gets https. Null for assets and anything not http(s).
  */
+/** a platform's own link wrappers: the read's raw answer holds the real address beside them */
+const WRAPPERS = new Set(["t.co", "lnkd.in"]);
+
 export function linkOf(raw: string, title: string | null = null): BioLink | null {
   let text = decode(raw.trim());
   const last = Math.max(text.lastIndexOf("https://"), text.lastIndexOf("http://"));
@@ -118,7 +121,7 @@ export function linkOf(raw: string, title: string | null = null): BioLink | null
   } catch {
     return null;
   }
-  if (ASSET.test(u.pathname)) return null;
+  if (ASSET.test(u.pathname) || WRAPPERS.has(bareHost(u.hostname))) return null;
   const page = pageOf(u.toString(), "", NO_SUBJECT);
   if (page) return { ...page, title };
   const host = bareHost(u.hostname);

@@ -96,6 +96,12 @@ describe("linkOf", () => {
     expect(linkOf("mailto:jane@example.org")).toBeNull();
     expect(linkOf("javascript:void(0)")).toBeNull();
   });
+
+  it("drops a platform's link wrapper; the real address sits beside it", () => {
+    expect(linkOf("https://t.co/AbC123")).toBeNull();
+    expect(linkOf("https://lnkd.in/eXyZ")).toBeNull();
+    expect(linkOf("https://janedoe.example/")?.platform).toBe("site");
+  });
 });
 
 describe("linksInText", () => {
