@@ -75,6 +75,17 @@ const VIDEO = {
         },
       ],
     },
+    // a 9:16 short: the frame takes its ratio, no side bars
+    {
+      ...base,
+      id: 34,
+      body: null,
+      name: "Vertical cut for Shorts",
+      mediaUrl: "/outliers/reel.mp4",
+      posterUrl: null,
+      source: { ref: "studio:9", spans: [] },
+      ...call(null),
+    },
   ],
 };
 

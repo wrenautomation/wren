@@ -30,6 +30,8 @@ const MARK = { good: "bg-(--ui-good)", bad: "bg-(--ui-bad)" } as const;
 /** The glass play mark over a still (put in a `group` button): one look for every sample. */
 export const PLAY_MARK =
   "flex size-14 items-center justify-center rounded-full bg-black/30 text-white shadow-[0_2px_12px_rgb(0_0_0/0.25)] ring-1 ring-white/35 backdrop-blur-md transition-[background-color,scale] duration-150 ease-(--ui-ease) group-hover:scale-105 group-hover:bg-black/45 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-(--ui-focus) group-active:scale-95 motion-reduce:transition-none";
+/** Tallest a frame grows outside full screen. */
+const VIDEO_MAX_H = "min(70dvh, 44rem)";
 /** A bar button: the kit's quiet icon button. */
 export const VIDEO_BUTTON =
   "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-2) transition-colors hover:bg-(--ui-hover) hover:text-(--ui-ink) aria-pressed:bg-(--ui-accent-wash) aria-pressed:text-(--ui-active) pointer-coarse:size-11";
@@ -70,6 +72,8 @@ export function Video({
   const [muted, setMuted] = useState(false);
   const [full, setFull] = useState(false);
   const [drag, setDrag] = useState(false);
+  // the clip's own w/h: no bars; 16:9 until metadata
+  const [ratio, setRatio] = useState(16 / 9);
 
   useEffect(() => {
     const on = () => setFull(document.fullscreenElement === box.current);
@@ -102,13 +106,21 @@ export function Video({
   return (
     <div
       ref={box}
-      className={cx("flex min-w-0 flex-col", full && "bg-(--ui-paper) p-3", className)}
+      className={cx(
+        "mx-auto flex w-full min-w-0 flex-col",
+        full && "bg-(--ui-paper) p-3",
+        className,
+      )}
+      // height cap: a tall clip narrows, never past the bar's room
+      style={full ? undefined : { maxWidth: `max(20rem, calc(${VIDEO_MAX_H} * ${ratio}))` }}
     >
       <div
         className={cx(
-          "relative overflow-hidden rounded-(--ui-radius) bg-black",
-          full && "min-h-0 flex-1",
+          // fill shows only before the first frame or poster paints
+          "relative overflow-hidden rounded-(--ui-radius)",
+          full ? "min-h-0 flex-1" : "bg-(--ui-fill)",
         )}
+        style={full ? undefined : { aspectRatio: ratio }}
       >
         {/* biome-ignore lint/a11y/useMediaCaption: our own drafts and clips, no captions yet */}
         <video
@@ -117,7 +129,7 @@ export function Video({
           poster={poster ?? undefined}
           playsInline
           preload="metadata"
-          className={cx("block w-full", full ? "h-full object-contain" : "aspect-video")}
+          className="block size-full object-contain"
           onClick={locked ? undefined : toggle}
           onPlay={() => {
             setPlaying(true);
@@ -125,7 +137,11 @@ export function Video({
           }}
           onPause={() => setPlaying(false)}
           onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
-          onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget;
+            setDur(v.duration);
+            if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight);
+          }}
           onTimeUpdate={time}
           onSeeked={time}
         />
