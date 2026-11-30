@@ -1,11 +1,11 @@
 /**
  * `wren jobs …`: list, pause and resume every job from one place (designs/2026-11-27-central-queue.md).
  * Each kind of job is paused at its own layer:
- * - a loop (`ReachInboxRead/daily`, or `ReachInboxRead` = every key): a `job_pauses` row its pass
+ * - a loop (`ReachInboxRead/daily`, or `ReachInboxRead` = every key): an `rt.pauses` row its pass
  *   reads first; the chain lives, resume wakes it
  * - part of a loop (`--unit "replies acct"`, `--unit "replies *"`): a person's `unit_holds` row
  * - a launchd job on this Mac (`launchd:<label>`): `launchctl disable` (internships: `toggle.sh`)
- * - a schedule (`capture`): a `job_pauses` row; the box skips its ticks and the door ends a queued run
+ * - a schedule (`capture`): an `rt.pauses` row; the box skips its ticks and the door ends a queued run
  * - a desk call (`desk:linkedin`, `desk:linkedin/<account>`, `caller:<who>`): the door ends it at claim
  */
 import { execFileSync } from "node:child_process";

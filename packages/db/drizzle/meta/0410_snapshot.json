@@ -1,6 +1,6 @@
 {
-  "id": "bd5f8018-9414-43e0-9e0e-e5df879ba6b4",
-  "prevId": "10259945-b14c-4e98-a05f-389797a8548c",
+  "id": "3c55ad56-9b7a-462e-85f2-1e98c8adbb12",
+  "prevId": "c9c2ff59-ee6f-4c34-bfc9-2ed14dafc42c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4261,6 +4261,12 @@
         },
         "released_by": {
           "name": "released_by",
+          "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "held_by": {
+          "name": "held_by",
           "type": "varchar(320)",
           "primaryKey": false,
           "notNull": false
@@ -14838,6 +14844,21 @@
           ],
           "isUnique": true,
           "where": "\"creator_finds\".\"state\" in ('waiting', 'finding')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_creator_finds_person_id": {
+          "name": "ix_creator_finds_person_id",
+          "columns": [
+            {
+              "expression": "person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}

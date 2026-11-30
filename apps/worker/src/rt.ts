@@ -165,7 +165,7 @@ async function callHold(
 ): Promise<string | null> {
   const jobs = callPauseJobs(c.service, c.handler, c.input);
   const [r] = await sql<{ job: string; why: string }[]>`
-    SELECT job, why FROM public.job_pauses
+    SELECT job, why FROM rt.pauses
     WHERE released_at IS NULL AND until > now() AND job IN ${sql(jobs)} LIMIT 1`;
   return r ? `${r.job}: ${r.why}` : null;
 }
@@ -177,7 +177,7 @@ async function scheduleHold(
   service: string,
 ): Promise<string | null> {
   const [r] = await sql<{ why: string }[]>`
-    SELECT why FROM public.job_pauses
+    SELECT why FROM rt.pauses
     WHERE released_at IS NULL AND until > now() AND job IN (${name}, ${service}) LIMIT 1`;
   return r?.why ?? null;
 }

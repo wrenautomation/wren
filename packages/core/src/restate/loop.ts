@@ -385,7 +385,7 @@ async function passOrFailed<S>(
   }
 }
 
-/** A person's pause on a loop (`job_pauses`, `wren jobs pause`). */
+/** A person's pause on a loop (`rt.pauses`, `wren jobs pause`). */
 export interface LoopHold {
   why: string;
   by: string;

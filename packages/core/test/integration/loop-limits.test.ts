@@ -10,6 +10,7 @@ import { ingressOf } from "@wren/config";
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
 import * as restate from "@wren/runtime";
 import * as clients from "@wren/runtime/clients";
+import { migrate, postgres } from "@wren/runtime/pg";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hold, holdsOn, personHold, releaseSubjects, settle } from "../../src/checks.js";
@@ -99,6 +100,10 @@ const sync = async (key: string): Promise<PassOutcome<Stats>> => {
 
 beforeAll(async () => {
   pg = await startTestPostgres();
+  // rt.pauses (rt migration 15) lives in the runtime's schema
+  const rt = postgres(pg.url, { max: 1, onnotice: () => {} });
+  await migrate(rt);
+  await rt.end();
   env = await startTestRuntime({ services: [echo, limited, throws] });
 });
 afterAll(async () => {

@@ -1,6 +1,6 @@
 /**
  * A person's pause on a job (designs/2026-11-27-central-queue.md, `wren jobs`): one open row in
- * `job_pauses` per job. A loop (`<Service>/<key>`, or `<Service>` = every key) reads it each pass
+ * `rt.pauses` per job. A loop (`<Service>/<key>`, or `<Service>` = every key) reads it each pass
  * (`setLoopHoldReader`); a launchd job (`launchd:<label>`) is disabled by the CLI on the Mac; a
  * pulled call (desk, studio, claude, calls) is ended at the door's claim (`callPauseJobs`).
  */
@@ -24,7 +24,7 @@ export async function readLoopHold(
   key: string,
 ): Promise<{ why: string; by: string; until: string } | null> {
   const [row] = await db.execute<{ why: string; by: string; until: string }>(sql`
-    select why, held_by "by", until::text from job_pauses
+    select why, held_by "by", until::text from rt.pauses
     where released_at is null and until > now() and job in (${service}, ${`${service}/${key}`})
     order by until desc limit 1`);
   return row ?? null;
@@ -39,7 +39,7 @@ export async function pauseJob(
     ? sql`now() + ${`${Math.round(p.forMs / 1000)} seconds`}::interval`
     : sql`'infinity'::timestamptz`;
   const [row] = await db.execute<JobPauseRow>(sql`
-    insert into job_pauses (job, why, held_by, until)
+    insert into rt.pauses (job, why, held_by, until)
     values (${p.job}, ${p.why}, ${p.by}, ${until})
     on conflict (job) where released_at is null do update set
       why = excluded.why, held_by = excluded.held_by, until = excluded.until
@@ -50,7 +50,7 @@ export async function pauseJob(
 /** End the open pause on a job; [] when none was open. */
 export async function resumeJob(db: Queryable, job: string, by: string): Promise<JobPauseRow[]> {
   return db.execute<JobPauseRow>(sql`
-    update job_pauses set released_at = now(), released_by = ${by}
+    update rt.pauses set released_at = now(), released_by = ${by}
     where job = ${job} and released_at is null
     returning id, job, why, held_by, held_at::text, until::text`);
 }
@@ -58,7 +58,7 @@ export async function resumeJob(db: Queryable, job: string, by: string): Promise
 /** Every open pause still in force. */
 export async function openPauses(db: Queryable): Promise<JobPauseRow[]> {
   return db.execute<JobPauseRow>(sql`
-    select id, job, why, held_by, held_at::text, until::text from job_pauses
+    select id, job, why, held_by, held_at::text, until::text from rt.pauses
     where released_at is null and until > now() order by held_at`);
 }
 

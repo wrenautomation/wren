@@ -390,7 +390,53 @@ UNION SELECT service, 'wren', 'rt migration 14' FROM rt.schedules
 ON CONFLICT DO NOTHING;
 `;
 
-const MIGRATIONS: readonly string[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14];
+const V15 = `
+-- pauses join the runtime (wren designs/2026-11-30-shared-job-runtime.md, phase 1): wren's
+-- public.job_pauses (drizzle 0409) moves with its rows, ids, sequence and open-job index. A view
+-- keeps the old name for the previous build during the hand-over; V16 drops it
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_class WHERE oid = to_regclass('public.job_pauses') AND relkind = 'r') THEN
+    ALTER TABLE public.job_pauses SET SCHEMA rt;
+    ALTER TABLE rt.job_pauses RENAME TO pauses;
+    ALTER SEQUENCE rt.job_pauses_id_seq RENAME TO pauses_id_seq;
+    ALTER INDEX rt.pk_job_pauses RENAME TO pk_pauses;
+    ALTER INDEX rt.uq_job_pauses_open_job RENAME TO uq_pauses_open_job;
+    CREATE VIEW public.job_pauses AS SELECT * FROM rt.pauses;
+  ELSE
+    CREATE TABLE rt.pauses (
+      id serial NOT NULL,
+      job varchar(200) NOT NULL,
+      why text NOT NULL,
+      held_by varchar(320) NOT NULL,
+      held_at timestamptz NOT NULL DEFAULT now(),
+      until timestamptz NOT NULL,
+      released_at timestamptz,
+      released_by varchar(320),
+      CONSTRAINT pk_pauses PRIMARY KEY (id)
+    );
+    CREATE UNIQUE INDEX uq_pauses_open_job ON rt.pauses (job) WHERE released_at IS NULL;
+  END IF;
+END $$;
+`;
+
+const MIGRATIONS: readonly string[] = [
+  V1,
+  V2,
+  V3,
+  V4,
+  V5,
+  V6,
+  V7,
+  V8,
+  V9,
+  V10,
+  V11,
+  V12,
+  V13,
+  V14,
+  V15,
+];
 
 /** Bring schema `rt` up to date. One advisory lock, so parallel starts take turns. */
 export async function migrate(sql: postgres.Sql): Promise<void> {
