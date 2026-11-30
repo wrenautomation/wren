@@ -1,6 +1,6 @@
 # Shared job runtime: namespaces, careers, one Mac host agent (WA-1467)
 
-2026-11-30. Status: design, for William's check. Nothing is built or turned on. Builds on `2026-11-27-central-queue.md` (WA-1465): the runtime tables, pauses, schedules, events and the Mac command runner. Diagram: `2026-11-30-shared-job-runtime.excalidraw` (devboard project "Shared job runtime"). Rule ids JS-n: Canon `rules/system-design/system-design-job-systems.md`.
+2026-11-30. Status: design agreed 11-30; build in phases. Nothing is turned on. Builds on `2026-11-27-central-queue.md` (WA-1465): the runtime tables, pauses, schedules, events and the Mac command runner. Diagram: `2026-11-30-shared-job-runtime.excalidraw` (devboard project "Shared job runtime"). Rule ids JS-n: Canon `rules/system-design/system-design-job-systems.md`.
 
 ## Goal
 
@@ -235,9 +235,9 @@ The ideal is a runtime repo and a runtime database that wren and careers both us
 | New parts | none: Gmail reads exist (`gmail.mjs`) | both paths | agent socket, refcount, idle close |
 | Fails if | Exchange drops or delays the forward | rarely | `microsoft@uw` is signed out |
 
-Recommend a, once one dry-run code arrives in Gmail. Build c only if it does not; b carries both paths for a rare case. Microsoft Graph and IMAP are out: both need an app consented in UW's Microsoft tenant (not checked).
+Decided 11-30: a. A phase 3 dry run proves one code arrives in Gmail. Build c only if it does not; b carries both paths for a rare case. Microsoft Graph and IMAP are out: both need an app consented in UW's Microsoft tenant (not checked).
 
-The shared Outlook Chrome (c, or b's fallback):
+The shared Outlook Chrome, kept as the design if a fails (c, or b's fallback):
 
 1. **Owner.** The host agent, never an apply run. It launches `microsoft@uw` through autobrowse (profile lock, `AUTOBROWSE_JOB=outlook`) with a CDP port on 127.0.0.1. autobrowse can already attach to a CDP endpoint (tier `cdp`, `session.ts:375`); it must also return the endpoint of a Chrome it launched.
 2. **Reservation at claim.** An apply job spec declares `uses: {chrome: 1, shared: ["outlook"]}`. Admission counts the Outlook Chrome once: while it runs, the live count holds it; while it does not, the agent reserves 1 for it as long as any running apply declares it. Two applies take 3 Chromes, not 4. The slot is held from claim to exit, so a desk Chrome cannot take it while a code waits.
@@ -283,7 +283,7 @@ The 7 launchd plists and `toggle.sh` are removed in phase 3, once the agent runs
 
 ## Risks
 
-- **Apply's Chrome peak.** With the shared Outlook Chrome, two applies take 3 Chromes (2 + 1 shared); with codes from Gmail, they take 2. Measured 11-30 (headless, physical footprint): Chrome plus one Greenhouse page 111 MB; a second tab (Workday) adds 130 MB; a second Chrome with the same Workday page is 146 MB. The page is the cost, not the browser, so tabs in one Chrome save about 20 to 35 MB each. That is why apply runs keep their own Chromes, and only Outlook, one profile read by many runs, is shared as tabs.
+- **Apply's Chrome peak.** With codes from Gmail (decided), each apply takes 1 Chrome. With the shared Outlook Chrome (fallback), two applies take 3 (2 + 1 shared). Measured 11-30 (headless, physical footprint): Chrome plus one Greenhouse page 111 MB; a second tab (Workday) adds 130 MB; a second Chrome with the same Workday page is 146 MB. The page is the cost, not the browser, so tabs in one Chrome save about 20 to 35 MB each. That is why apply runs keep their own Chromes, and only Outlook, one profile read by many runs, is shared as tabs.
 - **An agent restart kills in-flight runs in every namespace.** They rerun with a new attempt. Deploy the agent when no apply is running.
 - **The Sheet's two-way sync loses an edit.** One writer per column. A conflict is logged, never merged.
 - **The memory floor is wrong.** Log free memory at each claim for a week, then tune.
@@ -296,3 +296,4 @@ The 7 launchd plists and `toggle.sh` are removed in phase 3, once the agent runs
 - 2026-11-30: goldfish review: 36 findings (critic 15, reader 15, zoom-out 6), 27 applied, 9 rejected or merged (namespace column dropped with Option 2; Kafka column kept, since William frames this in those terms; the pause and CLI moves kept, as `ALTER … SET SCHEMA` plus a view, so careers needs no wren table). Open: Option 2 (prefix vs column), Option 3 (answers on prod), apply's Chrome peak.
 - 2026-11-30: William: Option 3 yes (careers schema on prod, answers included). Apply's Chrome peak: measure in the dry runs and settle the cap there. Option 2: he leans to a column; open.
 - 2026-11-30: William: Option 2 is C, `rt.services` (service PK, namespace), set by the operator; the door checks it against the token's grant; names stay global. Security codes: no long-running Outlook Chrome; an on-demand Outlook Chrome that runs share is fleshed out as option c. UW mail forwards to Gmail since 10-30, but code forwarding is untested (apply was off). Open: codes by Gmail (a) or the shared Chrome (c).
+- 2026-11-30: William: the design is sound; build it. Codes by Gmail (a). `rt.services` and the new tables, yes. Nothing turns on before the phase 3 dry runs and his go.
