@@ -53,7 +53,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { whoAt } from "./access.js";
 import { call, ME_CHANGED, type Me, signOutUrl, viewing } from "./api.js";
 import { AppsProvider } from "./apps-context.js";
-import { AREAS, dockOf, phoneTabsOf, pillsOf, sidebarOf } from "./areas.js";
+import { areasFor, dockOf, phoneTabsOf, pillsOf, sidebarOf, strayArea } from "./areas.js";
 import { Contained } from "./contained.js";
 import { dictation } from "./dictation/index.js";
 import { useShareFlags } from "./flags.js";
@@ -561,7 +561,7 @@ export function App() {
         ...(waiting[m.id]?.[p.id] ? { count: waiting[m.id]?.[p.id] } : {}),
       })),
   });
-  const fixed = alone ? [] : sidebarOf(cards);
+  const fixed = alone ? [] : sidebarOf(cards, wren);
   const listed = new Set(fixed.map((f) => f.app.id));
   // Wren's home is the Map place's row: `/` draws the metro map, its pages fold under it.
   const homeRow = team && listed.has("map") ? "map" : undefined;
@@ -570,11 +570,17 @@ export function App() {
   const stray =
     open && !open.module.menu && !listed.has(open.module.id) ? [rowOf(open.module)] : [];
   const areas: NavArea[] | undefined = launcher
-    ? AREAS.map(({ id, label }) => ({
-        id,
-        label,
-        apps: [...fixed.filter((f) => f.area === id).map(rowAt), ...(id === "core" ? stray : [])],
-      })).filter((a) => a.apps.length)
+    ? areasFor(wren)
+        .map(({ id, label, shut }) => ({
+          id,
+          label,
+          shut,
+          apps: [
+            ...fixed.filter((f) => f.area === id).map(rowAt),
+            ...(id === strayArea(wren) ? stray : []),
+          ],
+        }))
+        .filter((a) => a.apps.length)
     : undefined;
 
   // Wren's own top bar: its places as pills; a client's keeps Apps

@@ -1,6 +1,6 @@
 /** The sidebar and the phone dock. Fake server: `web/src/mocks/`. */
 import type { Meta } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { ADMIN } from "../../../mocks/data/me.js";
 import { pageAt } from "../../../mocks/page.js";
 
@@ -18,8 +18,8 @@ const links = (scope: ReturnType<typeof within>, name: string) =>
   scope.queryAllByRole("link", { name: named(name) }).length;
 
 /**
- * The sidebar at home: Wren's places (designs/2026-11-04-portal-places.md). Old app names are gone
- * from it; their pages sit under a place. A phone has no sidebar, so PhoneDock checks its tabs.
+ * The sidebar at home while he builds (11-30): Map, Variants and Canon on top; Testing and Pending
+ * fold shut, and a press opens one. Old app names are gone. A phone has no sidebar: see PhoneDock.
  */
 export const Items = pageAt("/", {
   empty: false,
@@ -27,10 +27,22 @@ export const Items = pageAt("/", {
   check: async (page) => {
     if (onPhone()) return;
     const nav = within(await within(page).findByRole("navigation", { name: "Apps" }));
-    for (const name of ["Map", "Today", "Campaigns", "Research", "People", "Back office"])
+    for (const name of ["Map", "Variants", "Canon"])
       expect(links(nav, name), `${name} is in the sidebar`).toBeGreaterThan(0);
+    const pending = nav.getByRole("button", { name: /^Pending/ });
+    await expect(nav.getByRole("button", { name: /^Testing/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(pending).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(pending);
+    await expect(pending).toHaveAttribute("aria-expanded", "true");
+    for (const name of ["Today", "Campaigns", "People", "Back office"])
+      expect(links(nav, name), `${name} is under Pending`).toBeGreaterThan(0);
     for (const name of ["Pipelines", "Outbound", "Ads", "Analytics", "Notes"])
       expect(links(nav, name), `${name} is gone`).toBe(0);
+    // shut again: the next story starts from the default
+    await userEvent.click(pending);
   },
 });
 

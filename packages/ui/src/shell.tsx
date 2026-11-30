@@ -1261,6 +1261,8 @@ function SideNav({
   const [shutPref, setShutPref] = useState<Readonly<Record<string, boolean>>>(readShut);
   const isShut = (a: NavArea) =>
     !folded && (shutPref[a.id] ?? !!a.shut) && !a.apps.some((x) => x.id === openId);
+  /** A named area of more than one app folds; the icon rail shows every app. */
+  const folds = (a: NavArea) => !!a.label && a.apps.length > 1 && !folded;
   const toggle = (a: NavArea) => {
     const next = { ...shutPref, [a.id]: !isShut(a) };
     setShutPref(next);
@@ -1327,7 +1329,7 @@ function SideNav({
               <h2 className={cx(GROUP, "pr-1")}>
                 <button
                   type="button"
-                  className="flex w-full items-center gap-1.5 rounded-none border-0 bg-transparent p-0 text-left font-[inherit] text-inherit [letter-spacing:inherit] [text-transform:inherit] hover:text-(--ui-ink)"
+                  className="flex w-full items-center gap-1.5 rounded-(--ui-radius) border-0 bg-transparent p-0 text-left font-[inherit] text-inherit [letter-spacing:inherit] [text-transform:inherit] hover:text-(--ui-ink)"
                   aria-expanded={!isShut(area)}
                   onClick={() => toggle(area)}
                 >
@@ -1344,60 +1346,95 @@ function SideNav({
                 </button>
               </h2>
             ) : null}
-            {(isShut(area) ? [] : area.apps).map((a) => {
-              const open = a.id === openId && app;
-              return (
-                <div
-                  key={a.id || a.name}
-                  {...(flies(a)
-                    ? {
-                        "data-hover-row": a.id,
-                        onPointerEnter: (e: PointerEvent<HTMLDivElement>) =>
-                          menu.enter(a.id, e.currentTarget),
-                        onPointerLeave: (e: PointerEvent<HTMLDivElement>) => menu.leave(a.id, e),
-                      }
-                    : {})}
-                >
-                  <a
-                    className={cx(
-                      APP_ROW,
-                      folded && FOLDED_ROW,
-                      // Off: a faded icon and a lighter name; the name keeps its contrast.
-                      a.off && "[&_svg]:opacity-45",
-                      hovered?.id === a.id && "bg-(--ui-hover)",
-                    )}
-                    href={a.href}
-                    aria-current={lit(a) ? "true" : undefined}
-                    onClick={(e) => {
-                      if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)
-                        setGoing(a.id);
-                    }}
-                    {...(folded && !hovers
-                      ? tipProps(a.count ? `${a.name}, ${num(a.count)} waiting on you` : a.name, {
-                          side: "right",
-                          as: "none",
-                        })
-                      : {})}
-                  >
-                    <Icon name={a.icon} />
-                    <span
-                      className={folded ? "sr-only" : "min-w-0 wrap-anywhere whitespace-normal"}
+            {/* A shut area slides shut like an app's pages (Fold): mounted, inert. */}
+            <div
+              className={
+                folds(area)
+                  ? cx(
+                      "grid transition-[grid-template-rows,opacity] duration-200 ease-(--ui-ease)",
+                      isShut(area) ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
+                    )
+                  : "contents"
+              }
+              inert={folds(area) && isShut(area)}
+            >
+              {/* px: room for a row's focus ring */}
+              <div
+                className={
+                  folds(area)
+                    ? "-mx-1 flex min-h-0 flex-col gap-0.5 overflow-hidden px-1"
+                    : "contents"
+                }
+              >
+                {area.apps.map((a) => {
+                  const open = a.id === openId && app;
+                  return (
+                    <div
+                      key={a.id || a.name}
+                      {...(flies(a)
+                        ? {
+                            "data-hover-row": a.id,
+                            onPointerEnter: (e: PointerEvent<HTMLDivElement>) =>
+                              menu.enter(a.id, e.currentTarget),
+                            onPointerLeave: (e: PointerEvent<HTMLDivElement>) =>
+                              menu.leave(a.id, e),
+                          }
+                        : {})}
                     >
-                      {a.name}
-                    </span>
-                    {a.agent ? <AgentMark folded={folded} /> : null}
-                    {a.count ? (
-                      <span className={folded ? DOT : COUNT} {...(folded ? {} : waits(a.count))}>
-                        {folded ? null : short(a.count)}
-                      </span>
-                    ) : null}
-                  </a>
-                  {pages && !folded && !drawer ? (
-                    <Fold app={a} open={open || null} shown={lit(a)} />
-                  ) : null}
-                </div>
-              );
-            })}
+                      <a
+                        className={cx(
+                          APP_ROW,
+                          folded && FOLDED_ROW,
+                          // Off: a faded icon and a lighter name; the name keeps its contrast.
+                          a.off && "[&_svg]:opacity-45",
+                          hovered?.id === a.id && "bg-(--ui-hover)",
+                        )}
+                        href={a.href}
+                        aria-current={lit(a) ? "true" : undefined}
+                        onClick={(e) => {
+                          if (
+                            e.button === 0 &&
+                            !e.metaKey &&
+                            !e.ctrlKey &&
+                            !e.shiftKey &&
+                            !e.altKey
+                          )
+                            setGoing(a.id);
+                        }}
+                        {...(folded && !hovers
+                          ? tipProps(
+                              a.count ? `${a.name}, ${num(a.count)} waiting on you` : a.name,
+                              {
+                                side: "right",
+                                as: "none",
+                              },
+                            )
+                          : {})}
+                      >
+                        <Icon name={a.icon} />
+                        <span
+                          className={folded ? "sr-only" : "min-w-0 wrap-anywhere whitespace-normal"}
+                        >
+                          {a.name}
+                        </span>
+                        {a.agent ? <AgentMark folded={folded} /> : null}
+                        {a.count ? (
+                          <span
+                            className={folded ? DOT : COUNT}
+                            {...(folded ? {} : waits(a.count))}
+                          >
+                            {folded ? null : short(a.count)}
+                          </span>
+                        ) : null}
+                      </a>
+                      {pages && !folded && !drawer ? (
+                        <Fold app={a} open={open || null} shown={lit(a)} />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </section>
         ))}
       </nav>

@@ -1,6 +1,6 @@
 /** The sidebar is the places, in order; a workspace shows the ones it has. */
 import { describe, expect, it } from "vitest";
-import { areasOf, dockOf, pageIcon, phoneTabsOf, sidebarOf } from "./areas.js";
+import { areasFor, areasOf, dockOf, pageIcon, phoneTabsOf, sidebarOf } from "./areas.js";
 
 // The apps read the page's address as they load; a bare one does here.
 Object.assign(globalThis, { location: new URL("https://app.example.test/") });
@@ -29,6 +29,23 @@ describe("the places", () => {
       ["People", "core"],
       ["Back office", "core"],
     ]);
+  });
+
+  it("groups Wren's own sidebar while he builds: Main, then Testing and Pending", () => {
+    const apps = appsIn(MODULES, { wren: true, team: true, installed: ALL });
+    const by = (area: string) =>
+      sidebarOf(apps, true)
+        .filter((i) => i.area === area)
+        .map((i) => i.label);
+    expect(by("main")).toEqual(["Map", "Variants", "Canon"]);
+    expect(by("testing")).toEqual(["Explorer", "Research", "Studio", "Aerie"]);
+    expect(by("pending")).toEqual(["Today", "Campaigns", "People", "Back office"]);
+    expect(areasFor(true).map((a) => [a.id, a.shut ?? false])).toEqual([
+      ["main", false],
+      ["testing", true],
+      ["pending", true],
+    ]);
+    expect(areasFor(false).map((a) => a.id)).toEqual(["fixed", "work", "core"]);
   });
 
   it("gives a client its places: never Map, Research or Project (parked)", () => {

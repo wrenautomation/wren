@@ -14,29 +14,48 @@ export interface Area {
   shut?: boolean;
 }
 
-/** The places in sidebar order, each in its area. A workspace without one skips it. */
+/**
+ * The places in sidebar order, each in its area. `build` is its group in Wren's own workspace
+ * while he builds (11-30): Main open on top; Testing and Pending fold shut. A workspace without
+ * a place skips it.
+ */
 const PLACES = [
-  { label: "Map", app: "map", area: "fixed" },
-  { label: "Today", app: "today", area: "fixed" },
-  { label: "Campaigns", app: "campaigns", area: "work" },
-  { label: "Explorer", app: "explorer", area: "work" },
-  { label: "Research", app: "research", area: "work" },
-  { label: "Variants", app: "variants", area: "work" },
-  { label: "Studio", app: "studio", area: "work" },
-  { label: "Canon", app: "canon", area: "work" },
-  { label: "Aerie", app: "aerie", area: "work" },
-  { label: "People", app: "people", area: "core" },
-  { label: "Back office", app: "office", area: "core" },
+  { label: "Map", app: "map", area: "fixed", build: "main" },
+  { label: "Today", app: "today", area: "fixed", build: "pending" },
+  { label: "Campaigns", app: "campaigns", area: "work", build: "pending" },
+  { label: "Explorer", app: "explorer", area: "work", build: "testing" },
+  { label: "Research", app: "research", area: "work", build: "testing" },
+  { label: "Variants", app: "variants", area: "work", build: "main" },
+  { label: "Studio", app: "studio", area: "work", build: "testing" },
+  { label: "Canon", app: "canon", area: "work", build: "main" },
+  { label: "Aerie", app: "aerie", area: "work", build: "testing" },
+  { label: "People", app: "people", area: "core", build: "pending" },
+  { label: "Back office", app: "office", area: "core", build: "pending" },
 ] as const;
 
 /** The sidebar's areas, unnamed: each reads by its places. */
-export const AREAS = [
+const AREAS = [
   { id: "fixed", label: "" },
   { id: "work", label: "" },
   { id: "core", label: "" },
 ] as const;
 
-type AreaId = (typeof AREAS)[number]["id"];
+/** Wren's own sidebar while he builds: what he uses, then the back pocket, shut. */
+const BUILD_AREAS = [
+  { id: "main", label: "" },
+  { id: "testing", label: "Testing", shut: true },
+  { id: "pending", label: "Pending", shut: true },
+] as const;
+
+type Areas = readonly { id: AreaId; label: string; shut?: boolean }[];
+
+/** The areas in sidebar order: Wren's own build groups, or a client's. */
+export const areasFor = (wren: boolean): Areas => (wren ? BUILD_AREAS : AREAS);
+
+/** Where an app no place names goes in the sidebar. */
+export const strayArea = (wren: boolean): AreaId => (wren ? "pending" : "core");
+
+type AreaId = (typeof AREAS)[number]["id"] | (typeof BUILD_AREAS)[number]["id"];
 
 const PLACE_AREA: Area = { id: "places", label: "Places", apps: PLACES.map((p) => p.app) };
 /** Where an app no place names goes, so a new app always shows. */
@@ -55,13 +74,17 @@ export function areasOf<T extends { id: string; parked?: true | undefined }>(
   ].filter((a) => a.apps.length);
 }
 
-/** The places this workspace has, in order, each with its app and area. A parked app is skipped. */
+/**
+ * The places this workspace has, in order, each with its app and area (`wren`: its build group).
+ * A parked app is skipped.
+ */
 export function sidebarOf<T extends { id: string; parked?: true | undefined }>(
   apps: readonly T[],
+  wren = false,
 ): { label: string; app: T; area: AreaId }[] {
-  return PLACES.flatMap(({ label, app: id, area }) => {
+  return PLACES.flatMap(({ label, app: id, area, build }) => {
     const app = apps.find((m) => !m.parked && m.id === id);
-    return app ? [{ label, app, area }] : [];
+    return app ? [{ label, app, area: wren ? build : area }] : [];
   });
 }
 
