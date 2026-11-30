@@ -25,6 +25,8 @@ export interface PullOptions {
   onWake: (f: () => void) => () => void;
   /** Pulled services whose keyed rows run one at a time per key (a job's ticks never overlap). */
   locked?: readonly string[];
+  /** Hold at claim (`Lane.pauses`): a held service's rows stay pending; looked at on each poll. */
+  pauses?: { except: readonly string[] };
   /** A person's pause on this call: the reason, and the call ends terminally, never sent. */
   refuse?: (call: {
     service: string;
@@ -105,9 +107,10 @@ export async function pullRoute(
     const max = Math.min(Math.max(1, Number(b.max) || 1), MAX_CLAIM);
     const waitMs = Math.min(Math.max(0, Number(b.waitMs) || 0), MAX_WAIT_MS);
     const locked = new Set(o.locked ?? []);
+    const hold = o.pauses ? { pauses: o.pauses } : {};
     const lanes: Lane[] = [
-      { only: asked.filter((s) => !locked.has(s)), lock: false },
-      { only: asked.filter((s) => locked.has(s)), lock: true },
+      { only: asked.filter((s) => !locked.has(s)), lock: false, ...hold },
+      { only: asked.filter((s) => locked.has(s)), lock: true, ...hold },
     ].filter((l) => l.only.length);
     const end = Date.now() + waitMs;
     // req is spent once its body is read; the response closes when the caller leaves

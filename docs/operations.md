@@ -170,6 +170,7 @@ wren jobs pause ReachInboxRead/daily --unit "replies *" "posts *" --why "..."  #
 wren jobs pause launchd:dev.williamjin.internships-mail --why "..."  # this Mac (internships: its toggle.sh group)
 wren jobs pause desk:linkedin --why "..."                    # desk calls: desk, desk/<handler>, desk:<site>[/<account>], caller:<who>
 wren jobs pause capture --why "..."                          # a schedule: ticks skipped, a queued run ended
+wren jobs pause careers --why "..."                          # a namespace or its service: runs wait at claim
 wren jobs resume <job> [--unit ...]
 wren jobs schedule <name> --cron "15 10 * * *" --why "..."  # [--tz America/Toronto]; runs deploy/mac/commands.json[name]
 wren jobs run <name>                                         # one run now; waits behind an open run
@@ -187,7 +188,9 @@ bearer: Caddy sets `x-wren-grant` from the token (`WREN_API_TOKEN` wren, `WREN_C
 careers, `WREN_MAC_TOKEN` mac) and strips any the client sent. A grant calls and reads only its
 own namespaces' services, and pulls only its listed ones (`namespace:<ns>` = every service there):
 mac pulls `CommandRun` and all careers. Anything else is 403. No careers or mac token is set yet,
-so only wren reaches the door.
+so only wren reaches the door. `wren jobs pause careers` (or one careers service) holds at claim:
+its runs stay `pending` in the table and run on resume; the door looks again on each poll. wren's
+own pauses keep their ways (above).
 
 A held desk call ends at the door's claim with a terminal `held: ...` error, before the Mac
 sees it. It never counts as a timeout strike. Schedules live in `rt.schedules`; the box looks

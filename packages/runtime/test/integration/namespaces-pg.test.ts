@@ -31,7 +31,7 @@ beforeAll(async () => {
     VALUES ('Ghost', 'run', false, false, false)`;
   const door = await serveDoor({
     sql,
-    pull: { pulled: [], leaseMs: 5_000 },
+    pull: { pulled: [], leaseMs: 5_000, pauses: { except: ["wren"] } },
     grants: {
       header: H,
       fallback: "wren",
@@ -116,6 +116,38 @@ describe("door grants", () => {
     expect((await post("/rt/renew", desk, "mac")).status).toBe(403);
     expect((await post("/rt/finish", { ...desk, value: "" }, "mac")).status).toBe(403);
     expect((await post("/rt/finish", { ...job, value: "" }, "mac")).status).toBe(200);
+  });
+});
+
+describe("hold at claim", () => {
+  type Claimed = { calls: { id: string; service: string }[] };
+  const claimAs = async (services: string[], grant?: string) =>
+    ((await (await post("/rt/claim", { services, max: 8 }, grant)).json()) as Claimed).calls;
+  const pause = async (job: string) => {
+    await sql`INSERT INTO rt.pauses (job, why, held_by, until) VALUES (${job}, 'test', 'test', 'infinity')`;
+    return async () => {
+      await sql`UPDATE rt.pauses SET released_at = now() WHERE job = ${job} AND released_at IS NULL`;
+    };
+  };
+  const status = async (id?: string) =>
+    (await sql<{ status: string }[]>`SELECT status FROM rt.invocations WHERE id = ${id ?? ""}`)[0]
+      ?.status;
+
+  for (const job of ["careers", "NsJob"])
+    it(`a pause on ${job} keeps careers rows pending; resume lets them run`, async () => {
+      const resume = await pause(job);
+      const { id } = await sent("/NsJob/run/send", "careers");
+      expect(await claimAs(["NsJob"], "mac")).toEqual([]);
+      expect(await status(id)).toBe("pending");
+      await resume();
+      expect((await claimAs(["NsJob"], "mac")).map((c) => c.id)).toContain(id);
+    });
+
+  it("a wren pause is not held at claim: wren ends its own", async () => {
+    const resume = await pause("desk");
+    const { id } = await sent("/desk/run/send");
+    expect((await claimAs(["desk"])).map((c) => c.id)).toContain(id);
+    await resume();
   });
 });
 

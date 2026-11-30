@@ -7,6 +7,7 @@
  * - a launchd job on this Mac (`launchd:<label>`): `launchctl disable` (internships: `toggle.sh`)
  * - a schedule (`capture`): an `rt.pauses` row; the box skips its ticks and the door ends a queued run
  * - a desk call (`desk:linkedin`, `desk:linkedin/<account>`, `caller:<who>`): the door ends it at claim
+ * - a namespace other than wren (`careers`) or one of its services: its runs stay pending at claim
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -186,6 +187,11 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
     }
   };
   const scheduleNames = async () => new Set((await withRt(listSchedules)).map((s) => s.name));
+  /** A namespace other than wren, or one of its services: the door holds its runs at claim. */
+  const heldAtClaim = async (job: string) =>
+    (await withRt(listServices)).some(
+      (r) => r.namespace !== "wren" && (r.namespace === job || r.service === job),
+    );
   const loopsNow = () => withMainDb((db) => loopHealth(runtimeAdmin(db).query, new Date()));
   const wake = (l: LoopHealth) =>
     clients
@@ -277,7 +283,7 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
   cmd
     .command("pause <job>")
     .description(
-      "Hold a job: a loop (Service/key or Service), its parts (--unit), or launchd:<label>. Running work finishes",
+      "Hold a job: a loop (Service/key or Service), its parts (--unit), launchd:<label>, or a namespace (careers) or its service. Running work finishes",
     )
     .requiredOption("--why <text>", "why, in words")
     .option(
@@ -295,6 +301,12 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
           if (forMs) throw new Error("--for is for loops; resume a launchd job by hand");
           console.log(launchdSet(label, false));
           await withMainDb((db) => pauseJob(db, { job: `launchd:${label}`, why: o.why, by: BY }));
+          return;
+        }
+        if (await heldAtClaim(job)) {
+          if (o.unit) throw new Error("--unit is for loops");
+          const row = await withMainDb((db) => pauseJob(db, { job, why: o.why, by: BY, forMs }));
+          console.log(`held ${job} ${untilText(row.until)}: its runs wait in the table`);
           return;
         }
         if (CALL_JOB.test(job) || (await scheduleNames()).has(job)) {
@@ -366,7 +378,7 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
         await withMainDb((db) => resumeJob(db, `launchd:${label}`, BY));
         return;
       }
-      if (CALL_JOB.test(job) || (await scheduleNames()).has(job)) {
+      if ((await heldAtClaim(job)) || CALL_JOB.test(job) || (await scheduleNames()).has(job)) {
         const done = await withMainDb((db) => resumeJob(db, job, BY));
         console.log(done.length ? `resumed ${job}` : `${job} had no hold of its own`);
         return;

@@ -332,6 +332,8 @@ export async function startRt(o: {
             pulled: PULLED,
             leaseMs: LEASE_MS,
             locked: LOCKED,
+            // careers and later namespaces: a paused service's runs wait in the table
+            pauses: { except: ["wren"] },
             refuse: (c) => callHold(doorSql, c),
           },
           time: timed.of("door"),

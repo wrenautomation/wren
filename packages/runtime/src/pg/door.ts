@@ -28,7 +28,7 @@ export interface DoorOptions {
   /** Old service name → new: callers that still use the old name reach the new one direct. */
   renamed?: Readonly<Record<string, string>>;
   /** Services an outside worker claims over `/rt/*` (autobrowse's desk); unset: no pull routes. */
-  pull?: Pick<PullOptions, "pulled" | "leaseMs" | "refuse" | "locked">;
+  pull?: Pick<PullOptions, "pulled" | "leaseMs" | "refuse" | "locked" | "pauses">;
   /**
    * Who may touch what. `header` names the caller's grant (Caddy sets it from the token and drops
    * any the client sent); absent: `fallback` (loopback callers on the box). With grants, `pull.pulled`

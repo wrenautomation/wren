@@ -75,6 +75,12 @@ export interface Lane {
   lock?: boolean;
   /** Only rows a caller waits on (true) or only the rest (false). */
   callerWaits?: boolean;
+  /**
+   * Hold at claim: a row whose service, or its namespace (`rt.services`), has an open `rt.pauses`
+   * row stays pending and runs on resume. `except`: namespaces that pause their own way (wren's
+   * loops per pass, its desk calls ended at claim).
+   */
+  pauses?: { except: readonly string[] };
 }
 
 const laneSql = (sql: Sql, l: Lane) => sql`
@@ -87,6 +93,14 @@ const laneSql = (sql: Sql, l: Lane) => sql`
       : sql``
   }
   ${l.callerWaits === undefined ? sql`` : sql`AND i.caller_waits = ${l.callerWaits}`}
+  ${
+    l.pauses
+      ? sql`AND NOT EXISTS (
+          SELECT 1 FROM rt.services s JOIN rt.pauses p ON p.job IN (s.service, s.namespace)
+          WHERE s.service = i.service AND p.released_at IS NULL AND p.until > now()
+            ${l.pauses.except.length ? sql`AND s.namespace NOT IN ${sql(l.pauses.except as string[])}` : sql``})`
+      : sql``
+  }
   ${
     l.strict && l.build
       ? l.fresh === false
