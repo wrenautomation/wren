@@ -1,0 +1,49 @@
+/**
+ * The host agent's process: wires the core (agent.ts) to this machine. Bundled by install.sh;
+ * launchd runs the bundle. Config: argv[2], else <wren>/deploy/mac/host-agent.json.
+ */
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseEnv, promisify } from "node:util";
+import type { Load } from "./admission.js";
+import { type Door, startAgent } from "./agent.js";
+import { readConfig } from "./config.js";
+
+declare const __BUILD__: string | undefined;
+const build = typeof __BUILD__ === "string" ? __BUILD__ : "dev";
+
+const root = process.env.WREN_ROOT ?? process.cwd();
+const config = readConfig(process.argv[2] ?? join(root, "deploy/mac/host-agent.json"));
+const token = parseEnv(readFileSync(config.token.file, "utf8"))[config.token.key];
+if (!token) throw new Error(`${config.token.file} lacks ${config.token.key}`);
+const base = config.door.replace(/\/$/, "");
+
+const door: Door = async (path, body, signal) => {
+  const timeout = AbortSignal.timeout(path === "/rt/claim" ? 40_000 : 30_000);
+  const res = await fetch(`${base}${path}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+  const text = await res.text();
+  let json: Record<string, unknown> = {};
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {}
+  return { status: res.status, json };
+};
+
+const load = async (): Promise<Load> => {
+  const { stdout } = await promisify(execFile)("autobrowse", ["load", "--json"], {
+    timeout: 20_000,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+  return JSON.parse(stdout) as Load;
+};
+
+const agent = startAgent({ config, door, load, token, build });
+for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, () => agent.stop());
+await agent.done;
+process.exit(0);

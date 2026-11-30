@@ -1,0 +1,16 @@
+{
+  "door": "https://api.wrenautomation.com",
+  "token": { "file": "../prod.env", "key": "WREN_MAC_TOKEN" },
+  "budget": { "chrome": 3, "claude": 2, "freePct": 25 },
+  "pools": [
+    {
+      "service": "CommandRun",
+      "size": 1,
+      "root": "../..",
+      "specs": "deploy/mac/commands.json",
+      "uses": { "chrome": 1 }
+    }
+  ],
+  "logs": "~/Library/Logs/wren/jobs",
+  "state": "~/.local/state/host-agent/runs.json"
+}

@@ -1,0 +1,205 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Load } from "./admission.js";
+import { type Call, childEnv, type Door, startAgent } from "./agent.js";
+import type { HostConfig, JobSpec } from "./config.js";
+
+const TOKEN = "secret-door-token-123";
+
+describe("childEnv", () => {
+  it("never passes the door token, under its names or any other", () => {
+    const env = childEnv(
+      { PATH: "/bin", WREN_MAC_TOKEN: TOKEN, WREN_API_TOKEN: "a", SNEAKY: TOKEN },
+      { argv: ["x"], env: { WREN_CAREERS_TOKEN: "c", OWN: "1" } },
+      { JOB: "j" },
+      TOKEN,
+    );
+    expect(env).toEqual({ PATH: "/bin", OWN: "1", JOB: "j" });
+    expect(Object.values(env)).not.toContain(TOKEN);
+  });
+});
+
+const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64");
+
+/** A door with a queue of calls; records every request. */
+function fakeDoor(calls: Call[], renew = () => ({ status: 200, json: {} })) {
+  const seen: Array<{ path: string; body: Record<string, unknown> }> = [];
+  const door: Door = async (path, body, signal) => {
+    seen.push({ path, body: body as Record<string, unknown> });
+    if (path === "/rt/claim") {
+      const out = calls.splice(0);
+      if (!out.length)
+        await new Promise((r) => {
+          const t = setTimeout(r, 50);
+          signal?.addEventListener("abort", () => {
+            clearTimeout(t);
+            r(null);
+          });
+        });
+      return { status: 200, json: { calls: out } };
+    }
+    if (path === "/rt/renew") return renew();
+    return { status: 200, json: {} };
+  };
+  return { door, seen };
+}
+
+describe("host agent", () => {
+  let dir = "";
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const setup = (specs: Record<string, JobSpec>, loadOf: () => Load = () => idle) => {
+    dir = mkdtempSync(join(tmpdir(), "agent-"));
+    const config: HostConfig = {
+      door: "http://door",
+      token: { file: "/none", key: "WREN_MAC_TOKEN" },
+      budget: { chrome: 3, claude: 2, freePct: 25 },
+      pools: [{ service: "CommandRun", size: 1, root: dir, specs: "s.json", uses: { chrome: 1 } }],
+      logs: join(dir, "logs"),
+      state: join(dir, "runs.json"),
+    };
+    return { config, specs: () => specs, load: async () => loadOf() };
+  };
+  const idle: Load = { memory: { level: "ok", freePct: 50 }, browsers: [] };
+  const until = async (f: () => boolean, ms = 5_000) => {
+    const end = Date.now() + ms;
+    while (!f() && Date.now() < end) await new Promise((r) => setTimeout(r, 20));
+    expect(f()).toBe(true);
+  };
+
+  it("runs a job with JOB_* names and its input on stdin; no token reaches it; finishes", async () => {
+    const out = "env.json";
+    const s = setup({
+      dump: {
+        argv: [
+          process.execPath,
+          "-e",
+          `let i="";process.stdin.on("data",d=>i+=d).on("end",()=>require("fs").writeFileSync(${JSON.stringify(out)},JSON.stringify({env:process.env,input:i})))`,
+        ],
+      },
+    });
+    const input = { job: "dump", every: "daily 10:00", next: "2026-12-01T10:00:00.000Z" };
+    const { door, seen } = fakeDoor([
+      { id: "inv_1", attempt: 2, service: "CommandRun", handler: "run", input: b64(input) },
+    ]);
+    const agent = startAgent({
+      ...s,
+      door,
+      token: TOKEN,
+      env: { PATH: process.env.PATH ?? "", WREN_MAC_TOKEN: TOKEN },
+      say: () => {},
+    });
+    await until(() => seen.some((x) => x.path === "/rt/finish"));
+    agent.stop();
+    await agent.done;
+    const got = JSON.parse(readFileSync(join(dir, out), "utf8"));
+    expect(got.env).toMatchObject({
+      JOB: "dump",
+      JOB_RUN: "inv_1",
+      JOB_SLOT: "1",
+      JOB_ATTEMPT: "2",
+      JOB_EVERY: "daily 10:00",
+      JOB_NEXT: "2026-12-01T10:00:00.000Z",
+      AUTOBROWSE_JOB: "job:dump/inv_1",
+    });
+    expect(JSON.stringify(got.env)).not.toContain(TOKEN);
+    expect(JSON.parse(got.input)).toEqual(input);
+    const claim = seen.find((x) => x.path === "/rt/claim");
+    expect(claim?.body).toMatchObject({
+      services: ["CommandRun"],
+      caps: { CommandRun: 1 },
+      max: 1,
+    });
+    const fin = seen.find((x) => x.path === "/rt/finish");
+    expect(fin?.body).toMatchObject({ id: "inv_1", attempt: 2 });
+    expect(fin?.body.value).toBeTruthy();
+  });
+
+  it("a 403 on renew is a lost run: its group dies and nothing is finished", async () => {
+    const s = setup({ slow: { argv: ["sleep", "30"] } });
+    const { door, seen } = fakeDoor(
+      [
+        {
+          id: "inv_2",
+          attempt: 1,
+          service: "CommandRun",
+          handler: "run",
+          input: b64({ job: "slow" }),
+        },
+      ],
+      () => ({ status: 403, json: {} }),
+    );
+    const lines: string[] = [];
+    const agent = startAgent({
+      ...s,
+      door,
+      token: TOKEN,
+      renewMs: 50,
+      killGraceMs: 200,
+      say: (m, o) => lines.push(`${m} ${JSON.stringify(o ?? {})}`),
+    });
+    await until(() => lines.some((l) => l.startsWith("end ") && l.includes('"lost"')));
+    agent.stop();
+    await agent.done;
+    expect(seen.some((x) => x.path === "/rt/finish")).toBe(false);
+  });
+
+  it("a full host claims nothing until a Chrome closes", async () => {
+    let browsers = 3;
+    const s = setup({}, () => ({
+      ...idle,
+      browsers: Array.from({ length: browsers }, (_, i) => ({ pid: i, dir: `/p${i}`, job: null })),
+    }));
+    const { door, seen } = fakeDoor([]);
+    const agent = startAgent({ ...s, door, token: TOKEN, idleMs: 30, say: () => {} });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(seen.filter((x) => x.path === "/rt/claim")).toHaveLength(0);
+    browsers = 2;
+    await until(() => seen.some((x) => x.path === "/rt/claim"));
+    agent.stop();
+    await agent.done;
+  });
+
+  it("stop kills running groups and waits for them", async () => {
+    const s = setup({ slow: { argv: ["sleep", "30"] } });
+    const { door } = fakeDoor([
+      {
+        id: "inv_3",
+        attempt: 1,
+        service: "CommandRun",
+        handler: "run",
+        input: b64({ job: "slow" }),
+      },
+    ]);
+    const agent = startAgent({ ...s, door, token: TOKEN, killGraceMs: 200, say: () => {} });
+    await until(() => agent.running().some((r) => r.job === "slow"));
+    await until(() => readFileSync(s.config.state, "utf8").includes("inv_3"));
+    const t0 = Date.now();
+    agent.stop();
+    await agent.done;
+    expect(Date.now() - t0).toBeLessThan(2_000);
+    expect(agent.running()).toEqual([]);
+    expect(JSON.parse(readFileSync(s.config.state, "utf8"))).toEqual([]);
+  });
+
+  it("an unknown job ends terminally", async () => {
+    const s = setup({});
+    writeFileSync(join(dir, "s.json"), "{}");
+    const { door, seen } = fakeDoor([
+      {
+        id: "inv_4",
+        attempt: 1,
+        service: "CommandRun",
+        handler: "run",
+        input: b64({ job: "nope" }),
+      },
+    ]);
+    const agent = startAgent({ ...s, door, token: TOKEN, say: () => {} });
+    await until(() => seen.some((x) => x.path === "/rt/finish"));
+    agent.stop();
+    await agent.done;
+    expect(seen.find((x) => x.path === "/rt/finish")?.body).toMatchObject({ terminal: true });
+  });
+});
