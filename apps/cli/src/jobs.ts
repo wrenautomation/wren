@@ -31,8 +31,10 @@ import {
   isRunId,
   jobRuns,
   listSchedules,
+  listServices,
   postgres,
   putSchedule,
+  putService,
   type RunTrace,
   runScheduleNow,
   type TraceRun,
@@ -516,6 +518,28 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
     .description("Run a schedule's job now, outside its ticks; it waits behind an open run")
     .action(async (name: string) => {
       console.log(`queued ${await withRt((s) => runScheduleNow(s, name))}`);
+    });
+
+  const services = cmd
+    .command("services")
+    .description("Each service and the namespace that owns it (rt.services)")
+    .option("--json", "rows as JSON")
+    .action(async (o: { json?: boolean }) => {
+      const rows = await withRt(listServices);
+      if (o.json) return console.log(JSON.stringify(rows, null, 2));
+      for (const r of rows) console.log(`${r.namespace.padEnd(10)} ${r.service}  (${r.set_by})`);
+    });
+
+  services
+    .command("add <service>")
+    .description("Put a service in a namespace; a service in another namespace needs --move")
+    .requiredOption("--namespace <ns>", "wren, careers, ...")
+    .option("--move", "move it from its current namespace")
+    .action(async (service: string, o: { namespace: string; move?: boolean }) => {
+      const r = await withRt((s) =>
+        putService(s, { service, namespace: o.namespace, by: BY, move: o.move === true }),
+      );
+      console.log(`${r.service}: namespace ${r.namespace}`);
     });
 }
 

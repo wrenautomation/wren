@@ -176,7 +176,18 @@ wren jobs run <name>                                         # one run now; wait
 wren jobs unschedule <name>
 wren jobs trace <job|inv_id> [--runs 10] [--json]             # a run: moves, steps, calls, its Mac log, live browsers; a job: its last runs
 wren jobs watch [Service] [--status paused] [--since 30m] [--json]  # run moves live, from the event stream (below)
+wren jobs services [--json]                                  # each service and its namespace (rt.services)
+wren jobs services add <Service> --namespace careers [--move]  # --move takes it from another namespace
 ```
+
+Namespaces (designs/2026-11-30-shared-job-runtime.md): one runtime, many owners. `rt.services`
+maps each service to one namespace (wren, careers). A worker registers its services under its
+own namespace; a service already in another one fails the register. The door picks a grant by
+bearer: Caddy sets `x-wren-grant` from the token (`WREN_API_TOKEN` wren, `WREN_CAREERS_TOKEN`
+careers, `WREN_MAC_TOKEN` mac) and strips any the client sent. A grant calls and reads only its
+own namespaces' services, and pulls only its listed ones (`namespace:<ns>` = every service there):
+mac pulls `CommandRun` and all careers. Anything else is 403. No careers or mac token is set yet,
+so only wren reaches the door.
 
 A held desk call ends at the door's claim with a terminal `held: ...` error, before the Mac
 sees it. It never counts as a timeout strike. Schedules live in `rt.schedules`; the box looks

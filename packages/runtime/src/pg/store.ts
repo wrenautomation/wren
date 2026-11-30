@@ -23,8 +23,11 @@ export interface Claim {
   build: string | null;
 }
 
-/** Register a process's handlers: their kind decides key locking at submit time. */
-export async function register(sql: Sql, registry: Registry) {
+/**
+ * Register a process's handlers: their kind decides key locking at submit time. `namespace`: a
+ * service with no `rt.services` row gets one there; a row in another namespace throws.
+ */
+export async function register(sql: Sql, registry: Registry, o: { namespace?: string } = {}) {
   const defs = registry.list().map((h) => ({
     service: h.service,
     handler: h.name,
@@ -33,6 +36,19 @@ export async function register(sql: Sql, registry: Registry) {
     private: h.private,
   }));
   if (!defs.length) return;
+  if (o.namespace) {
+    const names = [...new Set(defs.map((d) => d.service))];
+    await sql`INSERT INTO rt.services (service, namespace, set_by)
+      SELECT x, ${o.namespace}, 'register' FROM unnest(${names}::text[]) AS x
+      ON CONFLICT DO NOTHING`;
+    const other = await sql<{ service: string; namespace: string }[]>`
+      SELECT service, namespace FROM rt.services
+      WHERE service = ANY(${names}::text[]) AND namespace <> ${o.namespace}`;
+    if (other.length)
+      throw new Error(
+        `rt: not in namespace ${o.namespace}: ${other.map((r) => `${r.service} (${r.namespace})`).join(", ")}`,
+      );
+  }
   await sql`
     INSERT INTO rt.handlers (service, handler, object, exclusive, private)
     SELECT x.service, x.handler, x.object, x.exclusive, x.private

@@ -2,24 +2,32 @@
 # @unit front-door: Caddy, the box's one public door: TLS, the bearer, failover between worker slots.
 # Runs ON the Postgres box (CI over SSM each deploy, or by hand). Idempotent: Caddy reloads when only
 # its Caddyfile changed (calls in flight keep going), restarts when its env changed.
-#   api.wrenautomation.com (restate. retired 11-09, WA-1217): the bearer, then
+#   api.wrenautomation.com (restate. retired 11-09, WA-1217): the bearer, which names a grant in
+#     X-Wren-Grant (wren, careers, mac; designs/2026-11-30-shared-job-runtime.md), then
 #     the door of the newest worker slot (9090/9091, apps/worker/src/rt.ts). A door that fails its
 #     health check drops out (a superseded slot drains). POSTs retry only when Caddy could not connect,
 #     so no call runs twice.
 #   127.0.0.1:8090: the same door for callers on the box (Listmonk's postback), no bearer, loopback only.
 #   lists.wrenautomation.com: Listmonk (box-listmonk.sh).
 # Design: designs/2026-11-09-own-runtime.md, "Phase 6: one front door".
-# Usage: box-front-door.sh <region> [param]. The param: the box env, SecureString JSON; WREN_API_TOKEN is the bearer.
+# Usage: box-front-door.sh <region> [param]. The param: the box env, SecureString JSON; WREN_API_TOKEN is
+# the wren bearer; WREN_CAREERS_TOKEN and WREN_MAC_TOKEN, when set, the careers and mac ones.
 set -euo pipefail
 region="$1" param="${2:-/wren/prod/box}"
 D=/var/lib/wren-pg/front-door
 mkdir -p "$D/caddy"
 umask 077
 
-token="$(aws ssm get-parameter --region "$region" --name "$param" --with-decryption \
-  --query Parameter.Value --output text | python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["WREN_API_TOKEN"])')"
-printf 'DOOR_TOKEN=%s\n' "$token" > "$D/door.env.new"
-unset token
+# one line per grant with a token: DOOR_TOKEN (wren), CAREERS_TOKEN, MAC_TOKEN
+aws ssm get-parameter --region "$region" --name "$param" --with-decryption \
+  --query Parameter.Value --output text | python3 -c '
+import json, sys
+env = json.load(sys.stdin)
+for key, name in (("WREN_API_TOKEN", "DOOR_TOKEN"), ("WREN_CAREERS_TOKEN", "CAREERS_TOKEN"), ("WREN_MAC_TOKEN", "MAC_TOKEN")):
+    if env.get(key):
+        print(f"{name}={env[key]}")
+' > "$D/door.env.new"
+grep -q '^DOOR_TOKEN=.' "$D/door.env.new" || { echo "no WREN_API_TOKEN in $param" >&2; exit 1; }
 
 cat > "$D/Caddyfile.new" <<'EOF'
 (door) {
@@ -35,10 +43,21 @@ cat > "$D/Caddyfile.new" <<'EOF'
 }
 
 api.wrenautomation.com {
-	@authed header Authorization "Bearer {$DOOR_TOKEN}"
-	handle @authed {
+	# the door trusts this header, never the client's
+	request_header -X-Wren-Grant
+	@wren header Authorization "Bearer {$DOOR_TOKEN}"
+	handle @wren {
+		request_header X-Wren-Grant wren
 		import door
 	}
+EOF
+# a grant whose token is unset gets no matcher: an empty one would match "Bearer "
+for g in careers:CAREERS_TOKEN mac:MAC_TOKEN; do
+  grep -q "^${g#*:}=." "$D/door.env.new" || continue
+  printf '\t@%s header Authorization "Bearer {$%s}"\n\thandle @%s {\n\t\trequest_header X-Wren-Grant %s\n\t\timport door\n\t}\n' \
+    "${g%%:*}" "${g#*:}" "${g%%:*}" "${g%%:*}" >> "$D/Caddyfile.new"
+done
+cat >> "$D/Caddyfile.new" <<'EOF'
 	handle {
 		respond 401
 	}
@@ -46,6 +65,7 @@ api.wrenautomation.com {
 
 http://:8090 {
 	bind 127.0.0.1
+	request_header X-Wren-Grant wren
 	import door
 }
 

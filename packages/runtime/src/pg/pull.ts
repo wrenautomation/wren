@@ -7,6 +7,7 @@
  *     a call a person paused (`refuse`) ends there, terminally; a `locked` service's rows take their key's lock
  *   POST /rt/renew    {id, attempt}               → {cancel}   409: lost the lease
  *   POST /rt/finish   {id, attempt, value? | error + terminal?, retry?}
+ *   renew, finish: a run of a service the caller may not pull → 403 (the caller drops it, as a 409)
  * Values and inputs are base64: the bytes as the caller sent them.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -17,7 +18,7 @@ import type { ErrorJson } from "./turn.js";
 
 export interface PullOptions {
   sql: postgres.Sql;
-  /** The services an outside worker may register and claim. Empty: the routes refuse all. */
+  /** The services this caller may register and claim (the door sets it per grant). Empty: refuse all. */
   pulled: readonly string[];
   leaseMs: number;
   /** Wakes a waiting claim early (NOTIFY rt_wake). */
@@ -169,6 +170,13 @@ export async function pullRoute(
   const id = String(b.id ?? "");
   const attempt = Number(b.attempt);
   if (!id || !Number.isInteger(attempt)) return bad(send, res, "id and attempt");
+  const [row] = await o.sql<
+    { service: string }[]
+  >`SELECT service FROM rt.invocations WHERE id = ${id}`;
+  if (row && !allowed.has(row.service)) {
+    send(res, 403, JSON.stringify({ message: `not pulled: ${row.service}` }));
+    return true;
+  }
   if (op === "renew") {
     try {
       await renew(o.sql, id, attempt, o.leaseMs);
@@ -184,7 +192,7 @@ export async function pullRoute(
   }
   if (op === "finish") {
     const l = await load(o.sql, id, attempt);
-    if (!l || !allowed.has(l.inv.service)) {
+    if (!l) {
       send(res, 409, JSON.stringify({ message: "lease lost" }));
       return true;
     }

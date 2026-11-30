@@ -12,6 +12,13 @@ export {
   servedTurn,
 } from "./executor.js";
 export { newInvocationId } from "./ids.js";
+export {
+  type Grant,
+  listServices,
+  putService,
+  type ServiceRow,
+  serviceNamespaces,
+} from "./namespaces.js";
 export { type HandlerSpec, Registry } from "./registry.js";
 export {
   dropSchedule,

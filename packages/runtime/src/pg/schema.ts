@@ -374,7 +374,23 @@ const V13 = `
 CREATE PUBLICATION rt_events FOR TABLE rt.events WITH (publish = 'insert');
 `;
 
-const MIGRATIONS: readonly string[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13];
+const V14 = `
+-- namespaces (wren designs/2026-11-30-shared-job-runtime.md, Option 2 C): each service's namespace,
+-- set by the operator; the door checks it against the caller's grant. A service with no row is refused
+CREATE TABLE rt.services (
+  service text PRIMARY KEY,
+  namespace text NOT NULL CHECK (namespace ~ '^[a-z][a-z0-9-]*$'),
+  set_by text NOT NULL,
+  at timestamptz NOT NULL DEFAULT now()
+);
+-- every service known so far is wren's, before the door checks
+INSERT INTO rt.services (service, namespace, set_by)
+SELECT service, 'wren', 'rt migration 14' FROM rt.handlers
+UNION SELECT service, 'wren', 'rt migration 14' FROM rt.schedules
+ON CONFLICT DO NOTHING;
+`;
+
+const MIGRATIONS: readonly string[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14];
 
 /** Bring schema `rt` up to date. One advisory lock, so parallel starts take turns. */
 export async function migrate(sql: postgres.Sql): Promise<void> {

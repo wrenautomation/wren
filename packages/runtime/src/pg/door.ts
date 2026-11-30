@@ -8,12 +8,14 @@
  *   GET  /restate/health
  * Plain names, same routes: /health, /calls/... (= /restate/invocation/...), /awakeables/...
  *   POST /rt/register | claim | renew | finish   pulled services (`pull.ts`)
- * Anything else answers 404.
+ * Anything else answers 404. With `grants`, each route checks the caller's grant against the
+ * service's namespace in `rt.services` (`namespaces.ts`): 403 when it may not.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type postgres from "postgres";
 import { newInvocationId, parseAwakeableId } from "./ids.js";
+import { type Grant, mayCall, mayPull, serviceNamespaces } from "./namespaces.js";
 import { type PullOptions, pullRoute } from "./pull.js";
 import { handlers, resolveAwakeable, result, retrying, submit } from "./store.js";
 
@@ -27,6 +29,12 @@ export interface DoorOptions {
   renamed?: Readonly<Record<string, string>>;
   /** Services an outside worker claims over `/rt/*` (autobrowse's desk); unset: no pull routes. */
   pull?: Pick<PullOptions, "pulled" | "leaseMs" | "refuse" | "locked">;
+  /**
+   * Who may touch what. `header` names the caller's grant (Caddy sets it from the token and drops
+   * any the client sent); absent: `fallback` (loopback callers on the box). With grants, `pull.pulled`
+   * is unused: each grant's `pulls` decide. Unset: no checks (tests, local dev).
+   */
+  grants?: { header: string; fallback: string; byName: Readonly<Record<string, Grant>> };
   /** Phase times of a call pg serves, for the worker's timing log. */
   time?: (
     phase: "submit" | "wait",
@@ -128,6 +136,8 @@ export async function serveDoor(
   const sql = o.sql;
   type Kind = { object: boolean; exclusive: Map<string, boolean>; private: Set<string> };
   let kinds = new Map<string, Kind>();
+  let spaces = new Map<string, string>();
+  let spacesAt = 0;
   let at = 0;
   const refresh = async () => {
     const next = new Map<string, Kind>();
@@ -227,6 +237,21 @@ export async function serveDoor(
 
   const notFound = (res: ServerResponse) =>
     send(res, 404, JSON.stringify({ message: "not found" }));
+  const forbidden = (res: ServerResponse, what: string) =>
+    send(res, 403, JSON.stringify({ message: `not in this token's grant: ${what}` }));
+  /** The namespaces, fresh; one more read when `service` is not in them yet. */
+  const spacesFor = async (service?: string) => {
+    if (Date.now() - spacesAt > FRESH_MS || (service !== undefined && !spaces.has(service))) {
+      spaces = await serviceNamespaces(sql);
+      spacesAt = Date.now();
+    }
+    return spaces;
+  };
+  const mayCallOn = async (g: Grant | null, service: string) =>
+    !g || mayCall(g, await spacesFor(service), service);
+  const serviceOf = async (id: string) =>
+    (await sql<{ service: string }[]>`SELECT service FROM rt.invocations WHERE id = ${id}`)[0]
+      ?.service;
 
   const held = async (id: string) =>
     (await sql`SELECT 1 FROM rt.invocations WHERE id = ${id}`).length > 0;
@@ -248,6 +273,13 @@ export async function serveDoor(
   const route = async (req: IncomingMessage, res: ServerResponse) => {
     if (o.bearer && req.headers.authorization !== `Bearer ${o.bearer}`)
       return send(res, 401, JSON.stringify({ message: "unauthorized" }));
+    let grant: Grant | null = null;
+    if (o.grants) {
+      const asked = req.headers[o.grants.header];
+      const name = typeof asked === "string" && asked ? asked : o.grants.fallback;
+      grant = o.grants.byName[name] ?? null;
+      if (!grant) return send(res, 403, JSON.stringify({ message: `no grant ${name}` }));
+    }
     const url = new URL(req.url ?? "/", "http://door");
     const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
     const alias = parts[0] ? o.renamed?.[parts[0]] : undefined;
@@ -257,11 +289,19 @@ export async function serveDoor(
     else if (parts[0] === "calls") parts.splice(0, 1, "restate", "invocation");
     else if (parts[0] === "awakeables") parts.unshift("restate");
 
-    if (parts[0] === "rt" && parts[1] === "events" && parts.length === 2 && req.method === "GET")
+    if (parts[0] === "rt" && parts[1] === "events" && parts.length === 2 && req.method === "GET") {
+      if (grant && !grant.events) return forbidden(res, "events");
       return o.natsUrl
         ? streamEvents(o.natsUrl, url, res)
         : send(res, 404, JSON.stringify({ message: "no event stream on this box" }));
-    if (pull && (await pullRoute(pull, parts, req, res, body, send))) return;
+    }
+    if (pull && parts[0] === "rt") {
+      const g = grant;
+      const ns = g ? await spacesFor() : null;
+      const mine =
+        g && ns ? { ...pull, pulled: [...ns.keys()].filter((s) => mayPull(g, ns, s)) } : pull;
+      if (await pullRoute(mine, parts, req, res, body, send)) return;
+    }
     if (parts[0] === "restate") {
       if (parts[1] === "health" && parts.length === 2) {
         // a drained door fails its check: Caddy sends new calls to the newest one
@@ -277,6 +317,11 @@ export async function serveDoor(
       ) {
         const a = parseAwakeableId(parts[2]);
         if (!a) return notFound(res);
+        if (grant) {
+          const svc = await serviceOf(a.invocation);
+          if (!svc) return notFound(res);
+          if (!(await mayCallOn(grant, svc))) return forbidden(res, svc);
+        }
         const b = await body(req);
         await resolveAwakeable(sql, {
           id: parts[2],
@@ -293,7 +338,12 @@ export async function serveDoor(
         (op === "attach" || op === "output")
       ) {
         const id = await named(parts.slice(2, -1));
-        return id ? reply(res, id, op === "attach") : notFound(res);
+        if (!id) return notFound(res);
+        if (grant) {
+          const svc = await serviceOf(id);
+          if (!svc || !(await mayCallOn(grant, svc))) return forbidden(res, svc ?? id);
+        }
+        return reply(res, id, op === "attach");
       }
       return notFound(res);
     }
@@ -317,6 +367,7 @@ export async function serveDoor(
       return send(res, 404, JSON.stringify({ message: `unknown handler ${service}/${handler}` }));
     if (svc.private.has(handler))
       return send(res, 400, JSON.stringify({ message: `${service}/${handler} is private` }));
+    if (!(await mayCallOn(grant, service))) return forbidden(res, service);
     const delay = parseDelay(url.searchParams.get("delay"));
     if (delay === null) return send(res, 400, JSON.stringify({ message: "bad delay" }));
     const headers: Record<string, string> = {};

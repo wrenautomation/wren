@@ -79,6 +79,19 @@ export const RENAMED: Readonly<Record<string, string>> = {
  * command runner (`scripts/command-run.mjs`), whose rows run one at a time per job.
  */
 const PULLED: readonly string[] = ["desk", "claude", "studio", "calls", "CommandRun"];
+/**
+ * What each door token may touch (designs/2026-11-30-shared-job-runtime.md): Caddy names the grant in
+ * `x-wren-grant` from the token (box-front-door.sh); loopback callers on the box are `wren`.
+ */
+const GRANTS = {
+  header: "x-wren-grant",
+  fallback: "wren",
+  byName: {
+    wren: { namespaces: ["wren"], pulls: PULLED, events: true },
+    careers: { namespaces: ["careers"], pulls: [] },
+    mac: { namespaces: [], pulls: ["CommandRun", "namespace:careers"] },
+  },
+} as const;
 const LOCKED: readonly string[] = ["CommandRun"];
 /** How often the box looks for due schedule ticks (`rt.schedules`). */
 const SCHEDULE_EVERY_MS = 30_000;
@@ -196,7 +209,7 @@ export async function startRt(o: {
   const sql = rtSql(o.databaseUrl, 12, "wren-rt-box", true);
   await migrate(sql);
   const registry = new Registry(o.all as never);
-  await register(sql, registry);
+  await register(sql, registry, { namespace: "wren" });
   const log = (m: string, e?: unknown) =>
     o.log.warn({ err: e ? String(e) : undefined }, `rt: ${m}`);
   const names = o.all.map((s) => s.name);
@@ -314,6 +327,7 @@ export async function startRt(o: {
           port: o.doorPort,
           ...(o.doorBearer ? { bearer: o.doorBearer } : {}),
           renamed: RENAMED,
+          grants: GRANTS,
           pull: {
             pulled: PULLED,
             leaseMs: LEASE_MS,
