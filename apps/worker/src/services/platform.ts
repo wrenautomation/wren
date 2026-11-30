@@ -14,6 +14,7 @@ import { backendsFromEnv, deskJudge, leadFitSource, makeNextStepDecide } from "@
 import { makeLoopRevive } from "@wren/core/loop-watch";
 import { makeVaultKeyMirror } from "@wren/core/vault-keys";
 import { makeWebhooks, turnedOffTeller } from "@wren/core/webhooks";
+import { createDb } from "@wren/db";
 import { engagementOf, postUpdate } from "@wren/delivery";
 import { s3Files } from "@wren/delivery/files";
 import { makeLlm } from "@wren/llm";
@@ -101,7 +102,11 @@ export function platformServices(deps: Deps): AnyService[] {
         email: { roster, policy },
         smsSenderName: settings.smsSenderName,
         media: mediaSigner,
-        variants: { db, sign: mediaSigner ? (uri) => mediaSigner.host.host(uri) : null },
+        // own pool: the list runs in a snapshot holding one of `db`'s; reads from `db` too wait forever once every one is held
+        variants: {
+          db: createDb(databaseUrl, { app: "wren-vireo-read", max: 2, idleSeconds: 60 }).db,
+          sign: mediaSigner ? (uri) => mediaSigner.host.host(uri) : null,
+        },
         reach: reachPolicyFrom(settings),
         // Calls recorded on the Mac: the mp4 signed from the files bucket when opened.
         recordings: settings.filesBucket
