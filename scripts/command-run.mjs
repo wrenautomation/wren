@@ -104,6 +104,9 @@ async function run(call) {
       AUTOBROWSE_JOB: `job:${job}/${call.id}`,
       WREN_JOB: job,
       WREN_JOB_RUN: call.id,
+      // schedule ticks only (schedules.ts); a `wren jobs run` has neither
+      ...(input.every ? { WREN_JOB_EVERY: String(input.every) } : {}),
+      ...(input.next ? { WREN_JOB_NEXT: String(input.next) } : {}),
     },
     detached: true, // own process group: a kill reaches the job's children too
     stdio: ["ignore", "pipe", "pipe"],

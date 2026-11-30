@@ -79,6 +79,8 @@ describe("schedules", () => {
     expect(JSON.parse(Buffer.from((c as Call).input, "base64").toString())).toEqual({
       job: "capture",
       tick: "2026-11-27T15:15:00.000Z",
+      every: "daily 10:15",
+      next: "2026-11-28T15:15:00.000Z",
     });
   });
 

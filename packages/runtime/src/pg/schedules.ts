@@ -39,6 +39,30 @@ export function dueTick(cron: string, tz: string, after: Date, now: Date): Date 
   return due;
 }
 
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** A cron in short words ("daily 10:15", "Mon 09:00", "every 15 min"); the cron itself otherwise. */
+export function everyText(cron: string): string {
+  const f = cron.trim().split(/\s+/);
+  if (f.length !== 5) return cron;
+  const [m = "", h = "", dom, mon, dow = ""] = f;
+  const n = (s: string) => /^\d+$/.test(s);
+  const step = (s: string) => /^\*\/(\d+)$/.exec(s)?.[1];
+  if (dom !== "*" || mon !== "*") return cron;
+  if (n(m) && n(h)) {
+    const at = `${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
+    if (dow === "*") return `daily ${at}`;
+    if (dow === "1-5") return `weekdays ${at}`;
+    if (n(dow) && DAYS[Number(dow) % 7]) return `${DAYS[Number(dow) % 7]} ${at}`;
+    return cron;
+  }
+  if (dow !== "*") return cron;
+  if (step(m) && h === "*") return `every ${step(m)} min`;
+  if (m === "0" && step(h)) return `every ${step(h)} h`;
+  if (n(m) && h === "*") return `hourly :${m.padStart(2, "0")}`;
+  return cron;
+}
+
 /** Add or change a schedule. A changed cron starts at its next tick. Throws on a bad cron or zone. */
 export async function putSchedule(sql: postgres.Sql, s: Schedule): Promise<void> {
   new Cron(s.cron, { timezone: s.tz, paused: true }).nextRun();
@@ -150,7 +174,16 @@ export async function schedulePass(
           service: r.service,
           handler: r.handler,
           key: r.name,
-          input: Buffer.from(JSON.stringify({ ...r.input, job: r.name, tick: tick.toISOString() })),
+          // every, next: for a runner's label (command-run.mjs WREN_JOB_EVERY / WREN_JOB_NEXT)
+          input: Buffer.from(
+            JSON.stringify({
+              ...r.input,
+              job: r.name,
+              tick: tick.toISOString(),
+              every: everyText(r.cron),
+              next: new Cron(r.cron, { timezone: r.tz, paused: true }).nextRun(tick)?.toISOString(),
+            }),
+          ),
           headers: { "x-schedule": r.name },
           idemKey: tick.toISOString(),
           runAt: now,

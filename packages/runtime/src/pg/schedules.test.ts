@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { dueTick } from "./schedules.js";
+import { dueTick, everyText } from "./schedules.js";
+
+describe("everyText", () => {
+  it.each([
+    ["15 10 * * *", "daily 10:15"],
+    ["0 9 * * 1", "Mon 09:00"],
+    ["0 9 * * 7", "Sun 09:00"],
+    ["30 8 * * 1-5", "weekdays 08:30"],
+    ["*/15 * * * *", "every 15 min"],
+    ["0 */6 * * *", "every 6 h"],
+    ["5 * * * *", "hourly :05"],
+    ["0 9 1 * *", "0 9 1 * *"],
+    ["0 9 * * 1,3", "0 9 * * 1,3"],
+  ])("%s → %s", (cron, text) => {
+    expect(everyText(cron)).toBe(text);
+  });
+});
 
 const at = (s: string) => new Date(s);
 
