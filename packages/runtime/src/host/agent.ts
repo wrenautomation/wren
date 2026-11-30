@@ -68,6 +68,12 @@ export function childEnv(
   return env;
 }
 
+/** The spec's own attempt cap, when it sets one (the server default applies otherwise). */
+export function maxAttempts(retry: unknown): number | undefined {
+  const n = (retry as { maxAttempts?: unknown } | undefined)?.maxAttempts;
+  return typeof n === "number" && n >= 1 ? n : undefined;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface Agent {
@@ -225,6 +231,8 @@ export function startAgent(d: AgentDeps): Agent {
         JOB_RUN: call.id,
         JOB_SLOT: String(me.slot),
         JOB_ATTEMPT: String(call.attempt),
+        // the job's last attempt can leave its own record (careers: posting → needs-human)
+        ...(maxAttempts(spec.retry) ? { JOB_MAX_ATTEMPTS: String(maxAttempts(spec.retry)) } : {}),
         // schedule ticks only (schedules.ts); a `jobs run` has neither
         ...(input.every ? { JOB_EVERY: String(input.every) } : {}),
         ...(input.next ? { JOB_NEXT: String(input.next) } : {}),

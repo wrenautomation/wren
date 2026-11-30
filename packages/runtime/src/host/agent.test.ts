@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Load } from "./admission.js";
-import { type Call, childEnv, type Door, startAgent } from "./agent.js";
+import { type Call, childEnv, type Door, maxAttempts, startAgent } from "./agent.js";
 import type { HostConfig, JobSpec } from "./config.js";
 
 const TOKEN = "secret-door-token-123";
@@ -18,6 +18,15 @@ describe("childEnv", () => {
     );
     expect(env).toEqual({ PATH: "/bin", OWN: "1", JOB: "j" });
     expect(Object.values(env)).not.toContain(TOKEN);
+  });
+});
+
+describe("maxAttempts", () => {
+  it("reads the spec's cap, nothing else", () => {
+    expect(maxAttempts({ maxAttempts: 3 })).toBe(3);
+    expect(maxAttempts(undefined)).toBeUndefined();
+    expect(maxAttempts({ maxAttempts: "3" })).toBeUndefined();
+    expect(maxAttempts({ maxAttempts: 0 })).toBeUndefined();
   });
 });
 
