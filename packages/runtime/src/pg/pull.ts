@@ -14,7 +14,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type postgres from "postgres";
 import type { RetryPolicy } from "./registry.js";
-import { claim, finish, isFenced, type Lane, load, renew } from "./store.js";
+import { claim, finish, isFenced, type Lane, load, release, renew } from "./store.js";
 import type { ErrorJson } from "./turn.js";
 
 export interface PullOptions {
@@ -131,6 +131,7 @@ export async function pullRoute(
     const calls: Record<string, unknown>[] = [];
     /** Claims due rows; a held one ends here. The count claimed, held ones too. */
     const take = async () => {
+      if (gone) return 0;
       const got = [];
       for (const lane of lanes) {
         const one = lane.only?.length === 1 ? (lane.only[0] as string) : null;
@@ -179,6 +180,11 @@ export async function pullRoute(
           }
         });
       claimed = await take();
+    }
+    // the caller left mid-claim: give its rows back now, not after a lease
+    if (gone) {
+      for (const c of calls) await release(o.sql, String(c.id), Number(c.attempt), 0);
+      return true;
     }
     send(res, 200, JSON.stringify({ calls }));
     return true;

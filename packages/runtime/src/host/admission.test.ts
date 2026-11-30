@@ -53,6 +53,17 @@ describe("admission", () => {
     expect(t1).toMatchObject({ CareersApply: 2, CommandRun: 0 });
   });
 
+  it("more live Chromes than the budget read as over budget, not a negative count", () => {
+    const busy = [{ id: "a", service: "CareersDraft", job: "draft", uses: { claude: 2 } }];
+    const a = admit(
+      { ...config, pools: config.pools.slice(0, 1).concat(config.pools[2]!) },
+      busy,
+      load(chromes(5)),
+      0,
+    );
+    expect(a.why).toBe("full: 2 Chrome over budget, 0 claude free");
+  });
+
   it("claude counts declared use only", () => {
     const runs = [{ id: "a", service: "CareersDraft", job: "draft", uses: { claude: 2 } }];
     expect(admit(config, runs, load([]), 0).caps.CareersDraft).toBe(0);

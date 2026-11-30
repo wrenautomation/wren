@@ -119,7 +119,8 @@ describe("release", () => {
     expect((await claim(sql, 5, 60_000, Date.now() + 50_000, { only: ["Throttled"] })).length).toBe(
       0,
     );
-    await sql`UPDATE rt.invocations SET run_at = now() WHERE id = ${id}`;
+    // now() has µs, the claim's clock ms: within one ms the row is not due yet
+    await sql`UPDATE rt.invocations SET run_at = now() - interval '1 second' WHERE id = ${id}`;
     const [again] = await take({ only: ["Throttled"] });
     expect(again?.attempt).toBe((c?.attempt ?? 0) + 1);
   });

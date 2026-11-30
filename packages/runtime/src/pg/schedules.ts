@@ -174,7 +174,7 @@ export async function schedulePass(
           service: r.service,
           handler: r.handler,
           key: r.name,
-          // every, next: for a runner's label (command-run.mjs WREN_JOB_EVERY / WREN_JOB_NEXT)
+          // every, next: for a runner's label (host agent: JOB_EVERY / JOB_NEXT)
           input: Buffer.from(
             JSON.stringify({
               ...r.input,

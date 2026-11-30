@@ -187,6 +187,27 @@ describe("pulled services", () => {
       );
   });
 
+  it("a claim whose caller left takes nothing: a call sent after stays pending", async () => {
+    const gone = new AbortController();
+    const left = fetch(`${base}/rt/claim`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ services: ["desk"], waitMs: 10_000 }),
+      signal: gone.signal,
+    }).catch(() => null);
+    await new Promise((r) => setTimeout(r, 300));
+    gone.abort();
+    await left;
+    expect((await post("/desk/status/send", { site: "after-leave" })).status).toBe(202);
+    await new Promise((r) => setTimeout(r, 1_500));
+    const [row] = await sql<{ status: string }[]>`
+      SELECT status FROM rt.invocations WHERE service = 'desk' AND convert_from(input, 'UTF8') LIKE '%after-leave%'`;
+    expect(row?.status).toBe("pending");
+    const [c] = await take();
+    expect(c).toMatchObject({ attempt: 1 });
+    expect((await rt("finish", { id: c?.id, attempt: 1, value: b64("ok") })).status).toBe(200);
+  });
+
   it("a drained door fails its health check and still serves calls", async () => {
     const health = () => fetch(`${base}/restate/health`).then((r) => r.status);
     expect(await health()).toBe(200);

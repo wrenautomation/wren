@@ -62,9 +62,13 @@ export function admit(c: HostConfig, running: Running[], load: Load, turn: numbe
     claudeFree -= k * (p.uses.claude ?? 0);
   }
   const any = Object.values(caps).some((k) => k > 0);
+  const room = (n: number, what: string) =>
+    n < 0 ? `${-n} ${what} over budget` : `${n} ${what} free`;
   return {
     caps,
-    ...(any ? {} : { why: `full: ${base.chromeFree} Chrome, ${base.claudeFree} claude free` }),
+    ...(any
+      ? {}
+      : { why: `full: ${room(base.chromeFree, "Chrome")}, ${room(base.claudeFree, "claude")}` }),
     ...base,
   };
 }

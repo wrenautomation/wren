@@ -77,7 +77,7 @@ export const RENAMED: Readonly<Record<string, string>> = {
 
 /**
  * Services a Mac claims over the door's `/rt/*` routes (`pull.ts`): autobrowse's desk, and the
- * command runner (`scripts/command-run.mjs`), whose rows run one at a time per job.
+ * host agent (`packages/runtime/src/host`), whose rows run one at a time per job.
  */
 const PULLED: readonly string[] = ["desk", "claude", "studio", "calls", "CommandRun"];
 /**

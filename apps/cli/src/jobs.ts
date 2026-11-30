@@ -55,7 +55,7 @@ const internshipsGroup = (label: string) => {
 const JOB_LOGS = join(homedir(), "Library/Logs/wren/jobs");
 const AUTOBROWSE = join(homedir(), "Documents/wren_automation/autobrowse");
 
-/** This Mac's command-runner log, the sections for run `id` (each attempt), last 40 lines each. */
+/** This Mac's per-job log (host agent), the sections for run `id` (each attempt), last 40 lines each. */
 export function runLog(job: string, id: string, text?: string): string[] {
   const file = join(JOB_LOGS, `${job}.log`);
   const all = text ?? (existsSync(file) ? readFileSync(file, "utf8") : "");

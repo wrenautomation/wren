@@ -1,7 +1,7 @@
 /**
  * The host agent (designs/2026-11-30-shared-job-runtime.md, phase 2): one process per machine.
  * Claims runs of its pools over the door's /rt routes within the host's budget, runs each job's
- * argv in its own process group, renews the lease, finishes. Grew from scripts/command-run.mjs.
+ * argv in its own process group, renews the lease, finishes. Replaced scripts/command-run.mjs (11-30).
  * - lost lease (409 or 403 on renew), cancel, timeout or agent stop: the job's group dies
  * - a failed exit retries on the job's `retry`, then the row is a dead letter
  * - a dead agent's groups are reaped at the next start (reap.ts)
