@@ -29,8 +29,9 @@ export function storyTests(configDir: string, { empty = [] }: { empty?: string[]
   return defineConfig({
     root: resolve(configDir, ".."),
     test: {
-      // A fixed count, not one per core: memory stays bounded. CI's runner has 4 cores to itself.
-      maxWorkers: process.env.GITHUB_ACTIONS ? 4 : 2,
+      // A fixed count, not one per core: memory stays bounded. CI's runner has 4 cores to itself;
+      // the Mac's 16 GB: one renderer (each grows past 1 GB over a whole Storybook)
+      maxWorkers: process.env.GITHUB_ACTIONS ? 4 : 1,
       projects: passes.map(({ theme, viewport, name, globals, include }) => ({
         extends: true,
         // a story's own `data` global hides the pass's: the page reads the pass here (portal preview.tsx)

@@ -54,3 +54,11 @@ William: "deprioritize the screenshots idec about pixel perfect validation at le
 - `toMatchScreenshot`, the baselines (`packages/ui/__screenshots__/`, 364 PNGs), `test:visual:update` and the Docker run are gone. Story tests keep render, `play` and axe.
 - Two looks, not four: light at 390, dark at 1280. Axe reads each theme's contrast and each width's layout once. Native on the Mac: ~20 s, peak 1.6 GB.
 - To bring screenshots back: `toMatchScreenshot` in `vitest.setup.ts`'s `afterEach`, baselines from one OS image only (the Docker run in git history, 3adccbca).
+
+## Memory guard (2026-11-30)
+
+- A run with a stray `--` (`pnpm test:stories -- --project …`) ran unfiltered: all three passes at once, two workers each, six renderers. It held 10 GB and pushed the Mac to 15.7 GB of swap. run.mjs now drops the `--`.
+- Off CI: one worker, Vitest's V8 heap capped at 1 GB (it held 2.1 GB for one file), the renderer's JS heap at 512 MB.
+- Measured peak, footprint of the whole tree: one story file 2.6 GB (was 3.5 GB); the portal's whole dark-1280 pass, 521 stories, 4.0 GB. The renderer grows over a pass (2 GB by its end) outside its JS heap.
+- run.mjs reads the tree's footprint (`top` MEM) every 3 s and stops the run over `WREN_STORIES_MEM_MB` (default 5120). It prints the peak at the end.
+- Lower would need the files split into chunks, one Vitest each: the renderer resets, each chunk pays a Vite start. Not taken while 4 GB fits the Mac.
