@@ -253,7 +253,7 @@ The 7 launchd plists and `toggle.sh` are removed in phase 3, once the agent runs
 
 ## Risks
 
-- **Apply needs 2 Chromes at peak** (its own, plus Outlook on a Greenhouse code). With the cap at 3, apply runs one at a time. If that is too slow, raise the cap after a week of memory logs, or forward UW mail to Gmail so apply needs one.
+- **Apply needs 2 Chromes at peak** (its own, plus Outlook on a Greenhouse code). With the cap at 3, apply runs one at a time. If that is too slow, raise the cap after a week of memory logs, or forward UW mail to Gmail so apply needs one. Measured 11-30 (headless, physical footprint): Chrome plus one Greenhouse page 111 MB; a second tab (Workday) adds 130 MB; a second Chrome with the same Workday page is 146 MB. The page is the cost, not the browser, so tabs in one Chrome save about 20 to 35 MB each. Not worth it: two profiles cannot share one Chrome, and one crash would end both runs.
 - **An agent restart kills in-flight runs in every namespace.** They rerun with a new attempt. Deploy the agent when no apply is running.
 - **The Sheet's two-way sync loses an edit.** One writer per column. A conflict is logged, never merged.
 - **The memory floor is wrong.** Log free memory at each claim for a week, then tune.
@@ -264,3 +264,4 @@ The 7 launchd plists and `toggle.sh` are removed in phase 3, once the agent runs
 
 - 2026-11-30: William: careers is its own system, apart from wren in concept, code and data. One runtime with namespaces, not two queues. Shared `rt` tables are fine, since they are blind to the job's type. Careers has its own tables. The Sheet stays the audit view; a queue UI waits. Headless Claude for all model calls, through the shared LLM interface. Prebuilt résumé variants stay (quality pass: application system session). Nothing turns on until the architecture is sound. Limits are per resource on the host and per topic.
 - 2026-11-30: goldfish review: 36 findings (critic 15, reader 15, zoom-out 6), 27 applied, 9 rejected or merged (namespace column dropped with Option 2; Kafka column kept, since William frames this in those terms; the pause and CLI moves kept, as `ALTER … SET SCHEMA` plus a view, so careers needs no wren table). Open: Option 2 (prefix vs column), Option 3 (answers on prod), apply's Chrome peak.
+- 2026-11-30: William: Option 3 yes (careers schema on prod, answers included). Apply's Chrome peak: measure in the dry runs and settle the cap there. Option 2: he leans to a column; open.
