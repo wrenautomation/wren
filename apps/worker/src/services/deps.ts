@@ -49,7 +49,14 @@ import { answers, LIMITS, within } from "@wren/core/restate";
 import { dnsChecks } from "@wren/core/setup";
 import { vendorKeys } from "@wren/core/vendor-keys";
 import { meterTokens } from "@wren/core/vendors";
-import { cachedDb, clientDatabaseName, clientDatabaseUrl, createDb, type Db } from "@wren/db";
+import {
+  cachedDb,
+  clientDatabaseName,
+  clientDatabaseUrl,
+  createDb,
+  type Db,
+  viaPool,
+} from "@wren/db";
 import { answerChecks, remindPass, smsChecks } from "@wren/delivery/sms";
 import {
   type LlmClient,
@@ -143,10 +150,7 @@ export const BOOKS_DESK_TIMEOUT_MS = 120_000;
 
 /** Through PgBouncer on the box when a pool port is set; each client database's URL follows. */
 export function pooled({ databaseUrl, databasePoolPort }: Settings): string {
-  if (!databasePoolPort) return databaseUrl;
-  const url = new URL(databaseUrl);
-  url.port = String(databasePoolPort);
-  return url.toString();
+  return viaPool(databaseUrl, databasePoolPort);
 }
 
 /** Each pushed SOP's newest text. */

@@ -12,7 +12,7 @@ import { makeAuth } from "@wren/auth";
 import { loadSsmEnv } from "@wren/config/ssm";
 import { isOperator, mayHandOff, mayHaveAccount } from "@wren/core/clients";
 import { sealerFromEnv } from "@wren/core/keys";
-import { cachedDb } from "@wren/db";
+import { cachedDb, viaPool } from "@wren/db";
 // The narrow modules: the send index pulls in the whole outbox tick and Restate.
 import { GmailClient, plainMailer } from "@wren/starling-email/send/gmail";
 import { IP_HEADER } from "../src/headers.js";
@@ -50,7 +50,10 @@ const MAILBOX = need("WREN_AUTH_MAILBOX");
 const FROM = need("WREN_AUTH_FROM");
 const EDGE = need("WREN_AUTH_EDGE_SECRET");
 
-const db = cachedDb(need("WREN_DATABASE_URL"), { app: "wren-auth" });
+// through PgBouncer: a frozen Lambda keeps its socket, so direct connections pile up (11-30: 23 of 60)
+const db = cachedDb(viaPool(need("WREN_DATABASE_URL"), process.env.WREN_DATABASE_POOL_PORT), {
+  app: "wren-auth",
+});
 const gmail = new GmailClient({
   key: loadServiceAccountKey(need("WREN_GOOGLE_SERVICE_ACCOUNT"), "WREN_GOOGLE_SERVICE_ACCOUNT"),
   scopes: [GMAIL_SEND_SCOPE],

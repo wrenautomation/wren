@@ -71,6 +71,8 @@ resource "aws_lambda_function" "auth" {
         WREN_AUTH_APPS     = "https://app.${var.auth_domain}"
         WREN_AUTH_MAILBOX  = "william@${var.auth_domain}"
         WREN_AUTH_FROM     = "portal@${var.auth_domain}"
+        # Postgres through PgBouncer on the box (deploy/scripts/box-pgbouncer.sh), as the worker Lambda
+        WREN_DATABASE_POOL_PORT = "6432"
       },
       # Seals a pasted key (/api/keys/stage). Unset: saving a key answers 503.
       var.keystore_public_key == "" ? {} : { WREN_KEYSTORE_PUBLIC = var.keystore_public_key },

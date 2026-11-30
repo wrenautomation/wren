@@ -66,6 +66,14 @@ export function createDb(databaseUrl: string, opts: DbOptions = {}): DbHandle {
   return { db: drizzle(client), close: () => client.end({ timeout: 5 }) };
 }
 
+/** The URL through PgBouncer on the box when a pool port is set (`WREN_DATABASE_POOL_PORT`); else as given. */
+export function viaPool(databaseUrl: string, poolPort?: string | number): string {
+  if (!poolPort) return databaseUrl;
+  const url = new URL(databaseUrl);
+  url.port = String(poolPort);
+  return url.toString();
+}
+
 const cached = new Map<string, DbHandle>();
 
 /**
