@@ -79,7 +79,10 @@ describe("variants loop", () => {
     const open2 = await api.batch(as("me", { ref: b2.batch }));
     expect(open2.samples[0]?.change).toBeNull();
     const shut = await api.batch(as("me", { ref: b.batch }));
-    expect(shut.samples.map((s) => s.change)).toEqual(["named tool", "question", "plain"]);
+    // shown by position (shuffled at add, the blind order), not by id
+    expect(shut.samples.map((s) => s.change).sort()).toEqual(["named tool", "plain", "question"]);
+    const at = shut.samples.map((s) => s.position);
+    expect(at).toEqual([...at].sort((x, y) => x - y));
     expect(shut.samples.find((s) => s.id === q)?.notes).toHaveLength(1);
     expect(shut.subject.slug).toBe("opener");
     expect(shut.newer?.ref).toBe(b2.batch);
