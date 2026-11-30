@@ -173,7 +173,8 @@ export function addRuntimeJobCommands(cmd: Command, ctx: JobsContext, extras: Tr
     )
     .option("--runs <n>", "a job: how many runs", "10")
     .option("--json", "as JSON")
-    .action(async (job: string, o: { runs: string; json?: boolean }) => {
+    .action(async (job: string, o: { runs: string; json?: boolean }, c: Command) => {
+      o.json = asJson(c);
       if (isRunId(job)) {
         const t = await withRt(ctx, (s) => traceRun(s, job));
         if (!t) throw new Error(`no run ${job}`);
@@ -218,7 +219,9 @@ export function addRuntimeJobCommands(cmd: Command, ctx: JobsContext, extras: Tr
       async (
         service: string | undefined,
         o: { status?: string; since?: string; json?: boolean },
+        c: Command,
       ) => {
+        o.json = asJson(c);
         const since = !o.since
           ? new Date()
           : /^\d+\s*[mhd]$/.test(o.since)
@@ -247,7 +250,8 @@ export function addRuntimeJobCommands(cmd: Command, ctx: JobsContext, extras: Tr
     .command("services")
     .description("Each service and the namespace that owns it (rt.services)")
     .option("--json", "rows as JSON")
-    .action(async (o: { json?: boolean }) => {
+    .action(async (o: { json?: boolean }, c: Command) => {
+      o.json = asJson(c);
       const rows = await withRt(ctx, listServices);
       if (o.json) return console.log(JSON.stringify(rows, null, 2));
       for (const r of rows) console.log(`${r.namespace.padEnd(10)} ${r.service}  (${r.set_by})`);
@@ -265,6 +269,9 @@ export function addRuntimeJobCommands(cmd: Command, ctx: JobsContext, extras: Tr
       console.log(`${r.service}: namespace ${r.namespace}`);
     });
 }
+
+/** `--json` after a subcommand: a parent with its own `--json` (wren jobs) takes it first. */
+const asJson = (c: Command) => c.optsWithGlobals<{ json?: boolean }>().json === true;
 
 /** relay.ts `eventSubject`'s token */
 const subjectToken = (x: string) => x.replace(/[^A-Za-z0-9_-]/g, "_");
