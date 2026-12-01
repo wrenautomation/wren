@@ -192,6 +192,8 @@ const ICONS = {
   vireo: brandMark("vireo"),
   /** Canon, the knowledge repo: an open book and its graph (WA-1469) */
   canon: brandMark("canon"),
+  /** Studio, the video editor: an otter over a camera (WA-1469) */
+  studio: brandMark("studio"),
   sparkle: brandIcon("sparkle"),
   stack: Layers,
   mic: Mic,

@@ -3,9 +3,9 @@ import { BRAND_MARKS, type BrandMarkName } from "./brand-marks.js";
 import { Icon } from "./icons.js";
 import { NAV_ON, NAV_ROW } from "./layout.js";
 
-// WA-1469: Anton, Vireo and Canon on every ground the app draws them on. The planet, moon, pages
+// WA-1469: Anton, Vireo, Canon and Studio on every ground the app draws them on. The planet, moon, pages
 // and hollow nodes are holes, so each ground must show through them (no grey disc on the hover wash
-// or the active tint). Canon's newest node is solid accent.
+// or the active tint). Canon's newest node is solid accent; Studio's lens glint stays white.
 export default {
   title: "Brand/Marks",
   id: "brand-marks",
@@ -14,7 +14,7 @@ export default {
 type Story = StoryObj;
 
 const NAMES = Object.keys(BRAND_MARKS) as BrandMarkName[];
-const KEY = { anton: "agent", vireo: "vireo", canon: "canon" } as const;
+const KEY = { anton: "agent", vireo: "vireo", canon: "canon", studio: "studio" } as const;
 const SIZES = [15, 16, 22, 24, 32, 48, 96];
 const PURPLE = "[--icon-accent:var(--nav-icon-accent)]";
 

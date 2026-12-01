@@ -16,7 +16,7 @@ const STUDIO_STAMP = "/studio-icon.svg";
 export const studio: Module = {
   id: "studio",
   name: "Studio",
-  icon: "video",
+  icon: "studio",
   blurb: "Every video from the idea to live numbers: projects, inspiration, the edit, publishing.",
   requires: { audience: "team" },
   apart: { stamp: STUDIO_STAMP, default: true },
