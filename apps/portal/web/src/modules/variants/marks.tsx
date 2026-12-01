@@ -250,6 +250,7 @@ function VideoBody({
   live,
   held,
   onAnchor,
+  startAt,
 }: {
   sample: Sample;
   boxing: boolean;
@@ -257,9 +258,10 @@ function VideoBody({
   /** A moment waiting for its note: dashed on the scrubber. */
   held: { start: number; end?: number } | undefined;
   onAnchor: (a: Anchor) => void;
+  startAt: { t: number; play: boolean } | null | undefined;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const cut = useTogether(sample.id, ref, sample.source?.spans ?? null);
+  const { cut } = useTogether(sample.id, ref, sample.source?.spans ?? null);
   const [start, setStart] = useState<number | null>(null);
   const [t, setT] = useState(0);
   const now = () => ref.current?.currentTime ?? 0;
@@ -293,6 +295,7 @@ function VideoBody({
       marks={marks}
       locked={boxing}
       onTime={setT}
+      startAt={startAt}
       frame={
         <>
           {cut && (
@@ -340,6 +343,7 @@ export function SampleBody({
   boxing,
   pending = null,
   onAnchor,
+  startAt,
 }: {
   kind: Kind;
   sample: Sample;
@@ -347,6 +351,8 @@ export function SampleBody({
   /** The anchor waiting for its note: its box drawn dashed. */
   pending?: Anchor | null;
   onAnchor: (a: Anchor) => void;
+  /** A clip: open at this place (carried in from its tile). */
+  startAt?: { t: number; play: boolean } | null | undefined;
 }): ReactNode {
   const live =
     pending?.type === "box" ? pending : pending?.type === "time" ? pending.box : undefined;
@@ -366,6 +372,7 @@ export function SampleBody({
         live={live}
         held={pending?.type === "time" ? pending : undefined}
         onAnchor={onAnchor}
+        startAt={startAt}
       />
     );
   if (kind === "image")

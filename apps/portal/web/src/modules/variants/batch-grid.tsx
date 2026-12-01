@@ -20,6 +20,8 @@ import {
   Seg,
   typingInPopup,
   useHovers,
+  useSeek,
+  videoClock,
 } from "@wren/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../../api.js";
@@ -280,6 +282,11 @@ function Board({
   useEffect(() => group.setMode(mode), [group, mode]);
   const text = kind === "text";
   const staged = frames?.stage ?? null;
+  // a started tile's place, for the full view it opens; once: Next then Back starts over
+  const [from, setFrom] = useState<Place | null>(null);
+  useEffect(() => {
+    setFrom((f) => (f && f.id !== staged ? null : f));
+  }, [staged]);
   if (staged != null && samples.some((s) => s.id === staged))
     return (
       <SampleFull
@@ -290,6 +297,7 @@ function Board({
         closed={closed}
         crumb={crumb}
         subject={subject}
+        from={from?.id === staged ? from : null}
       />
     );
   return (
@@ -319,6 +327,7 @@ function Board({
             together={mode !== "off"}
             patch={patch}
             closed={closed}
+            onPlace={setFrom}
           />
         </TogetherProvider>
       )}
@@ -384,6 +393,7 @@ function PosterGrid({
   together,
   patch,
   closed,
+  onPlace,
 }: {
   kind: Kind;
   samples: Sample[];
@@ -392,8 +402,11 @@ function PosterGrid({
   together: boolean;
   patch: Patch;
   closed?: Closed | undefined;
+  /** A started clip opened full: where it was */
+  onPlace: (p: Place) => void;
 }) {
   const frames = useFrames();
+  const videos = useRef(new Map<number, HTMLVideoElement>()).current;
   const hovers = useHovers();
   const card = useMemo(() => Pop.createHandle<number>(), []);
   // a score drag that leaves the card keeps it open
@@ -422,6 +435,8 @@ function PosterGrid({
     .filter(({ s }) => (show === "all" ? true : show === "marked" ? !!s.verdict : !s.verdict));
   const full = (id: number) => {
     card.close();
+    const v = videos.get(id);
+    if (v && v.currentTime > 0 && !v.ended) onPlace({ id, t: v.currentTime, play: !v.paused });
     frames?.show(id);
   };
   // standing shapes: 6 across at 1280, 2 on a phone; lying ones: 4 and 1
@@ -444,6 +459,7 @@ function PosterGrid({
               together={together}
               card={card}
               hovers={hovers}
+              videos={videos}
               onFull={() => full(s.id)}
             />
           ))}
@@ -509,9 +525,16 @@ function PosterGrid({
 const SWAP =
   "absolute transition-opacity duration-120 ease-(--ui-ease) motion-reduce:transition-none";
 
-/** The line under a started clip: how far in, set without a render. */
-function drawLine(v: HTMLVideoElement | null, line: HTMLElement | null) {
-  if (v && line && v.duration) line.style.transform = `scaleX(${v.currentTime / v.duration})`;
+/** A clip's place in the batch: the full view opens there. */
+type Place = { id: number; t: number; play: boolean };
+
+/** The seek line under a started clip: how far in, and its slider values, set without a render. */
+function drawLine(v: HTMLVideoElement | null, line: HTMLElement | null, bar: HTMLElement | null) {
+  if (!v || !line || !v.duration || !Number.isFinite(v.duration)) return;
+  line.style.transform = `scaleX(${v.currentTime / v.duration})`;
+  bar?.setAttribute("aria-valuemax", String(Math.round(v.duration)));
+  bar?.setAttribute("aria-valuenow", String(Math.round(v.currentTime)));
+  bar?.setAttribute("aria-valuetext", `${videoClock(v.currentTime)} of ${videoClock(v.duration)}`);
 }
 
 /**
@@ -527,6 +550,7 @@ function Tile({
   together,
   card,
   hovers,
+  videos,
   onFull,
 }: {
   sample: Sample;
@@ -537,12 +561,21 @@ function Tile({
   together: boolean;
   card: ReturnType<typeof Pop.createHandle<number>>;
   hovers: boolean;
+  /** each tile's clip, by sample id: open full reads its place */
+  videos: Map<number, HTMLVideoElement>;
   onFull: () => void;
 }) {
   const clip = kind === "video" && !!s.mediaUrl;
   const video = useRef<HTMLVideoElement>(null);
   const line = useRef<HTMLSpanElement>(null);
-  const cut = useTogether(s.id, video, s.source?.spans ?? null);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    videos.set(s.id, v);
+    return () => void videos.delete(s.id);
+  }, [videos, s.id]);
+  const { cut, lead } = useTogether(s.id, video, s.source?.spans ?? null);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -553,13 +586,22 @@ function Tile({
     if (!playing) return;
     let f = 0;
     const tick = () => {
-      drawLine(video.current, line.current);
+      drawLine(video.current, line.current, bar.current);
       f = requestAnimationFrame(tick);
     };
     f = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(f);
   }, [playing]);
-  const mark = () => drawLine(video.current, line.current);
+  const mark = () => drawLine(video.current, line.current, bar.current);
+  // the bar mounts on the first play: give it the clip's length now
+  useEffect(() => {
+    if (started) drawLine(video.current, line.current, bar.current);
+  }, [started]);
+  const { drag, props: seekProps } = useSeek(video, bar, () => {
+    // his seek leads now, before its "seeked" lands: the leader's next align would undo it
+    lead();
+    mark();
+  });
   const toggle = () => {
     const v = video.current;
     if (!v) return;
@@ -622,6 +664,7 @@ function Tile({
               onPlaying={() => setWaiting(false)}
               // a lane tap or the leader moves a paused clip
               onSeeked={mark}
+              onLoadedMetadata={mark}
               onError={() => {
                 setFailed(true);
                 setPlaying(false);
@@ -632,15 +675,6 @@ function Tile({
           {cut && (
             <span className="absolute inset-0 grid place-items-center bg-black/60 text-[13px] font-semibold text-white">
               Cut here
-            </span>
-          )}
-          {started && (
-            <span className="absolute inset-x-0 bottom-0 h-[3px] bg-black/35">
-              <span
-                ref={line}
-                className="block h-full origin-left bg-white"
-                style={{ transform: "scaleX(0)" }}
-              />
             </span>
           )}
           {s.keptAt && (
@@ -660,7 +694,7 @@ function Tile({
       {clip && (
         // the still's box over the tile's button: the play button's corner
         <span
-          className="pointer-events-none absolute inset-x-2 top-2"
+          className="pointer-events-none absolute inset-x-2 top-2 overflow-hidden rounded-(--ui-radius)"
           style={{ aspectRatio: ratio }}
         >
           {cut ? null : failed ? (
@@ -672,7 +706,7 @@ function Tile({
               type="button"
               aria-label={playing ? `Pause ${label}` : `Play ${label}`}
               aria-busy={playing && waiting}
-              className="group pointer-events-auto absolute bottom-2 left-2 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
+              className="group pointer-events-auto absolute bottom-2 left-2 z-10 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
               onClick={toggle}
               // the pointer aims at the clip, not the card: the card goes
               onPointerEnter={() => card.close()}
@@ -699,6 +733,40 @@ function Tile({
                 />
               </span>
             </button>
+          )}
+          {started && !failed && (
+            // after Play (tab order; Play on top). Thin at rest, thick under the pointer: YouTube's feed
+            <div
+              ref={bar}
+              role="slider"
+              tabIndex={0}
+              aria-label={`Seek ${label}`}
+              aria-valuemin={0}
+              aria-valuemax={0}
+              aria-valuenow={0}
+              aria-valuetext="0:00"
+              className="group/seek pointer-events-auto absolute inset-x-0 bottom-0 flex h-3 cursor-pointer touch-pan-y items-end outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-(--ui-focus) pointer-coarse:h-6"
+              // the pointer aims at the clip, not the card: the card goes
+              onPointerEnter={() => card.close()}
+              {...seekProps}
+            >
+              <span
+                className={cx(
+                  // 3 px at rest, 6 under the pointer: a transform, not a height (no layout per frame)
+                  "block h-1.5 w-full origin-bottom bg-black/35 transition-transform duration-120 ease-(--ui-ease) motion-reduce:transition-none",
+                  // one scale class at a time: two would race on CSS order
+                  drag
+                    ? "scale-y-100"
+                    : "scale-y-50 group-hover/seek:scale-y-100 group-focus-visible/seek:scale-y-100",
+                )}
+              >
+                <span
+                  ref={line}
+                  className="block h-full origin-left bg-white"
+                  style={{ transform: "scaleX(0)" }}
+                />
+              </span>
+            </div>
           )}
         </span>
       )}
@@ -799,6 +867,7 @@ function SampleFull({
   closed,
   crumb,
   subject,
+  from,
 }: {
   kind: Kind;
   samples: Sample[];
@@ -807,6 +876,8 @@ function SampleFull({
   closed?: Closed | undefined;
   crumb: string;
   subject: string;
+  /** the tile's clip was started: open there */
+  from: Place | null;
 }) {
   const frames = useFrames();
   const at = samples.findIndex((s) => s.id === id);
@@ -876,11 +947,14 @@ function SampleFull({
           )}
         >
           <SampleBody
+            // one per sample: a clip's time and a half-marked moment never carry to the next
+            key={s.id}
             kind={kind}
             sample={s}
             boxing={boxing}
             pending={pending?.anchor ?? null}
             onAnchor={(anchor) => !closed && setPending({ anchor })}
+            startAt={from}
           />
           {kind === "page" && (
             <div className="flex">

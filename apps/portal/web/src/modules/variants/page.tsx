@@ -74,7 +74,7 @@ export interface SubjectView {
   pruned?: number[];
 }
 
-/** One open batch to mark, blind; Hand to Vireo closes it. */
+/** One open batch to mark, blind; "Close and send to Anton" closes it and opens the chat on it. */
 export function MarkBatch({
   open,
   patch,
@@ -137,32 +137,22 @@ export function MarkBatch({
       head={head}
       cards={<TextCards samples={open.samples} patch={patch} />}
       foot={
-        <div
-          className={cx(
-            TILE,
-            "flex flex-col gap-2 px-4 py-3 @min-[720px]/main:sticky @min-[720px]/main:bottom-3 @min-[720px]/main:z-10 @min-[720px]/main:flex-row @min-[720px]/main:items-center @min-[720px]/main:justify-end @min-[720px]/main:pr-16",
-          )}
-        >
-          <span className="text-[12.5px] text-(--ui-ink-2) @min-[720px]/main:mr-auto">
-            Your guide for the next batch goes in the chat.
-          </span>
-          <div className="flex items-center gap-3">
-            <span className="text-[12.5px] whitespace-nowrap text-(--ui-ink-3) tabular-nums">
-              {judged} of {open.samples.length} marked
-            </span>
-            {!anyGood && (
-              <Button tone="quiet" onClick={() => send(true)} disabled={busy}>
-                None of these
-              </Button>
-            )}
+        // the grid's end: marking ends here; the count lives in the Marked card
+        <div className="flex flex-col gap-2 px-1">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               tone="primary"
               icon="send"
               onClick={() => send()}
               disabled={busy || judged === 0}
             >
-              Hand to Vireo
+              Close and send to Anton
             </Button>
+            {!anyGood && (
+              <Button tone="quiet" onClick={() => send(true)} disabled={busy}>
+                None of these
+              </Button>
+            )}
           </div>
           {err && <div className="text-[12px] text-(--ui-bad)">{err}</div>}
         </div>

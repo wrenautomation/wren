@@ -177,8 +177,8 @@ function BatchSwitch({ row: r, params }: { row: Whole; params: URLSearchParams }
 }
 
 /**
- * Close and Rename from the list (WA-1455). Hand to Vireo and None of these stay on the batch
- * page: each is a call on samples he must see first.
+ * Close and Rename from the list (WA-1455). "Close and send to Anton" and None of these stay on
+ * the batch page: each is a call on samples he must see first.
  */
 const BATCH_ACTIONS: Action[] = [
   {

@@ -96,6 +96,15 @@ addEventListener('fetch', function (event) {
     return
   }
 
+  // wren: media loads natively. The passthrough's new Headers drops a no-cors request's Range,
+  // the file comes back 200 whole and Chromium will not seek it. Keep on `msw init`.
+  if (
+    event.request.destination === 'video' ||
+    event.request.destination === 'audio'
+  ) {
+    return
+  }
+
   // Opening the DevTools triggers the "only-if-cached" request
   // that cannot be handled by the worker. Bypass such requests.
   if (

@@ -4,7 +4,16 @@
  * or moments, toned good or bad; a click jumps to the mark's start). Custom, not media-chrome:
  * marks sit on the track's own geometry, and callers keep the bare <video> (play in step, boxes).
  */
-import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import {
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon } from "./icons.js";
@@ -25,6 +34,62 @@ export const videoClock = (s: number) => {
   const r = Math.floor(v - m * 60);
   return `${m}:${r < 10 ? "0" : ""}${r}`;
 };
+
+/** Arrow steps on a seek bar, in seconds. */
+const SEEK_KEYS: Record<string, number> = {
+  ArrowRight: 1,
+  ArrowLeft: -1,
+  ArrowUp: 5,
+  ArrowDown: -5,
+};
+
+/**
+ * A seek bar's pointer and keys over a bare <video>: press or drag on `track`, arrows, Home/End.
+ * The caller draws the bar and sets its aria values. A pressed `[data-start]` inside jumps there.
+ */
+export function useSeek(
+  video: RefObject<HTMLVideoElement | null>,
+  track: RefObject<HTMLElement | null>,
+  onSeek?: (t: number) => void,
+) {
+  const [drag, setDrag] = useState(false);
+  const seek = (to: number) => {
+    const v = video.current;
+    if (!v || !Number.isFinite(v.duration) || !v.duration) return;
+    v.currentTime = Math.min(v.duration, Math.max(0, to));
+    onSeek?.(v.currentTime);
+  };
+  const seekAt = (clientX: number) => {
+    const r = track.current?.getBoundingClientRect();
+    const v = video.current;
+    if (r?.width && v) seek(((clientX - r.left) / r.width) * v.duration);
+  };
+  const props: HTMLAttributes<HTMLElement> = {
+    onPointerDown: (e) => {
+      const mark = (e.target as HTMLElement).dataset.start;
+      if (mark) return seek(Number(mark));
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setDrag(true);
+      seekAt(e.clientX);
+    },
+    onPointerMove: (e) => {
+      if (drag) seekAt(e.clientX);
+    },
+    onPointerUp: () => setDrag(false),
+    onPointerCancel: () => setDrag(false),
+    onKeyDown: (e) => {
+      const v = video.current;
+      if (!v) return;
+      const step = SEEK_KEYS[e.key];
+      if (step) seek(v.currentTime + step);
+      else if (e.key === "Home") seek(0);
+      else if (e.key === "End") seek(v.duration);
+      else return;
+      e.preventDefault();
+    },
+  };
+  return { drag, seek, props };
+}
 
 const MARK = { good: "bg-(--ui-good)", bad: "bg-(--ui-bad)" } as const;
 /** The glass play mark over a still (put in a `group` button): one look for every sample. */
@@ -49,6 +114,7 @@ export function Video({
   className,
   ref,
   onTime,
+  startAt,
 }: {
   src: string;
   poster?: string | null | undefined;
@@ -62,6 +128,8 @@ export function Video({
   className?: string;
   ref?: Ref<HTMLVideoElement>;
   onTime?: (t: number) => void;
+  /** Where to open: a clip carried in from elsewhere, playing on if it was (a refused play lands paused). Read once. */
+  startAt?: { t: number; play: boolean } | null | undefined;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -74,7 +142,8 @@ export function Video({
   const [dur, setDur] = useState(0);
   const [muted, setMuted] = useState(false);
   const [full, setFull] = useState(false);
-  const [drag, setDrag] = useState(false);
+  const { drag, props: seekProps } = useSeek(video, track, setT);
+  const start = useRef(startAt);
   // the clip's own w/h: no bars; 16:9 until metadata
   const [ratio, setRatio] = useState(16 / 9);
 
@@ -89,16 +158,6 @@ export function Video({
     if (!v) return;
     if (v.paused) void v.play().catch(() => {});
     else v.pause();
-  };
-  const seek = (to: number) => {
-    const v = video.current;
-    if (!v || !dur) return;
-    v.currentTime = Math.min(dur, Math.max(0, to));
-    setT(v.currentTime);
-  };
-  const seekAt = (clientX: number) => {
-    const r = track.current?.getBoundingClientRect();
-    if (r?.width) seek(((clientX - r.left) / r.width) * dur);
   };
   const at = (s: number) => `${dur ? (Math.min(Math.max(s, 0), dur) / dur) * 100 : 0}%`;
   const time = (e: { currentTarget: HTMLVideoElement }) => {
@@ -144,6 +203,12 @@ export function Video({
             const v = e.currentTarget;
             setDur(v.duration);
             if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight);
+            const from = start.current;
+            start.current = null;
+            if (from) {
+              v.currentTime = Math.min(from.t, v.duration);
+              if (from.play) void v.play().catch(() => {});
+            }
           }}
           onTimeUpdate={time}
           onSeeked={time}
@@ -184,31 +249,7 @@ export function Video({
           aria-valuenow={Math.round(t)}
           aria-valuetext={`${videoClock(t)} of ${videoClock(dur)}`}
           className="group mx-3 flex h-8 min-w-10 flex-1 cursor-pointer touch-none items-center outline-none"
-          onPointerDown={(e) => {
-            // a mark: jump to its start
-            const mark = (e.target as HTMLElement).dataset.start;
-            if (mark) return seek(Number(mark));
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setDrag(true);
-            seekAt(e.clientX);
-          }}
-          onPointerMove={(e) => drag && seekAt(e.clientX)}
-          onPointerUp={() => setDrag(false)}
-          onPointerCancel={() => setDrag(false)}
-          onKeyDown={(e) => {
-            const by: Record<string, number> = {
-              ArrowRight: 1,
-              ArrowLeft: -1,
-              ArrowUp: 5,
-              ArrowDown: -5,
-            };
-            const step = by[e.key];
-            if (step) seek(t + step);
-            else if (e.key === "Home") seek(0);
-            else if (e.key === "End") seek(dur);
-            else return;
-            e.preventDefault();
-          }}
+          {...seekProps}
         >
           <div className="relative h-1.5 w-full rounded-full bg-(--ui-edge) outline-offset-4 group-focus-visible:outline-2 group-focus-visible:outline-(--ui-focus)">
             <div

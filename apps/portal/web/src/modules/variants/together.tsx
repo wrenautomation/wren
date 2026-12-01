@@ -18,6 +18,7 @@ interface Member {
   cut: boolean;
 }
 type Ev = "play" | "pause" | "seeked";
+type PlayEv = "play" | "pause";
 
 /** Drift we let ride before a seek: under it a seek costs more than it fixes. */
 const DRIFT_S = 0.15;
@@ -26,8 +27,10 @@ export class Together {
   mode: SyncMode = "off";
   private members = new Map<number, Member>();
   private leader: number | null = null;
-  /** Events our own play/pause/seek will fire: skipped, so a follower never takes the lead. */
-  private ours = new Map<HTMLVideoElement, Record<Ev, number>>();
+  /** Events our own play/pause will fire: skipped, so a follower never takes the lead. */
+  private ours = new Map<HTMLVideoElement, Record<PlayEv, number>>();
+  /** Followers with our seek in flight. Not a count: a newer seek cuts off the old one, and only the last fires "seeked". A person's seek goes through take(), so any "seeked" here is ours. */
+  private seeks = new Set<HTMLVideoElement>();
   private frame = 0;
   private heads = new Set<(src: number | null) => void>();
 
@@ -36,6 +39,7 @@ export class Together {
     this.mode = mode;
     if (mode === "off") {
       cancelAnimationFrame(this.frame);
+      this.seeks.clear();
       for (const [id, m] of this.members) {
         m.video.muted = false;
         this.markCut(m, false);
@@ -58,10 +62,15 @@ export class Together {
     const m: Member = { video, spans, setCut, cut: false };
     this.members.set(id, m);
     const on = (ev: Ev) => () => {
-      const mine = this.ours.get(video);
-      if (mine && mine[ev] > 0) {
-        mine[ev] -= 1;
-        return;
+      if (ev === "seeked") {
+        // no time match: a low-fps clip lands a frame off our target
+        if (this.seeks.delete(video)) return;
+      } else {
+        const mine = this.ours.get(video);
+        if (mine && mine[ev] > 0) {
+          mine[ev] -= 1;
+          return;
+        }
       }
       if (this.mode === "off") {
         // apart: one plays at a time
@@ -81,8 +90,19 @@ export class Together {
       for (const [ev, fn] of Object.entries(handlers)) video.removeEventListener(ev, fn);
       this.members.delete(id);
       this.ours.delete(video);
+      this.seeks.delete(video);
       if (this.leader === id) this.leader = null;
     };
+  }
+
+  /** A person moved this clip: it leads, and the rest align to it now. */
+  take(id: number) {
+    const m = this.members.get(id);
+    if (this.mode === "off" || !m) return;
+    // his seek replaces ours: its "seeked" is his
+    this.seeks.delete(m.video);
+    this.leader = id;
+    this.alignAll();
   }
 
   /** Playhead on the footage: lanes draw it each frame without a React render. */
@@ -151,7 +171,7 @@ export class Together {
     }
     this.markCut(m, false);
     if (Math.abs(v.currentTime - t) > DRIFT_S) {
-      this.expect(v, "seeked");
+      this.seeks.add(v);
       v.currentTime = t;
     }
     if (lead.video.paused && !v.paused) this.act(v, "pause");
@@ -167,8 +187,8 @@ export class Together {
     });
   }
 
-  private expect(v: HTMLVideoElement, ev: Ev) {
-    const mine = this.ours.get(v) ?? { play: 0, pause: 0, seeked: 0 };
+  private expect(v: HTMLVideoElement, ev: PlayEv) {
+    const mine = this.ours.get(v) ?? { play: 0, pause: 0 };
     mine[ev] += 1;
     this.ours.set(v, mine);
   }
@@ -194,12 +214,15 @@ function firstAfter(spans: readonly Span[], src: number): number | null {
 const TogetherCtx = createContext<Together | null>(null);
 export const TogetherProvider = TogetherCtx.Provider;
 
-/** Joins a video to the batch's group; true while its cut dropped the leader's moment. */
+/**
+ * Joins a video to the batch's group. `cut`: its cut dropped the leader's moment. `lead`: a person
+ * moved it, so it leads now.
+ */
 export function useTogether(
   id: number,
   ref: RefObject<HTMLVideoElement | null>,
   spans: readonly Span[] | null,
-): boolean {
+): { cut: boolean; lead: () => void } {
   const group = useContext(TogetherCtx);
   const [cut, setCut] = useState(false);
   useEffect(() => {
@@ -207,7 +230,7 @@ export function useTogether(
     if (!group || !v) return;
     return group.join(id, v, spans, setCut);
   }, [group, id, ref, spans]);
-  return cut;
+  return { cut, lead: () => group?.take(id) };
 }
 
 /**

@@ -367,6 +367,54 @@ export const HoverPlay = pageAt(STYLES, {
   },
 });
 
+/** A started clip seeks in its tile: End, then Home. */
+export const Scrub = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await tiles(page);
+    await userEvent.click(p.getByRole("button", { name: /^Play #1 / }));
+    const seek = await p.findByRole("slider", { name: /^Seek #1 / }, LATE);
+    await waitFor(
+      () => expect(Number(seek.getAttribute("aria-valuemax"))).toBeGreaterThan(0),
+      LATE,
+    );
+    seek.focus();
+    await userEvent.keyboard("{End}");
+    await waitFor(() =>
+      expect(seek.getAttribute("aria-valuenow")).toBe(seek.getAttribute("aria-valuemax")),
+    );
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(seek.getAttribute("aria-valuenow")).toBe("0"));
+  },
+});
+
+/** A playing tile opens full at its place, still playing. */
+export const PlayIntoFull = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await tiles(page);
+    await userEvent.click(p.getByRole("button", { name: /^Play #1 / }));
+    const seek = await p.findByRole("slider", { name: /^Seek #1 / }, LATE);
+    seek.focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+    await waitFor(() =>
+      expect(Number(seek.getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(3),
+    );
+    await userEvent.click(p.getByRole("button", { name: /^#1 .*open full$/ }));
+    await p.findByText("#1 of 13", {}, LATE);
+    await p.findByRole("button", { name: "Pause" }, LATE);
+    const full = p.getByRole("slider", { name: "Seek" });
+    await waitFor(
+      () => expect(Number(full.getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(3),
+      LATE,
+    );
+  },
+});
+
 /** Worst case: names past two lines, an unbroken token, no posters. Synthetic. */
 const LONG_NAME =
   "A cut whose name runs well past two lines because the agent wrote its whole idea into it, as agents do";
@@ -399,7 +447,7 @@ export const GridWorst = pageAt(STYLES, {
 });
 export const GridWorstPhone: StoryObj = { ...GridWorst, globals: { viewport: { value: "phone" } } };
 
-/** Hand to Vireo: the batch closes, Anton opens and holds the turn that points at it. */
+/** Close and send to Anton: the batch closes, Anton opens and holds the turn that points at it. */
 export const Hand: StoryObj = tidy(
   (() => {
     const base = pageAt("/variants/batches?b=promo-cut:3", {
@@ -408,7 +456,9 @@ export const Hand: StoryObj = tidy(
       check: async (page) => {
         const p = within(page);
         const late = { timeout: 8000 };
-        await userEvent.click(await p.findByRole("button", { name: "Hand to Vireo" }, late));
+        await userEvent.click(
+          await p.findByRole("button", { name: "Close and send to Anton" }, late),
+        );
         const chat = await p.findByRole("complementary", { name: "Agent" }, late);
         await within(chat).findAllByText(/^Batch 3 of promo-cut/, {}, late);
       },
