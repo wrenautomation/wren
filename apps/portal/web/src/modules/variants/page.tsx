@@ -1,43 +1,21 @@
 /**
- * Variants, its own app (designs/2026-11-05-variants.md). `MarkBatch`: one open batch, every
- * sample whole and blind; Amazing / Good / Bad, notes on a line, a region or a moment, then Hand
+ * Variants, its own app (designs/2026-11-05-variants.md). `MarkBatch`: one open batch, blind, as
+ * poster tiles (`./batch-grid.tsx`); a score, notes on a line, a region or a moment, then Hand
  * to Vireo: the batch closes and the side chat takes a turn that points at it (`agent/drive.ts`).
  * Batches: `./batches.tsx`, the open ones marked there. A subject whole (`SubjectDetail`): its
  * tree, good rate, guides under test; Explorer › Vireo opens it. The agent writes through `wren variants`; these pages only judge.
  */
 
-import { verdictOf } from "@william_jin/vireo/calls";
 import { footageLength } from "@william_jin/vireo/sync";
-import {
-  Button,
-  cx,
-  handToChat,
-  Icon,
-  LoadFailed,
-  Seg,
-  Tag,
-  Textarea,
-  useEdit,
-  useSeen,
-} from "@wren/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { Button, cx, handToChat, LoadFailed, Seg, Tag, Textarea, useEdit, useSeen } from "@wren/ui";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
+import { BatchBoard, NoteList, type Patch, TILE, useMarks, ZoneChip } from "./batch-grid.js";
 import { SubjectBoard } from "./board.js";
 import { type Live, LiveView } from "./live.js";
-import { FramesProvider, useFrames, WIDTHS } from "./live-page.js";
-import {
-  type Anchor,
-  anchorLabel,
-  type Kind,
-  type Note,
-  NoteStrip,
-  pct,
-  type Sample,
-  SampleBody,
-} from "./marks.js";
-import { callLabel, ScoreBar, VERDICT_ON, ZONE_OF } from "./score.js";
+import { type Anchor, type Kind, NoteStrip, pct, type Sample, SampleBody } from "./marks.js";
+import { ScoreBar } from "./score.js";
 import { FootageLanes, type SyncMode, Together, TogetherProvider } from "./together.js";
 import { SubjectTree, type TreeSteer } from "./tree.js";
 import { TreeGhost } from "./tree-ghost.js";
@@ -98,19 +76,20 @@ export interface SubjectView {
   pruned?: number[];
 }
 
-export const WIDE_KINDS: readonly Kind[] = ["video", "page"];
-/** A past call, read only: the kit's status tag in the call's tone. */
-const TAG_OF = { amazing: "accent", good: "green", okay: "neutral", bad: "bad" } as const;
+const WIDE_KINDS: readonly Kind[] = ["video", "page"];
 
 /** One open batch to mark, blind; Hand to Vireo closes it. */
 export function MarkBatch({
   open,
   patch,
   onSent,
+  head,
 }: {
   open: Open;
-  patch: (id: number, fn: (s: Sample) => Sample) => void;
+  patch: Patch;
   onSent: () => void;
+  /** the batch page's head card words */
+  head: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -124,20 +103,6 @@ export function MarkBatch({
     icon: "page",
     text: `${open.subject.slug} (${open.subject.kind}), batch ${open.subject.slug}:${open.batch.n} (id ${open.batch.id}), ${judged} of ${open.samples.length} marked`,
   });
-  const wide = WIDE_KINDS.includes(open.subject.kind);
-  const group = useMemo(() => new Together(), []);
-  const [mode, setMode] = useState<SyncMode>("off");
-  useEffect(() => group.setMode(mode), [group, mode]);
-  const videos = open.subject.kind === "video" ? open.samples.filter((s) => s.mediaUrl) : [];
-  const sources = videos.flatMap((s) => (s.source ? [s.source] : []));
-  // same moment needs every cut's spans over one footage
-  const oneFootage =
-    sources.length === videos.length && new Set(sources.map((x) => x.ref)).size === 1;
-  const modes = [
-    { value: "off", label: "Apart" },
-    ...(oneFootage ? [{ value: "moment", label: "Same moment" }] : []),
-    { value: "clock", label: "Same clock" },
-  ] as { value: SyncMode; label: string }[];
   const anyGood = open.samples.some((s) => s.verdict === "amazing" || s.verdict === "good");
   /** none = "None of these": every unmarked sample bad, then close, in one action */
   const send = async (none = false) => {
@@ -167,16 +132,83 @@ export function MarkBatch({
     }
   };
   return (
-    <div className="flex flex-col gap-4 @min-[720px]/main:pb-24">
-      <p className="m-0 text-[12px] text-(--ui-ink-3)">
-        {open.samples.length} samples, shown blind in random order. Mark what's good or bad. To say
-        where, tap a line, mark an area or mark a moment.
-      </p>
+    <BatchBoard
+      kind={open.subject.kind}
+      samples={open.samples}
+      patch={patch}
+      crumb={`Batch ${open.batch.n}`}
+      subject={open.subject.name}
+      head={head}
+      compare={<CompareCards kind={open.subject.kind} samples={open.samples} patch={patch} />}
+      foot={
+        <div
+          className={cx(
+            TILE,
+            "flex flex-col gap-2 px-4 py-3 @min-[720px]/main:sticky @min-[720px]/main:bottom-3 @min-[720px]/main:z-10 @min-[720px]/main:flex-row @min-[720px]/main:items-center @min-[720px]/main:justify-end @min-[720px]/main:pr-16",
+          )}
+        >
+          <span className="text-[12.5px] text-(--ui-ink-2) @min-[720px]/main:mr-auto">
+            Your guide for the next batch goes in the chat.
+          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-[12.5px] whitespace-nowrap text-(--ui-ink-3) tabular-nums">
+              {judged} of {open.samples.length} marked
+            </span>
+            {!anyGood && (
+              <Button tone="quiet" onClick={() => send(true)} disabled={busy}>
+                None of these
+              </Button>
+            )}
+            <Button
+              tone="primary"
+              icon="send"
+              onClick={() => send()}
+              disabled={busy || judged === 0}
+            >
+              Hand to Vireo
+            </Button>
+          </div>
+          {err && <div className="text-[12px] text-(--ui-bad)">{err}</div>}
+        </div>
+      }
+    />
+  );
+}
+
+/** Compare: every sample whole, players side by side; cuts of one footage play together. */
+export function CompareCards({
+  kind,
+  samples,
+  patch,
+  closed,
+}: {
+  kind: Kind;
+  samples: (Sample & { change?: string | null })[];
+  patch: Patch;
+  /** read only; blind: no ideas */
+  closed?: { blind: boolean };
+}) {
+  const wide = WIDE_KINDS.includes(kind);
+  const group = useMemo(() => new Together(), []);
+  const [mode, setMode] = useState<SyncMode>("off");
+  useEffect(() => group.setMode(mode), [group, mode]);
+  const videos = kind === "video" ? samples.filter((s) => s.mediaUrl) : [];
+  const sources = videos.flatMap((s) => (s.source ? [s.source] : []));
+  // same moment needs every cut's spans over one footage
+  const oneFootage =
+    sources.length === videos.length && new Set(sources.map((x) => x.ref)).size === 1;
+  const modes = [
+    { value: "off", label: "Apart" },
+    ...(oneFootage ? [{ value: "moment", label: "Same moment" }] : []),
+    { value: "clock", label: "Same clock" },
+  ] as { value: SyncMode; label: string }[];
+  return (
+    <div className="flex flex-col gap-3">
       {videos.length > 1 && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 px-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <Seg dense label="Play together" items={modes} value={mode} onChange={setMode} />
-            <span className="text-[12px] text-(--ui-ink-3)">
+            <span className="text-[12.5px] text-(--ui-ink-3)">
               {mode === "moment"
                 ? "Play or seek any cut: the others jump to the same moment of the footage."
                 : mode === "clock"
@@ -190,7 +222,7 @@ export function MarkBatch({
             <FootageLanes
               group={group}
               length={footageLength(sources)}
-              cuts={open.samples.flatMap((s, i) =>
+              cuts={samples.flatMap((s, i) =>
                 s.source ? [{ n: i + 1, spans: s.source.spans }] : [],
               )}
             />
@@ -200,43 +232,30 @@ export function MarkBatch({
       <TogetherProvider value={group}>
         <div
           className={cx(
-            "grid gap-4",
+            "grid gap-3",
             wide
               ? "grid-cols-1 @min-[1000px]/main:grid-cols-2"
-              : "grid-cols-1 @min-[720px]/main:grid-cols-2",
+              : "grid-cols-1 @min-[720px]/main:grid-cols-2 @min-[1100px]/main:grid-cols-3",
           )}
         >
-          <FramesProvider ids={open.samples.map((s) => s.id)}>
-            {open.samples.map((s, i) => (
-              <SampleCard key={s.id} n={i + 1} kind={open.subject.kind} sample={s} patch={patch} />
-            ))}
-          </FramesProvider>
+          {samples.map((s, i) => (
+            <SampleCard
+              key={s.id}
+              n={i + 1}
+              kind={kind}
+              sample={s}
+              patch={patch}
+              closed={closed && { change: closed.blind ? null : (s.change ?? null) }}
+            />
+          ))}
         </div>
       </TogetherProvider>
-      <div className="-mx-1 flex flex-col gap-2 border-t border-(--ui-hair) bg-(--ui-paper) p-3 @min-[720px]/main:sticky @min-[720px]/main:bottom-0 @min-[720px]/main:z-10 @min-[720px]/main:flex-row @min-[720px]/main:items-center @min-[720px]/main:justify-end @min-[720px]/main:pr-16">
-        <span className="text-[12px] text-(--ui-ink-2) @min-[720px]/main:mr-auto">
-          Your guide for the next batch goes in the chat.
-        </span>
-        <div className="flex items-center gap-3">
-          <span className="text-[12px] whitespace-nowrap text-(--ui-ink-3)">
-            {judged} of {open.samples.length} marked
-          </span>
-          {!anyGood && (
-            <Button tone="quiet" onClick={() => send(true)} disabled={busy}>
-              None of these
-            </Button>
-          )}
-          <Button tone="primary" icon="send" onClick={() => send()} disabled={busy || judged === 0}>
-            Hand to Vireo
-          </Button>
-        </div>
-        {err && <div className="text-[12px] text-(--ui-bad)">{err}</div>}
-      </div>
     </div>
   );
 }
 
-export function SampleCard({
+/** One sample whole in Compare: it plays here; Full screen opens it full. */
+function SampleCard({
   n,
   kind,
   sample,
@@ -246,102 +265,21 @@ export function SampleCard({
   n: number;
   kind: Kind;
   sample: Sample;
-  patch: (id: number, fn: (s: Sample) => Sample) => void;
+  patch: Patch;
   /** A closed batch's sample: his call and notes read only, with the idea it tested. */
-  closed?: { change: string | null };
+  closed?: { change: string | null } | undefined;
 }) {
   const [pending, setPending] = useState<{ anchor: Anchor | null } | null>(null);
   const [boxing, setBoxing] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const fail = (e: unknown) => setErr(String((e as Error).message ?? e));
-
-  // a drag sends many scores: the last one wins, an older answer never rolls it back
-  const sent = useRef(0);
-  const judge = (score: number | null) => {
-    const before = { score: sample.score, verdict: sample.verdict };
-    const n = ++sent.current;
-    patch(sample.id, (s) => ({ ...s, score, verdict: score == null ? null : verdictOf(score) }));
-    call("variants/judge", { sample: sample.id, score }).catch((e) => {
-      if (n !== sent.current) return;
-      patch(sample.id, (s) => ({ ...s, ...before }));
-      fail(e);
-    });
-  };
-  const keep = () => {
-    const on = !sample.keptAt;
-    patch(sample.id, (s) => ({ ...s, keptAt: on ? new Date().toISOString() : null }));
-    call("variants/keep", { sample: sample.id, on }).catch(fail);
-  };
-  const save = async (tone: Note["tone"], text: string) => {
-    const anchor = pending?.anchor ?? null;
-    setPending(null);
-    setBoxing(false);
-    try {
-      const row = await call<Note>("variants/note", {
-        sample: sample.id,
-        anchor,
-        tone,
-        text: text.trim() || null,
-      });
-      patch(sample.id, (s) => ({ ...s, notes: [...s.notes, row] }));
-    } catch (e) {
-      fail(e);
-    }
-  };
-  const unnote = (id: number) => {
-    patch(sample.id, (s) => ({ ...s, notes: s.notes.filter((x) => x.id !== id) }));
-    call("variants/unnote", { id }).catch(fail);
-  };
+  const m = useMarks(sample, patch);
   const canBox = kind !== "text" && !closed;
-  const shown = sample.verdict ? ZONE_OF[sample.verdict] : null;
-  const frames = useFrames();
-  const staged = frames?.stage === sample.id;
-  const step = (by: number) => {
-    const to =
-      frames?.ids[(frames.ids.indexOf(sample.id) + by + frames.ids.length) % frames.ids.length];
-    if (to != null) frames?.show(to);
-  };
-  // on stage: the list under it holds still; keys work while focus is ours (the frame keeps its own)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: bound once per stage
-  useEffect(() => {
-    if (!staged) return;
-    const was = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const key = (e: KeyboardEvent) => {
-      if ((e.target as Element).closest?.("input, textarea")) return;
-      if (e.key === "Escape") frames?.show(null);
-      if (e.key === "ArrowRight") step(1);
-      if (e.key === "ArrowLeft") step(-1);
-    };
-    window.addEventListener("keydown", key);
-    return () => {
-      document.body.style.overflow = was;
-      window.removeEventListener("keydown", key);
-    };
-  }, [staged]);
-
-  const card = (
-    <article
-      // the batch page's K/J leave a staged sample alone
-      data-staged={staged ? "" : undefined}
-      className={cx(
-        "flex min-w-0 flex-col gap-3 bg-(--ui-paper) p-3",
-        staged ? "fixed inset-0 z-50" : "rounded-(--ui-radius-panel) border",
-        !staged &&
-          (sample.verdict ? VERDICT_ON[sample.verdict].split(" ")[0] : "border-(--ui-hair)"),
-      )}
-    >
+  return (
+    <article className={cx(TILE, "flex min-w-0 flex-col gap-3 p-3")}>
       <div className="flex flex-wrap items-center gap-2">
         {/* number + name: one header; a long name wraps under itself, actions wrap below */}
-        <span
-          className={cx(
-            "flex min-w-0 items-baseline gap-2",
-            staged ? "flex-[0_1_auto]" : "flex-[1_1_14rem]",
-          )}
-        >
-          <span className="text-[12px] font-semibold whitespace-nowrap tabular-nums text-(--ui-ink-2)">
+        <span className="flex min-w-0 flex-[1_1_14rem] items-baseline gap-2">
+          <span className="text-[12px] font-semibold whitespace-nowrap text-(--ui-ink-2) tabular-nums">
             #{n}
-            {staged && ` of ${frames?.ids.length}`}
           </span>
           {sample.name && (
             <span className="min-w-0 text-[14px]/[1.35] font-semibold wrap-anywhere text-(--ui-ink)">
@@ -349,27 +287,6 @@ export function SampleCard({
             </span>
           )}
         </span>
-        {staged && (
-          <>
-            <Button size="dense" tone="quiet" icon="left" onClick={() => step(-1)}>
-              <span className="max-sm:sr-only">Back</span>
-            </Button>
-            <Button size="dense" tone="quiet" icon="right" onClick={() => step(1)}>
-              <span className="max-sm:sr-only">Next</span>
-            </Button>
-            {/* a narrow window scales both widths: nothing to choose there */}
-            <span className="ml-2 max-sm:hidden">
-              <Seg
-                dense
-                label="Width"
-                items={WIDTHS}
-                value={frames?.width ?? "desktop"}
-                onChange={(w) => frames?.setWidth(w)}
-              />
-            </span>
-          </>
-        )}
-        <span className="flex-1" />
         {canBox && (
           <Button
             size="dense"
@@ -381,12 +298,9 @@ export function SampleCard({
             {boxing ? "Drag over a part" : "Mark an area"}
           </Button>
         )}
-        <Button size="dense" tone="quiet" icon="pin" onClick={keep}>
-          {sample.keptAt ? "Kept" : "Keep"}
-        </Button>
-        {staged && (
-          <Button size="dense" icon="shrink" onClick={() => frames?.show(null)}>
-            <span className="max-sm:sr-only">Exit</span>
+        {!closed && (
+          <Button size="dense" tone="quiet" icon="pin" onClick={m.keep}>
+            {sample.keptAt ? "Kept" : "Keep"}
           </Button>
         )}
       </div>
@@ -404,59 +318,25 @@ export function SampleCard({
         onAnchor={(anchor) => !closed && setPending({ anchor })}
       />
       {pending && (
-        <NoteStrip anchor={pending.anchor} onSave={save} onCancel={() => setPending(null)} />
+        <NoteStrip
+          anchor={pending.anchor}
+          onSave={(tone, text) => {
+            const anchor = pending.anchor;
+            setPending(null);
+            setBoxing(false);
+            void m.note(anchor, tone, text);
+          }}
+          onCancel={() => setPending(null)}
+        />
       )}
-      {sample.notes.length > 0 && (
-        <ul
-          className={cx(
-            "m-0 flex list-none flex-col gap-1 p-0",
-            staged && "max-h-24 shrink-0 overflow-y-auto",
-          )}
-        >
-          {sample.notes.map((x) => (
-            <li key={x.id} className="flex items-start gap-2 text-[13px]">
-              <span
-                className={cx(
-                  "mt-1.5 size-2 shrink-0 rounded-full",
-                  x.tone === "good"
-                    ? "bg-(--ui-good)"
-                    : x.tone === "bad"
-                      ? "bg-(--ui-bad)"
-                      : "bg-(--ui-ink-3)",
-                )}
-              />
-              <span className="min-w-0 flex-1 wrap-anywhere text-(--ui-ink)">
-                <span className="text-(--ui-ink-3)">{anchorLabel(x.anchor)}</span>
-                {x.text ? ` ${x.text}` : ""}
-              </span>
-              {!closed && (
-                <button
-                  type="button"
-                  aria-label="Remove note"
-                  className="cursor-pointer text-(--ui-ink-3) hover:text-(--ui-ink)"
-                  onClick={() => unnote(x.id)}
-                >
-                  <Icon name="close" size={14} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <NoteList notes={sample.notes} onRemove={closed ? undefined : m.unnote} />
       {closed ? (
-        shown && (
-          <div className={cx("mt-auto flex", staged && "justify-center")}>
-            <Tag tone={TAG_OF[shown.v]}>
-              <span className="inline-flex items-center gap-1">
-                <Icon name={shown.icon} size={12} />
-                {sample.score == null ? shown.label : callLabel(sample.score)}
-              </span>
-            </Tag>
-          </div>
-        )
+        <div className="mt-auto flex">
+          <ZoneChip sample={sample} />
+        </div>
       ) : (
-        <div className={cx("mt-auto flex flex-wrap items-start gap-2", staged && "justify-center")}>
-          <ScoreBar score={sample.score} onScore={judge} staged={staged} />
+        <div className="mt-auto flex flex-wrap items-start gap-2">
+          <ScoreBar score={sample.score} onScore={m.judge} />
           <Button
             size="dense"
             tone="quiet"
@@ -467,10 +347,9 @@ export function SampleCard({
           </Button>
         </div>
       )}
-      {err && <div className="text-[12px] text-(--ui-bad)">{err}</div>}
+      {m.err && <div className="text-[12px] text-(--ui-bad)">{m.err}</div>}
     </article>
   );
-  return staged ? createPortal(card, document.body) : card;
 }
 
 /** One subject whole, opened from Explorer › Vireo (WA-1373): its tree, live numbers, guides. */

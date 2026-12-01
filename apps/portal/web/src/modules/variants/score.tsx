@@ -49,6 +49,20 @@ const INK = {
   okay: "text-(--ui-ink)",
   bad: "text-(--ui-bad)",
 } as const satisfies Record<Verdict, string>;
+/** The lit zone word's wash, stacked. */
+const TINT = {
+  amazing: "bg-(--ui-accent-wash)",
+  good: "bg-(--ui-good-tint)",
+  okay: "bg-(--ui-fill)",
+  bad: "bg-(--ui-bad-tint)",
+} as const satisfies Record<Verdict, string>;
+/** A sample's call as a chip: "Good 8", tinted by its zone (v116 .cw). */
+export const CHIP = {
+  amazing: "bg-(--ui-accent-wash) text-best",
+  good: "bg-(--ui-good-tint) text-(--ui-good-ink)",
+  okay: "bg-(--ui-fill) text-(--ui-ink-2)",
+  bad: "bg-(--ui-bad-tint) text-(--ui-bad)",
+} as const satisfies Record<Verdict, string>;
 /** Thumb and fill glide to a new score; never while a finger holds the thumb. */
 const GLIDE =
   "transition-[inset-inline-start,width,background-color] duration-150 ease-out in-data-dragging:transition-none motion-reduce:transition-none";
@@ -57,12 +71,15 @@ export function ScoreBar({
   score,
   onScore,
   staged,
+  stack,
 }: {
   score: number | null;
   /** null clears (a tap on the lit zone). */
   onScore: (s: number | null) => void;
   /** On stage: controls hug their words. */
   staged?: boolean;
+  /** v116's slider: "Score" and the call on one line, the track, the zone words under it. */
+  stack?: boolean;
 }) {
   // the score under the thumb while it moves; saved on release
   const [moving, setMoving] = useState<number | null>(null);
@@ -72,23 +89,33 @@ export function ScoreBar({
     setMoving(null);
     if (s !== score) onScore(s);
   };
+  const readout = (
+    <span
+      aria-hidden="true"
+      className={cx(
+        "shrink-0 text-[13px] font-semibold whitespace-nowrap tabular-nums transition-colors duration-150",
+        !stack && "w-[92px]",
+        zone ? INK[zone] : "text-(--ui-ink-3)",
+      )}
+    >
+      {shown == null ? "No call" : callLabel(shown)}
+    </span>
+  );
   return (
     <div
       className={cx(
         "flex min-w-0 flex-col gap-1",
-        staged ? "w-[min(520px,100%)]" : "flex-1 basis-72",
+        stack ? "w-full" : staged ? "w-[min(520px,100%)]" : "flex-1 basis-72",
       )}
     >
+      {stack && (
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[12.5px] text-(--ui-ink-3)">Score</span>
+          {readout}
+        </div>
+      )}
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className={cx(
-            "w-[92px] shrink-0 text-[13px] font-semibold whitespace-nowrap tabular-nums transition-colors duration-150",
-            zone ? INK[zone] : "text-(--ui-ink-3)",
-          )}
-        >
-          {shown == null ? "No call" : callLabel(shown)}
-        </span>
+        {!stack && readout}
         <Slider.Root
           value={shown ?? TAP.okay}
           min={1}
@@ -118,7 +145,7 @@ export function ScoreBar({
       </div>
       {/* zone words sit under their band of the track */}
       <div
-        className="ml-[104px] grid text-[12px]"
+        className={cx("grid gap-0.5 text-[12px]", !stack && "ml-[104px]")}
         style={{ gridTemplateColumns: ZONES.map((z) => `${BAND[z.v]}fr`).join(" ") }}
       >
         {ZONES.map((z, i) => (
@@ -128,9 +155,18 @@ export function ScoreBar({
             aria-pressed={zone === z.v}
             onClick={() => set(zone === z.v ? null : TAP[z.v])}
             className={cx(
-              "min-w-0 cursor-pointer rounded-(--ui-radius) py-1 whitespace-nowrap transition-colors duration-150 hover:text-(--ui-ink)",
-              i === 0 ? "text-left" : i === ZONES.length - 1 ? "text-right" : "text-center",
-              zone === z.v ? cx("font-semibold", INK[z.v]) : "text-(--ui-ink-3)",
+              "cursor-pointer rounded-(--ui-radius) px-1 py-1 whitespace-nowrap transition-colors duration-150 hover:text-(--ui-ink)",
+              // stacked: each word centred in its band, the lit one on a tint (v116 .sl-z)
+              stack
+                ? "text-center"
+                : i === 0
+                  ? "text-left"
+                  : i === ZONES.length - 1
+                    ? "text-right"
+                    : "text-center",
+              zone === z.v
+                ? cx("font-semibold", INK[z.v], stack && TINT[z.v])
+                : "text-(--ui-ink-3)",
             )}
           >
             {z.label}

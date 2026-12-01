@@ -4,6 +4,8 @@
  * tokens in `@wren/ui/tailwind.css`; every token is one a Theme can set (theme.tsx).
  */
 
+/** The headless popover (base-ui): one hover card for many tiles (createHandle + payload). */
+export { Popover as HeadlessPopover } from "@base-ui/react/popover";
 /** The headless slider (base-ui): drag, keys and aria; each screen styles its own parts. */
 export { Slider } from "@base-ui/react/slider";
 export { type Access, can, canAt, type Viewer } from "./access.js";
@@ -118,6 +120,7 @@ export {
   type ButtonTone,
   Check,
   Checks,
+  IconButton,
   Seg,
   Tag,
   type TagTone,

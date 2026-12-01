@@ -1,5 +1,5 @@
 /** A name changed in place (WA-1234): Rename opens a field; Enter or leaving it saves, Esc drops. */
-import { Button, Input } from "@wren/ui";
+import { Button, IconButton, Input } from "@wren/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export function Rename({
@@ -9,6 +9,7 @@ export function Rename({
   max,
   blank = false,
   save,
+  bare = false,
   children,
 }: {
   value: string;
@@ -20,6 +21,8 @@ export function Rename({
   /** a blank name clears it (a sample's); else blank is no change */
   blank?: boolean;
   save: (to: string) => Promise<unknown>;
+  /** the pencil alone: a name inside a line of facts */
+  bare?: boolean;
   children: (shown: string) => ReactNode;
 }) {
   const [shown, setShown] = useState(value);
@@ -45,6 +48,10 @@ export function Rename({
     }
   };
 
+  const open = () => {
+    drop.current = false;
+    setDraft(shown);
+  };
   if (draft != null)
     return (
       // edit-ok: a name, saved on Enter and on blur
@@ -67,18 +74,13 @@ export function Rename({
   return (
     <>
       {children(shown)}
-      <Button
-        size="dense"
-        tone="quiet"
-        icon="edit"
-        aria-label={`Rename ${label}`}
-        onClick={() => {
-          drop.current = false;
-          setDraft(shown);
-        }}
-      >
-        Rename
-      </Button>
+      {bare ? (
+        <IconButton icon="edit" label={`Rename ${label}`} size={14} onClick={open} />
+      ) : (
+        <Button size="dense" tone="quiet" icon="edit" aria-label={`Rename ${label}`} onClick={open}>
+          Rename
+        </Button>
+      )}
       {err && (
         <span role="alert" className="text-[12px] text-(--ui-bad)">
           {err}

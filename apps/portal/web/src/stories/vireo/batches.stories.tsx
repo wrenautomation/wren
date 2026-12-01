@@ -180,13 +180,14 @@ export const Open = pageAt("/variants/batches?b=promo-cut:3", { me: ADMIN, empty
 /** Open but replaced by a newer batch: view only, still blind. */
 export const Replaced = pageAt("/variants/batches?b=promo-cut:2", { me: ADMIN, empty: false });
 
-/** Flag a moment in the video's bar (press, press again), then its note: Works, why, Save. */
+/** Open a tile full, flag a moment in the video's bar (press, press again), then its note. */
 export const Mark = pageAt("/variants/batches?b=promo-cut:3", {
   me: ADMIN,
   empty: false,
   check: async (page) => {
     const p = within(page);
     const late = { timeout: 8000 };
+    await userEvent.click(await p.findByRole("button", { name: /^#1 .*open full$/ }, late));
     const [flag] = await p.findAllByRole("button", { name: "Mark a moment" }, late);
     if (!flag) throw new Error("no flag");
     await userEvent.click(flag);
@@ -211,17 +212,142 @@ export const Rename = pageAt("/variants/batches?b=opener:2", {
     const field = p.getByRole("textbox", { name: "Subject name" });
     await userEvent.clear(field);
     await userEvent.type(field, "Spring opener{Enter}");
-    await p.findByRole("heading", { name: "Spring opener" });
+    await p.findByText("Spring opener");
     await userEvent.click(p.getByRole("button", { name: "Rename batch" }));
     const title = p.getByRole("textbox", { name: "Batch title" });
     await userEvent.clear(title);
     await userEvent.type(title, "Openers that name a street{Enter}");
-    await p.findByText("Openers that name a street");
+    await p.findByRole("heading", { name: "Openers that name a street" });
   },
 });
 
-/** page samples that run code: each still waits behind a glass play mark */
-export const Pages = pageAt("/variants/batches?b=hero-background:2", { me: ADMIN, empty: false });
+/** page samples: lying posters, 4 across at 1280 */
+export const Pages = pageAt("/variants/batches?b=hero-background:2", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    await within(page).findAllByRole("button", { name: /open full$/ }, LATE);
+  },
+});
+
+/** A page full: it runs at its size, with the Width switch. */
+export const PageFull = pageAt("/variants/batches?b=hero-background:2", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await userEvent.click(await p.findByRole("button", { name: /^#2 .*open full$/ }, LATE));
+    await p.findByText("#2 of 3");
+    await p.findByRole("group", { name: "Width" });
+  },
+});
+
+/** v116's batch (WA-1499): 13 shorts as posters, 6 across at 1280; Marked 3/13 and who leads. */
+const STYLES = "/variants/batches?b=edit-styles:2";
+const tiles = (page: HTMLElement) =>
+  within(page).findAllByRole("button", { name: /open full$/ }, LATE);
+export const Grid = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    await expect(await tiles(page)).toHaveLength(13);
+    await within(page).findByText(/leads at 9$/);
+  },
+});
+
+/** The grid on a phone: 2 across. */
+export const GridPhone: StoryObj = { ...Grid, globals: { viewport: { value: "phone" } } };
+
+/** Show › Marked: only the 3 he called. */
+export const GridMarked = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    await tiles(page);
+    const show = within(page).getByRole("group", { name: "Show" });
+    await userEvent.click(within(show).getByRole("button", { name: "Marked" }));
+    await waitFor(async () => expect(await tiles(page)).toHaveLength(3));
+  },
+});
+
+/** A resting pointer opens the hover card: still, score, notes, Keep, Open full. */
+export const Hover = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const [, , , four] = await tiles(page);
+    if (!four) throw new Error("no tile 4");
+    await userEvent.hover(four);
+    const body = within(document.body);
+    await body.findByRole("button", { name: "Open full" }, LATE);
+    await body.findByText(/One poster per beat reads at a glance/);
+    // the card fades in from opacity 0; wait for the end state
+    await waitFor(() => expect(body.getByRole("slider")).toBeVisible());
+  },
+});
+
+/** A click opens the sample full; → steps, Esc goes back to the grid. */
+export const Full = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    const [first] = await tiles(page);
+    if (!first) throw new Error("no tile");
+    await userEvent.click(first);
+    await p.findByText("#1 of 13");
+    await userEvent.keyboard("{ArrowRight}");
+    await p.findByText("#2 of 13");
+    await p.findByRole("heading", { name: /^Neon trailer, city at night/ });
+    await userEvent.keyboard("{Escape}");
+    await expect(await tiles(page)).toHaveLength(13);
+  },
+});
+
+/** Compare: the cards with players, and Play together over them. */
+export const Compare = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await tiles(page);
+    const view = p.getByRole("group", { name: "View" });
+    await userEvent.click(within(view).getByRole("button", { name: "Compare" }));
+    await p.findByRole("group", { name: "Play together" });
+  },
+});
+
+/** Worst case: names past two lines, an unbroken token, no posters. Synthetic. */
+const LONG_NAME =
+  "A cut whose name runs well past two lines because the agent wrote its whole idea into it, as agents do";
+const worst = (o: { samples: Record<string, unknown>[] }) => ({
+  ...o,
+  samples: o.samples.map((x, i) => ({
+    ...x,
+    name: i % 3 === 0 ? LONG_NAME : i % 3 === 1 ? "x".repeat(80) : x.name,
+    posterUrl: i % 4 === 0 ? null : x.posterUrl,
+  })),
+});
+export const GridWorst = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  answers: {
+    "variants/queue": () =>
+      (ANSWERS["variants/queue"] as { samples: Record<string, unknown>[] }[]).map(worst),
+    "variants/batch": (b: Record<string, unknown>) =>
+      worst(
+        (
+          ANSWERS["variants/batch"] as (b: Record<string, unknown>) => {
+            samples: Record<string, unknown>[];
+          }
+        )(b),
+      ),
+  },
+  check: async (page) => {
+    await expect(await tiles(page)).toHaveLength(13);
+  },
+});
+export const GridWorstPhone: StoryObj = { ...GridWorst, globals: { viewport: { value: "phone" } } };
 
 /** Hand to Vireo: the batch closes, Anton opens and holds the turn that points at it. */
 export const Hand: StoryObj = tidy(
@@ -316,7 +442,9 @@ export const SwitchMenu = pageAt("/variants/batches?b=opener:2", {
     const body = within(document.body);
     const here = await body.findByRole("link", { name: /Openers that name a place/ }, LATE);
     await expect(here).toHaveAttribute("aria-current", "true");
-    await expect(body.getByRole("link", { name: /^4/ })).not.toHaveAttribute("aria-current");
+    // the menu's own rows: the phone dock's badge is a "4" too
+    const menu = within(here.parentElement as HTMLElement);
+    await expect(menu.getByRole("link", { name: /^4/ })).not.toHaveAttribute("aria-current");
   },
 });
 

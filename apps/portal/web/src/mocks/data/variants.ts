@@ -136,6 +136,86 @@ const PAGE = {
   ],
 };
 
+/** a 9:16 still drawn inline (no network in a story): two tints, a head, a caption bar */
+const still = (a: string, b: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="360" height="640" fill="url(#g)"/><circle cx="180" cy="250" r="78" fill="#fff" fill-opacity=".38"/><rect x="40" y="470" width="280" height="44" rx="8" fill="#000" fill-opacity=".45"/></svg>`,
+  )}`;
+const STYLE_NAMES = [
+  "Comic panels, halftone dots, 35 s",
+  "Neon trailer, city at night, 35 s",
+  "Camcorder tape, tracking lines",
+  "Swiss poster, one flat poster per beat",
+  "Paper collage, cut letters",
+  "Map doc: globe, satellite, an old subway map",
+  "Stencil, two inks",
+  "Sunburst risograph",
+  "Woodcut print",
+  "Badge title card",
+  "Talking head, money captions",
+  "Pencil sketch over the take",
+  "Kinetic type only, no face",
+];
+const TINTS = [
+  ["#f4e3b0", "#e2564c"],
+  ["#1d2340", "#3fd5c7"],
+  ["#6b5a4a", "#c9b08a"],
+  ["#e9e3d3", "#c0175d"],
+  ["#d9cbb0", "#4a6b3a"],
+  ["#2e3a2a", "#b3412f"],
+  ["#f1ead8", "#111111"],
+  ["#e86a1c", "#f6c74a"],
+  ["#d8d3c7", "#3b3b3b"],
+  ["#1c2a6b", "#f2c94c"],
+  ["#2f3e2f", "#bfe3a8"],
+  ["#eeeeea", "#6f7580"],
+  ["#111318", "#7c5cff"],
+] as const;
+/** 13 cuts of one take: the batch v116 draws (posters, a few calls and notes). */
+const STYLES = {
+  batch: { id: 12, n: 2, title: "One take, many edit styles", createdAt: ago(0.02), note: null },
+  subject: {
+    id: 11,
+    slug: "edit-styles",
+    name: "Edit styles for the first short",
+    kind: "video",
+    brief: "One subway take. Each cut tries one look from start to end.",
+  },
+  samples: STYLE_NAMES.map((name, i) => ({
+    ...base,
+    id: 300 + i,
+    body: null,
+    name,
+    // a standing clip, like the posters: the full view must stand it tall
+    mediaUrl: "/outliers/reel.mp4",
+    posterUrl: still(TINTS[i]?.[0] ?? "#888", TINTS[i]?.[1] ?? "#444"),
+    source: null,
+    ...call(i === 0 ? "good" : i === 1 ? "okay" : i === 3 ? "amazing" : null),
+    score: i === 0 ? 8 : i === 1 ? 5 : i === 3 ? 9 : null,
+    notes:
+      i === 0
+        ? [
+            {
+              id: 30,
+              anchor: { type: "time", start: 3.1 },
+              tone: "good",
+              text: "The pop on the title",
+            },
+          ]
+        : i === 3
+          ? [
+              { id: 31, anchor: null, tone: "good", text: "One poster per beat reads at a glance" },
+              {
+                id: 32,
+                anchor: { type: "time", start: 12 },
+                tone: "bad",
+                text: "Too long on the price",
+              },
+            ]
+          : [],
+  })),
+};
+
 const COPY = {
   batch: { id: 8, n: 4, title: "Openers with a next step", createdAt: ago(0.3), note: null },
   subject: {
@@ -314,7 +394,7 @@ const SUBJECT = {
 };
 
 /** Every batch, newest first: the three open ones blind, one replaced before he marked it, then closed ones. */
-const openRow = (o: typeof VIDEO | typeof PAGE | typeof COPY) => ({
+const openRow = (o: typeof VIDEO | typeof PAGE | typeof COPY | typeof STYLES) => ({
   id: o.batch.id,
   title: o.batch.title as string | null,
   why: null,
@@ -327,6 +407,7 @@ const openRow = (o: typeof VIDEO | typeof PAGE | typeof COPY) => ({
   samples: o.samples.map((x) => ({ ...x, ...call(null), notes: [], change: null })),
 });
 const BATCHES = [
+  openRow(STYLES),
   openRow(PAGE),
   openRow(VIDEO),
   openRow(COPY),
@@ -544,7 +625,7 @@ export const VARIANTS_ANSWERS: Answers = {
     if (!r) return refuse(404, `no batch ${String(b.ref)}`);
     return wholeOf(r);
   },
-  "variants/queue": [VIDEO, PAGE, COPY],
+  "variants/queue": [STYLES, VIDEO, PAGE, COPY],
   "variants/subjects": [
     TREE_SUBJECT.subject,
     NOTES_ONLY.subject,

@@ -11,6 +11,7 @@ import {
   cx,
   Empty,
   Icon,
+  IconButton,
   LoadFailed,
   Loading,
   PAGE_TITLE,
@@ -20,7 +21,7 @@ import {
   useSeen,
 } from "@wren/ui";
 import { Popover, PopoverContent, PopoverTrigger } from "@wren/ui/components/ui/popover";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../../api.js";
 import { readCall, useCall } from "../../load.js";
 import type { ListPage, PageProps } from "../../module.js";
@@ -28,12 +29,11 @@ import { TemplatePage } from "../../records.js";
 import { href, navigate } from "../../route.js";
 import { wholeHref } from "../explorer/href.js";
 import { dayLabel } from "../work/bits.js";
-import { FramesProvider } from "./live-page.js";
+import { BatchBoard, type Patch, TILE } from "./batch-grid.js";
 import { type Kind, pct, type Sample } from "./marks.js";
-import { MarkBatch, type Open, SampleCard, TALLY, WIDE_KINDS } from "./page.js";
+import { CompareCards, MarkBatch, type Open, TALLY } from "./page.js";
 import { Rename } from "./rename.js";
 import { VERDICT_ON } from "./score.js";
-import { Together, TogetherProvider } from "./together.js";
 
 type Verdict = NonNullable<Sample["verdict"]>;
 type Counts = Record<Verdict | "unmarked", number>;
@@ -102,22 +102,16 @@ function BatchSwitch({ row: r, params }: { row: Whole; params: URLSearchParams }
     return () => window.removeEventListener("keydown", key);
   });
   const tree = wholeHref(`vireo/subjects/${r.subject.slug}`);
-  const step =
-    "grid size-8 cursor-pointer place-items-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-2) transition-[background-color,color,opacity] duration-150 ease-(--ui-ease) hover:bg-(--ui-hover) hover:text-(--ui-ink) disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent motion-reduce:transition-none pointer-coarse:size-11";
   return (
     <div className="flex flex-wrap items-center gap-1 text-[13px]">
       {all.length > 1 && at >= 0 ? (
         <>
-          <button
-            type="button"
-            aria-label={prev ? `Batch ${prev.n} (K)` : "No earlier batch"}
-            title="Earlier batch (K)"
+          <IconButton
+            icon="left"
+            label={prev ? `Batch ${prev.n} (K)` : "No earlier batch"}
             disabled={!prev}
             onClick={() => go(prev?.ref)}
-            className={step}
-          >
-            <Icon name="left" size={16} />
-          </button>
+          />
           <Popover open={menu} onOpenChange={setMenu}>
             <PopoverTrigger
               aria-label={`All batches, ${at + 1} / ${all.length}`}
@@ -158,16 +152,12 @@ function BatchSwitch({ row: r, params }: { row: Whole; params: URLSearchParams }
               ))}
             </PopoverContent>
           </Popover>
-          <button
-            type="button"
-            aria-label={next ? `Batch ${next.n} (J)` : "No later batch"}
-            title="Later batch (J)"
+          <IconButton
+            icon="right"
+            label={next ? `Batch ${next.n} (J)` : "No later batch"}
             disabled={!next}
             onClick={() => go(next?.ref)}
-            className={step}
-          >
-            <Icon name="right" size={16} />
-          </button>
+          />
         </>
       ) : null}
       <a
@@ -389,7 +379,7 @@ function BatchView({
   onSent,
 }: {
   row: Whole;
-  patch: (id: number, fn: (s: Sample) => Sample) => void;
+  patch: Patch;
   params: URLSearchParams;
   onSent: () => void;
 }) {
@@ -399,123 +389,131 @@ function BatchView({
     icon: "page",
     text: `batch ${r.subject.slug}:${r.n} (${r.subject.kind}, id ${r.id}), ${open ? "open" : "closed"}, ${r.samples.length} samples`,
   });
+  const head = <BatchHead row={r} params={params} />;
+  return open ? (
+    <OpenBatch row={r} patch={patch} onSent={onSent} head={head} />
+  ) : (
+    <ReadOnly row={r} patch={patch} head={head} />
+  );
+}
+
+/** A rename pencil inline after the last word of its text, not at the box edge. */
+const PENCIL_AFTER = "[&>button]:ml-1.5 [&>button]:inline-flex [&>button]:align-[-0.15em]";
+
+/** The head card's words (v116 .page-head): the way back, subject and facts, the title, why. */
+function BatchHead({ row: r, params }: { row: Whole; params: URLSearchParams }) {
+  const open = r.state === "open";
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>
-            <Button
-              size="dense"
-              tone="quiet"
-              icon="left"
-              onClick={() => navigate(href(HERE, { b: null, batch: null }, params))}
-            >
-              Batches
-            </Button>
-          </span>
-          <BatchSwitch row={r} params={params} />
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
-          <Rename
-            value={r.subject.name}
-            label="subject"
-            max={120}
-            save={(to) => call("variants/rename", { subject: r.subject.id, name: to })}
-          >
-            {(n) => <h2 className={cx(PAGE_TITLE, "m-0 text-(--ui-ink)")}>{n}</h2>}
-          </Rename>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Rename
-            value={r.title ?? ""}
-            label="batch"
-            field="Batch title"
-            max={120}
-            save={(to) => call("variants/rename", { batch: r.id, name: to })}
-          >
-            {(t) => (
-              <p className={cx("m-0 text-[15px]", t ? "text-(--ui-ink)" : "text-(--ui-ink-3)")}>
-                {t || "No title"}
-              </p>
-            )}
-          </Rename>
-        </div>
-        {r.subject.brief && <p className="m-0 text-[13px] text-(--ui-ink)">{r.subject.brief}</p>}
-        <p className="m-0 text-[12px] text-(--ui-ink-3)">
-          Batch {r.n} · {dayLabel(r.createdAt)} · {r.samples.length} samples
-          {r.goodRate != null && ` · ${pct(r.goodRate)} good or better`}
-          {r.judges && r.judges.length > 1 && ` · ${r.judges.length} people`}
-        </p>
-        {!open && (
-          <div className="mt-1">
-            <Tally counts={countsOf(r.samples)} />
-          </div>
-        )}
-        {!open && r.newer && (
-          <p className="m-0 mt-1 text-[13px] text-(--ui-ink-2)">
-            Batch {r.newer.n} waits on you.{" "}
-            <a href={href(HERE, { b: r.newer.ref })} className="text-(--ui-ink) underline">
-              Open batch {r.newer.n}
-            </a>
-          </p>
-        )}
-        {r.why && (
-          <p className="m-0 mt-1 text-[13px] text-(--ui-ink)">
-            <span className="text-(--ui-ink-3)">Agent: </span>
-            {r.why}
-          </p>
-        )}
-        {r.note && (
-          <p className="m-0 text-[13px] text-(--ui-ink)">
-            <span className="text-(--ui-ink-3)">You: </span>
-            {r.note}
-          </p>
-        )}
+    <div className="flex flex-col gap-1.5">
+      <div className="-mt-2 -ml-2 flex flex-wrap items-center justify-between gap-2">
+        <Button
+          size="dense"
+          tone="quiet"
+          icon="left"
+          onClick={() => navigate(href(HERE, { b: null, batch: null }, params))}
+        >
+          Batches
+        </Button>
+        <BatchSwitch row={r} params={params} />
       </div>
-      {open ? (
-        <OpenBatch row={r} patch={patch} onSent={onSent} />
-      ) : (
-        <ReadOnly row={r} patch={patch} />
+      {/* subject, then the facts: a long subject never strands a "·" */}
+      <div className={cx("text-[13px] text-(--ui-ink-2)", PENCIL_AFTER)}>
+        <Rename
+          value={r.subject.name}
+          label="subject"
+          max={120}
+          bare
+          save={(to) => call("variants/rename", { subject: r.subject.id, name: to })}
+        >
+          {(n) => <span className="wrap-anywhere">{n}</span>}
+        </Rename>
+      </div>
+      <span className="text-[13px] text-(--ui-ink-2) tabular-nums">
+        Batch {r.n} · {dayLabel(r.createdAt)} · {r.samples.length} samples
+        {r.goodRate != null && ` · ${pct(r.goodRate)} good or better`}
+        {r.judges && r.judges.length > 1 && ` · ${r.judges.length} people`}
+        {open && " · shown blind, in random order"}
+      </span>
+      <div className={cx(PAGE_TITLE, PENCIL_AFTER)}>
+        <Rename
+          value={r.title ?? ""}
+          label="batch"
+          field="Batch title"
+          max={120}
+          bare
+          save={(to) => call("variants/rename", { batch: r.id, name: to })}
+        >
+          {(t) => (
+            <h2
+              className={cx(
+                "m-0 inline text-[1em]/[inherit] wrap-anywhere",
+                t ? "text-(--ui-ink)" : "text-(--ui-ink-3)",
+              )}
+            >
+              {t || "No title"}
+            </h2>
+          )}
+        </Rename>
+      </div>
+      {r.subject.brief && (
+        <p className="m-0 max-w-[80ch] text-[13px] text-(--ui-ink-2)">{r.subject.brief}</p>
+      )}
+      {!open && (
+        <div className="mt-1">
+          <Tally counts={countsOf(r.samples)} />
+        </div>
+      )}
+      {!open && r.newer && (
+        <p className="m-0 mt-1 text-[13px] text-(--ui-ink-2)">
+          Batch {r.newer.n} waits on you.{" "}
+          <a href={href(HERE, { b: r.newer.ref })} className="text-(--ui-ink) underline">
+            Open batch {r.newer.n}
+          </a>
+        </p>
+      )}
+      {r.why && (
+        <p className="m-0 mt-1 max-w-[80ch] text-[13px] text-(--ui-ink)">
+          <span className="text-(--ui-ink-3)">Agent: </span>
+          {r.why}
+        </p>
+      )}
+      {r.note && (
+        <p className="m-0 max-w-[80ch] text-[13px] text-(--ui-ink)">
+          <span className="text-(--ui-ink-3)">You: </span>
+          {r.note}
+        </p>
       )}
     </div>
   );
 }
 
 /** Every sample, read only. Still open (replaced): blind, no ideas. */
-function ReadOnly({
-  row: r,
-  patch,
-}: {
-  row: Whole;
-  patch: (id: number, fn: (s: Sample) => Sample) => void;
-}) {
-  const group = useMemo(() => new Together(), []);
-  const wide = WIDE_KINDS.includes(r.subject.kind);
+function ReadOnly({ row: r, patch, head }: { row: Whole; patch: Patch; head: ReactNode }) {
   const blind = r.state === "open";
+  const change = useMemo(() => new Map(r.samples.map((s) => [s.id, s.change])), [r.samples]);
   return (
-    <TogetherProvider value={group}>
-      <div
-        className={cx(
-          "grid gap-4",
-          wide
-            ? "grid-cols-1 @min-[1000px]/main:grid-cols-2"
-            : "grid-cols-1 @min-[720px]/main:grid-cols-2",
-        )}
-      >
-        <FramesProvider ids={r.samples.map((s) => s.id)}>
-          {r.samples.map((s, i) => (
-            <SampleCard
-              key={s.id}
-              n={i + 1}
-              kind={r.subject.kind}
-              sample={s}
-              patch={patch}
-              closed={{ change: blind ? null : s.change }}
-            />
-          ))}
-        </FramesProvider>
-      </div>
-    </TogetherProvider>
+    <BatchBoard
+      kind={r.subject.kind}
+      samples={r.samples}
+      patch={patch}
+      head={head}
+      crumb={`Batch ${r.n}`}
+      subject={r.subject.name}
+      closed={{ change: (id) => (blind ? null : (change.get(id) ?? null)) }}
+      compare={
+        <CompareCards kind={r.subject.kind} samples={r.samples} patch={patch} closed={{ blind }} />
+      }
+    />
+  );
+}
+
+/** Head card and a wait or a failure under it, before the board can draw. */
+function HeadOnly({ head, children }: { head: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <section className={cx(TILE, "flex min-w-0 flex-col gap-3 p-5")}>{head}</section>
+      {children}
+    </div>
   );
 }
 
@@ -527,37 +525,55 @@ function OpenBatch({
   row,
   patch: patchRow,
   onSent,
+  head,
 }: {
   row: Whole;
-  patch: (id: number, fn: (s: Sample) => Sample) => void;
+  patch: Patch;
   onSent: () => void;
+  head: ReactNode;
 }) {
   const id = row.id;
   const newer = row.newer;
   const got = useCall("variants-queue", () => call<Open[]>("variants/queue", {}));
   const [open, setOpen] = useState<Open | null>(null);
   useEffect(() => setOpen(got.data?.find((o) => o.batch.id === id) ?? null), [got.data, id]);
-  if (got.error && !open) return <LoadFailed error={got.error} onRetry={got.retry} />;
-  if (!got.data) return <Loading />;
+  if (got.error && !open)
+    return (
+      <HeadOnly head={head}>
+        <LoadFailed error={got.error} onRetry={got.retry} />
+      </HeadOnly>
+    );
+  if (!got.data)
+    return (
+      <HeadOnly head={head}>
+        <Loading />
+      </HeadOnly>
+    );
   if (!open)
     return (
-      <div className="flex flex-col gap-3">
-        <p className="m-0 text-[13px] text-(--ui-ink-2)">
-          {newer ? (
-            <>
-              Batch {newer.n} replaced this one; you mark that.{" "}
-              <a href={href(HERE, { b: newer.ref })} className="text-(--ui-ink) underline">
-                Open batch {newer.n}
-              </a>
-            </>
-          ) : (
-            "This batch no longer waits on you."
-          )}
-        </p>
-        <ReadOnly row={row} patch={patchRow} />
-      </div>
+      <ReadOnly
+        row={row}
+        patch={patchRow}
+        head={
+          <>
+            {head}
+            <p className="m-0 text-[13px] text-(--ui-ink-2)">
+              {newer ? (
+                <>
+                  Batch {newer.n} replaced this one; you mark that.{" "}
+                  <a href={href(HERE, { b: newer.ref })} className="text-(--ui-ink) underline">
+                    Open batch {newer.n}
+                  </a>
+                </>
+              ) : (
+                "This batch no longer waits on you."
+              )}
+            </p>
+          </>
+        }
+      />
     );
-  const patch = (sampleId: number, fn: (s: Sample) => Sample) =>
+  const patch: Patch = (sampleId, fn) =>
     setOpen((o) => o && { ...o, samples: o.samples.map((s) => (s.id === sampleId ? fn(s) : s)) });
-  return <MarkBatch open={open} patch={patch} onSent={onSent} />;
+  return <MarkBatch open={open} patch={patch} onSent={onSent} head={head} />;
 }

@@ -174,6 +174,35 @@ export function ButtonLink({
   );
 }
 
+/** A square tool with an icon only (Linear's issue-head steps): its name is the label and the tip. */
+export function IconButton({
+  icon,
+  label,
+  size = 16,
+  className,
+  ...rest
+}: {
+  icon: IconName;
+  label: string;
+  size?: number;
+  className?: string | undefined;
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "aria-label">) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={cn(
+        "grid size-8 shrink-0 cursor-pointer place-items-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-2) outline-none transition-[background-color,color,opacity,scale] duration-150 ease-(--ui-ease) hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus) active:scale-[0.97] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent motion-reduce:transition-none pointer-coarse:size-11",
+        className,
+      )}
+      {...rest}
+    >
+      <Icon name={icon} size={size} />
+    </button>
+  );
+}
+
 /**
  * The artifact's chip (`.pt`). `needs` marks what waits on you (raspberry); `accent` what changed; `warn`
  * what is late or held; `green` a result; `bad` what failed; `neutral` the rest.
