@@ -1,6 +1,6 @@
 /**
  * The places (designs/2026-11-04-portal-places.md, Lean places). Wren: Map, Today, Campaigns,
- * Research, Variants, People, Back office. A client: Today, Project, Campaigns, People, Back office. A page
+ * Research, Variants, People, Back office, Settings. A client: Today, Project, Campaigns, People, Back office. A page
  * keeps its own component and access, so a client sees only what it holds. Old addresses:
  * `../moved.ts`.
  */
@@ -214,7 +214,6 @@ const officePlace: Module = {
     ...from(money, [{ id: "subscriptions", lights: "money" }]).map(hide),
     ...from(engage, [{ id: "accounts", as: "accounts" }], "Accounts"),
     ...from(team, [{ id: "all", as: "team" }, "grants"], "Team"),
-    ...from(settings, ["look", "experiments"], "Workspace"),
     ...from(system, ["speed"], "System"),
   ],
 };
@@ -226,6 +225,8 @@ export const TEAM_PLACES: Module[] = [
   campaignsPlace,
   peoplePlace,
   officePlace,
+  // William 11-30: top level, not under Back office
+  settings,
 ];
 
 // A client's workspace.

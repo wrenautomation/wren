@@ -28,6 +28,7 @@ describe("the places", () => {
       ["Aerie", "work"],
       ["People", "core"],
       ["Back office", "core"],
+      ["Settings", "core"],
     ]);
   });
 
@@ -37,7 +38,7 @@ describe("the places", () => {
       sidebarOf(apps, true)
         .filter((i) => i.area === area)
         .map((i) => i.label);
-    expect(by("main")).toEqual(["Map", "Variants", "Canon"]);
+    expect(by("main")).toEqual(["Map", "Variants", "Canon", "Settings"]);
     expect(by("testing")).toEqual(["Explorer", "Research", "Studio", "Aerie"]);
     expect(by("pending")).toEqual(["Today", "Campaigns", "People", "Back office"]);
     expect(areasFor(true).map((a) => [a.id, a.shut ?? false])).toEqual([

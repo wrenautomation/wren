@@ -756,7 +756,7 @@ export function App() {
             customize={
               <>
                 {wren && !alone ? (
-                  <a className={MORE_LINK} href="/office/look">
+                  <a className={MORE_LINK} href="/settings/look">
                     Colors and type
                   </a>
                 ) : null}

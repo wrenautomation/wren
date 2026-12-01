@@ -89,7 +89,6 @@ export const MOVED_APPS: Readonly<Record<string, string>> = {
   pipelines: "people",
   reactivation: "campaigns",
   results: "campaigns",
-  settings: "office",
   system: "office",
   team: "office",
 };
@@ -127,6 +126,12 @@ export const CLIENT_MOVED: Readonly<Record<string, string>> = {
   "/work/welcome": "/project/welcome",
 };
 
+/** Where Wren's own old page went, when a client keeps that address (its Back office › Look). */
+const WREN_MOVED: Readonly<Record<string, string>> = {
+  "/office/experiments": "/settings/experiments",
+  "/office/look": "/settings/look",
+};
+
 /**
  * Wren's own workspace: the team's, unless a link names a client (`?client=acme`). The shell and
  * the router both ask this one question.
@@ -141,8 +146,10 @@ export const namedIn = (href: string): string | null =>
 const appOf = (href: string) => /^\/([^/?#]+)/.exec(href)?.[1] ?? "";
 
 /** Whether this address moves elsewhere at a client, so where it goes depends on who asks. */
-export const heldByClient = (href: string): boolean =>
-  Object.hasOwn(CLIENT_MOVED, /^\/[^/?#]+\/[^/?#]+/.exec(href)?.[0] ?? "");
+export const heldByClient = (href: string): boolean => {
+  const key = /^\/[^/?#]+\/[^/?#]+/.exec(href)?.[0] ?? "";
+  return Object.hasOwn(CLIENT_MOVED, key) || Object.hasOwn(WREN_MOVED, key);
+};
 
 /**
  * Where an address moved to, or null: `/engage/dms/5?x=1` → `/today/dms/5?x=1`. A page's own
@@ -152,7 +159,7 @@ export function movedTo(href: string, at: { atWren: boolean }): string | null {
   const app = appOf(href);
   const page = /^(\/[^/?#]+\/[^/?#]+)(.*)$/.exec(href);
   const key = page?.[1];
-  const to = key ? (!at.atWren && CLIENT_MOVED[key]) || MOVED[key] : undefined;
+  const to = key ? (at.atWren ? WREN_MOVED[key] : CLIENT_MOVED[key]) || MOVED[key] : undefined;
   if (to) return `${to}${page?.[2] ?? ""}`;
   const renamed = Object.hasOwn(MOVED_APPS, app) ? MOVED_APPS[app] : undefined;
   return renamed ? `/${renamed}${href.slice(app.length + 1)}` : null;

@@ -197,12 +197,12 @@ export const NIGHT_CHARTS = {
 /** Ready-made looks. `wren` is the kit as it ships: Raycast light (v116, without its glass). */
 export const PRESETS = {
   wren: {},
-  // v119 (raycast-jira) without its glass, with an opaque paper: v119's see-through card would leave menus see-through.
+  // Raycast dark (William 11-30: "darker black", not grey), with an opaque paper: a see-through card would leave menus see-through.
   night: {
     scheme: "dark",
-    canvas: "#0c0c0e",
-    paper: "#232326",
-    tile: "#1a1a1d",
+    canvas: "#08080a",
+    paper: "#161619",
+    tile: "#101013",
     ink: "#f2f2f2",
     "ink-2": "#bdbdc2",
     "ink-3": "color-mix(in srgb, #9a9aa2 68%, #f2f2f2)",
@@ -248,12 +248,15 @@ export const GLASS = {
     "window-blur": "blur(36px) saturate(1.6)",
     ground: "transparent", // the sidebar is the bare glass, as v116's side panel
   },
+  // the day wall's three glows, deep and dim on near black; the glass lets a faint tint through
   dark: {
+    canvas: "#08080a",
+    tile: "#101013",
     backdrop:
-      "linear-gradient(rgb(14 15 20 / 0.5), rgb(14 15 20 / 0.5)), radial-gradient(120% 90% at 30% 20%, #2e3034, #141416 55%, #0b0b0d)",
-    window: "rgb(28 28 31 / 0.94)",
+      "linear-gradient(rgb(6 6 8 / 0.3), rgb(6 6 8 / 0.3)), radial-gradient(70% 90% at 8% 8%, #283f86 0, transparent 62%), radial-gradient(60% 80% at 92% 18%, #5c2a55 0, transparent 60%), radial-gradient(70% 70% at 58% 104%, #17503a 0, transparent 62%)",
+    window: "rgb(20 20 23 / 0.78)",
     "window-blur": "blur(36px) saturate(1.6)",
-    ground: "rgb(0 0 0 / 0.16)",
+    ground: "transparent", // the sidebar is the bare glass, as by day
   },
 } satisfies Record<"light" | "dark", Theme>;
 

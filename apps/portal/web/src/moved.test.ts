@@ -53,6 +53,13 @@ describe("movedTo", () => {
     expect(heldByClient("/marketing/drafts")).toBe(false);
   });
 
+  it("sends Wren's old Back office settings to Settings; a client's Look stays", () => {
+    expect(movedTo("/office/look", WREN)).toBe("/settings/look");
+    expect(movedTo("/office/experiments?x=1", WREN)).toBe("/settings/experiments?x=1");
+    expect(movedTo("/office/look", CLIENT)).toBeNull();
+    expect(heldByClient("/office/look")).toBe(true);
+  });
+
   it("leaves every live address alone", () => {
     expect(movedTo("/campaigns/studio", WREN)).toBeNull();
     expect(movedTo("/today/approve", CLIENT)).toBeNull();

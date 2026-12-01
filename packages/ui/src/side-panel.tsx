@@ -80,8 +80,9 @@ export function SidePanel({
           // under that main narrows and its pages reflow (@container/main)
           "min-[901px]:w-[max(340px,min(var(--panel-w),calc(100cqw-616px)))]",
           docked
-            ? // a card on the wallpaper as the page's: its gap, radius and glass (v116 .anton)
-              "min-[901px]:mb-(--ui-frame) min-[901px]:ml-(--ui-frame) min-[901px]:rounded-(--ui-radius-sheet) min-[901px]:bg-(--ui-window) min-[901px]:shadow-[0_0_0_1px_var(--ui-hair),var(--ui-raise),var(--ui-lift)] min-[901px]:[backdrop-filter:var(--ui-window-blur)]"
+            ? // a card on the wallpaper as the page's: its gap, radius and glass (v116 .anton); it ends
+              // above the agent's corner door (AgentCircle), so the door stays in view as its close
+              "min-[901px]:mb-(--ui-frame) min-[901px]:[body:has([data-agent-circle])_&]:mb-[82px] min-[901px]:ml-(--ui-frame) min-[901px]:rounded-(--ui-radius-sheet) min-[901px]:bg-(--ui-window) min-[901px]:shadow-[0_0_0_1px_var(--ui-hair),var(--ui-raise),var(--ui-lift)] min-[901px]:[backdrop-filter:var(--ui-window-blur)]"
             : "min-[901px]:my-2 min-[901px]:mr-2 min-[901px]:rounded-[12px] min-[901px]:border min-[901px]:border-[color-mix(in_srgb,var(--ui-ink)_8%,transparent)] min-[901px]:shadow-[0_1px_3px_rgb(0_0_0/.04)]",
           "max-[900px]:fixed max-[900px]:inset-x-0 max-[900px]:bottom-0 max-[900px]:z-40 max-[900px]:h-[calc(100dvh-env(safe-area-inset-top)-10px)] max-[900px]:w-full max-[900px]:rounded-t-(--ui-radius-sheet) max-[900px]:border-t max-[900px]:border-l-0 max-[900px]:shadow-(--ui-shadow)",
         )}
@@ -191,8 +192,9 @@ export function PanelButton({
 }
 
 /**
- * The door on a computer, every frame: a paper circle at the lower right with the agent's mark
- * (Notion AI's corner button). Hidden while the panel is open; focus comes back to it on close.
+ * The door on a computer, every frame: the agent's planet alone at the lower right, no circle
+ * (William 11-30). It opens and closes the panel (Intercom's launcher): the docked panel ends above
+ * it, and its lines turn the accent while the chat is up.
  */
 export function AgentCircle({ open, onToggle }: PanelDoor) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -206,17 +208,20 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
       ref={ref}
       type="button"
       aria-label="Agent"
+      aria-expanded={open}
       data-agent-circle=""
-      aria-hidden={open || undefined}
-      tabIndex={open ? -1 : undefined}
-      {...tipProps("Ask the agent about this page", { side: "left" })}
+      {...tipProps(open ? "Close the agent" : "Ask the agent about this page", {
+        keys: "⌘J",
+        side: "left",
+      })}
       className={cx(
-        "fixed right-[22px] bottom-[22px] z-30 grid size-[46px] place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink) shadow-[var(--ui-raise),var(--ui-lift)] transition-[opacity,scale,translate] duration-150 ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.97] motion-reduce:transition-none max-[900px]:hidden",
-        open && "pointer-events-none scale-90 opacity-0",
+        "fixed right-[18px] bottom-[18px] z-30 grid size-[52px] place-items-center rounded-full border-0 bg-transparent p-0 text-(--ui-ink) transition-[scale,translate] duration-150 ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.96] motion-reduce:transition-none max-[900px]:hidden",
+        // the planet's body in paper over the page, lifted off it
+        "[--icon-accent:var(--nav-icon-accent)] [--mark-fill:var(--ui-paper)] [filter:drop-shadow(0_2px_6px_rgb(0_0_0/.18))]",
       )}
       onClick={onToggle}
     >
-      <Icon name="agent" size={22} className="[--icon-accent:var(--nav-icon-accent)]" />
+      <Icon name={open ? "agentOpen" : "agent"} size={46} />
     </button>
   );
 }

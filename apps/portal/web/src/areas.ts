@@ -31,6 +31,7 @@ const PLACES = [
   { label: "Aerie", app: "aerie", area: "work", build: "testing" },
   { label: "People", app: "people", area: "core", build: "pending" },
   { label: "Back office", app: "office", area: "core", build: "pending" },
+  { label: "Settings", app: "settings", area: "core", build: "main" },
 ] as const;
 
 /** The sidebar's areas, unnamed: each reads by its places. */

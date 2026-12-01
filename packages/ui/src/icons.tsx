@@ -188,6 +188,8 @@ const ICONS = {
   chat: brandIcon("chat"),
   /** Anton, the agent: its door and head (WA-1469) */
   agent: brandMark("anton"),
+  /** Anton with its chat up: the earth lines in the accent (the corner door while open) */
+  agentOpen: brandMark("anton", true),
   /** Vireo, the variant loop (WA-1469) */
   vireo: brandMark("vireo"),
   /** Canon, the knowledge repo: an open book and its graph (WA-1469) */
