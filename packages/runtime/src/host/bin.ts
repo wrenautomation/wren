@@ -40,9 +40,15 @@ const door: Door = async (path, body, signal) => {
 };
 
 const load = async (): Promise<Load> => {
+  const t0 = Date.now();
   const { stdout } = await promisify(execFile)("autobrowse", ["load", "--json"], {
     timeout: 20_000,
     maxBuffer: 4 * 1024 * 1024,
+  }).catch((e: { code?: unknown; signal?: unknown; killed?: boolean; stderr?: string }) => {
+    // the bare "Command failed" hid why (2026-12-01: ~2 a minute under load 38)
+    throw new Error(
+      `autobrowse load: code ${e.code} signal ${e.signal} killed ${e.killed} after ${Date.now() - t0} ms: ${String(e.stderr ?? "").slice(-300)}`,
+    );
   });
   return { ...(JSON.parse(stdout) as Load), idleSec: await idleSec().catch(() => null) };
 };
