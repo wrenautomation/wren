@@ -207,8 +207,9 @@ export function PanelButton({
 }
 
 /** Flight time of the door between the corner and the panel head (WA-1469). */
-const FLIGHT = 250;
-const flightEase = cubicBezier(...EASE);
+const FLIGHT = 280;
+// standard ease, not the house enter ease: a ~700px move with EASE jumped 75% in 60ms, then crept
+const flightEase = cubicBezier(0.4, 0, 0.2, 1);
 /** The head's planet: its last box, read as the panel unmounts, so a close flies back from it. */
 let lastSlot: Box | null = null;
 /** The last input: a close by a pointer or by ⌘J lands focus on the door without the ring. */
@@ -409,7 +410,7 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
             key={String(open)}
             name={open ? "agentOpen" : "agent"}
             size={46}
-            className="col-start-1 row-start-1 animate-[ui-fade_250ms_var(--ui-ease)_both]"
+            className="col-start-1 row-start-1 animate-[ui-fade_280ms_cubic-bezier(.4,0,.2,1)_both]"
           />
         </span>
       ) : null}
