@@ -5,7 +5,7 @@
     "key": "WREN_MAC_TOKEN"
   },
   "budget": {
-    "chrome": 3,
+    "chrome": 4,
     "claude": 2,
     "freePct": 25
   },
@@ -60,7 +60,7 @@
     },
     {
       "service": "CareersApply",
-      "size": 1,
+      "size": 3,
       "root": "../../../careers",
       "specs": "jobs.json",
       "uses": {
