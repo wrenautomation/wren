@@ -160,6 +160,19 @@ resource "aws_s3_bucket_lifecycle_configuration" "media" {
       storage_class = "GLACIER_IR"
     }
   }
+  # Post media: platforms fetch it at post time; later reads are rare (Glacier IR reads, all
+  # buckets, Nov: 25 requests, 0.025 GB). Same move as cache/ (WA-1508).
+  rule {
+    id     = "media-glacier-ir-30d"
+    status = "Enabled"
+    filter {
+      prefix = "media/"
+    }
+    transition {
+      days          = 30
+      storage_class = "GLACIER_IR"
+    }
+  }
   rule {
     id     = "abort-uploads-7d"
     status = "Enabled"

@@ -131,7 +131,7 @@ resource "aws_s3_bucket_public_access_block" "backups" {
 
 resource "aws_s3_bucket_lifecycle_configuration" "backups" {
   bucket = aws_s3_bucket.backups.id
-  # The nightly dumps and old box-worker bundles expire; `keep/` (one dump a month, Deep
+  # The nightly dumps and old box-worker and render bundles expire; `keep/` (one dump a month, Deep
   # Archive) and `legacy/` (the retired Python repos' data) are kept.
   rule {
     id     = "expire-pg-dumps"
@@ -148,6 +148,18 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
     status = "Enabled"
     filter {
       prefix = "worker/"
+    }
+    expiration {
+      days = 14
+    }
+  }
+  # render Lambda zips, 76 MB per deploy; the Lambda keeps its own copy (WA-1508).
+  # The tf seed zip sits apart in render-seed/.
+  rule {
+    id     = "expire-render-bundles"
+    status = "Enabled"
+    filter {
+      prefix = "render/"
     }
     expiration {
       days = 14

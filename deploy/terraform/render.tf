@@ -5,7 +5,7 @@
 variable "render_s3_key" {
   description = "First code for the render Lambda in the backups bucket; CI owns it afterwards."
   type        = string
-  default     = "render/initial.zip"
+  default     = "render-seed/initial.zip" # outside render/, which expires at 14 d
 }
 
 resource "aws_cloudwatch_log_group" "render" {
