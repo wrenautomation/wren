@@ -30,6 +30,9 @@ const MARK = { good: "bg-(--ui-good)", bad: "bg-(--ui-bad)" } as const;
 /** The glass play mark over a still (put in a `group` button): one look for every sample. */
 export const PLAY_MARK =
   "flex size-14 items-center justify-center rounded-full bg-black/30 text-white shadow-[0_2px_12px_rgb(0_0_0/0.25)] ring-1 ring-white/35 backdrop-blur-md transition-[background-color,scale] duration-150 ease-(--ui-ease) group-hover:scale-105 group-hover:bg-black/45 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-(--ui-focus) group-active:scale-95 motion-reduce:transition-none";
+/** The same mark, small: a play button in a tile's corner (44 px under touch). */
+export const PLAY_MARK_DENSE =
+  "relative flex size-8 items-center justify-center rounded-full bg-black/55 text-white shadow-[0_2px_8px_rgb(0_0_0/0.25)] ring-1 ring-white/35 backdrop-blur-md transition-[background-color,scale] duration-150 ease-(--ui-ease) group-hover:bg-black/70 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-(--ui-focus) group-active:scale-95 pointer-coarse:size-11 motion-reduce:transition-none";
 /** Tallest a frame grows outside full screen. */
 const VIDEO_MAX_H = "min(70dvh, 44rem)";
 /** A bar button: the kit's quiet icon button. */

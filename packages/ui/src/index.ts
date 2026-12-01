@@ -697,7 +697,14 @@ export {
   type TimelineSpec,
   TimelineSwitch,
 } from "./timeline.js";
-export { PLAY_MARK, VIDEO_BUTTON, Video, type VideoMark, videoClock } from "./video.js";
+export {
+  PLAY_MARK,
+  PLAY_MARK_DENSE,
+  VIDEO_BUTTON,
+  Video,
+  type VideoMark,
+  videoClock,
+} from "./video.js";
 export {
   orList,
   sayFilter,

@@ -15,6 +15,7 @@ import {
   handToChat,
   Icon,
   IconButton,
+  PLAY_MARK_DENSE,
   HeadlessPopover as Pop,
   Seg,
   typingInPopup,
@@ -505,9 +506,6 @@ function PosterGrid({
   );
 }
 
-/** The play button on a tile's still: the kit's glass mark, small (`PLAY_MARK`). */
-const TILE_PLAY =
-  "relative flex size-8 items-center justify-center rounded-full bg-black/55 text-white shadow-[0_2px_8px_rgb(0_0_0/0.25)] ring-1 ring-white/35 backdrop-blur-md transition-[background-color,scale] duration-150 ease-(--ui-ease) group-hover:bg-black/70 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-(--ui-focus) group-active:scale-95 pointer-coarse:size-11 motion-reduce:transition-none";
 const SWAP =
   "absolute transition-opacity duration-120 ease-(--ui-ease) motion-reduce:transition-none";
 
@@ -548,6 +546,8 @@ function Tile({
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
+  // pressed, no frame yet: a slow file
+  const [waiting, setWaiting] = useState(false);
   // the line under the clip moves per frame, without a render
   useEffect(() => {
     if (!playing) return;
@@ -608,14 +608,25 @@ function Tile({
                 "absolute inset-0 block size-full object-contain transition-opacity duration-120 ease-(--ui-ease) motion-reduce:transition-none",
                 started ? "opacity-100" : "opacity-0",
               )}
-              onPlay={() => {
+              onPlay={(e) => {
                 setPlaying(true);
                 setStarted(true);
+                // no frame to show yet ("waiting" does not fire on a file not yet fetched)
+                setWaiting(e.currentTarget.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
               }}
-              onPause={() => setPlaying(false)}
+              onPause={() => {
+                setPlaying(false);
+                setWaiting(false);
+              }}
+              onWaiting={() => setWaiting(true)}
+              onPlaying={() => setWaiting(false)}
               // a lane tap or the leader moves a paused clip
               onSeeked={mark}
-              onError={() => setFailed(true)}
+              onError={() => {
+                setFailed(true);
+                setPlaying(false);
+                setWaiting(false);
+              }}
             />
           )}
           {cut && (
@@ -660,18 +671,32 @@ function Tile({
             <button
               type="button"
               aria-label={playing ? `Pause ${label}` : `Play ${label}`}
+              aria-busy={playing && waiting}
               className="group pointer-events-auto absolute bottom-2 left-2 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
               onClick={toggle}
               // the pointer aims at the clip, not the card: the card goes
               onPointerEnter={() => card.close()}
             >
-              <span className={TILE_PLAY}>
+              <span className={PLAY_MARK_DENSE}>
                 <Icon
                   name="play"
                   size={15}
                   className={cx(SWAP, "translate-x-px", playing && "opacity-0")}
                 />
-                <Icon name="pause" size={15} className={cx(SWAP, !playing && "opacity-0")} />
+                <Icon
+                  name="pause"
+                  size={15}
+                  className={cx(SWAP, (!playing || waiting) && "opacity-0")}
+                />
+                {/* the file is on its way */}
+                <span
+                  aria-hidden="true"
+                  className={cx(
+                    SWAP,
+                    "size-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white",
+                    !(playing && waiting) && "opacity-0",
+                  )}
+                />
               </span>
             </button>
           )}
