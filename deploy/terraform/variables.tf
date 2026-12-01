@@ -21,11 +21,12 @@ variable "pg_password" {
 }
 
 variable "pg_instance_type" {
-  # t4g.medium ran 10-06 to 10-17. Back to t4g.small (-$12/mo, William 10-17) with RocksDB at
-  # 256 MB and the old worker slot stopped once drained; 2 GB swap on the data volume.
-  description = "ARM; t4g.small is 2 GB: Postgres, PgBouncer, Caddy, listmonk and the box worker."
+  # t4g.medium ran 10-06 to 10-17, then t4g.small (free trial) to 12-31. t4g.medium from 2027-01-01
+  # (William 11-30): 1-yr no-upfront RI, resized by pg-resize.tf's schedule. An apply before then
+  # resizes early (~$0.03/h until the RI starts).
+  description = "ARM; t4g.medium is 4 GB: Postgres, PgBouncer, Caddy, listmonk and the box worker."
   type        = string
-  default     = "t4g.small"
+  default     = "t4g.medium"
 }
 
 variable "pg_volume_gb" {
