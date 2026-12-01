@@ -6,16 +6,16 @@
  */
 import {
   AgentChatsMenu,
+  AgentTitleMark,
   Alert,
   type Hand,
   Loading,
   PANEL,
   PanelAct,
-  PanelClose,
   PanelDock,
   SidePanel,
 } from "@wren/ui";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { useFolders } from "../../folders.js";
 import { useCall } from "../../load.js";
 import { keep, recall } from "../../local.js";
@@ -153,21 +153,34 @@ function PanelChat({
     relaySessions(setup?.name ?? "", await pageToken()),
   );
   const filed = useFolders("chat", owner);
+  // before a chat: the head alone, so the planet lands and Close is in reach
+  const bare = (body: ReactNode) => (
+    <>
+      <div className="flex flex-none items-center gap-2 border-(--ui-hair) border-b py-3 pr-3 pl-4">
+        <AntonName />
+        <span className="flex-1" />
+        <CloseAnton onClose={onClose} />
+      </div>
+      {body}
+    </>
+  );
   if (setups.error && !setups.data) {
     const c = closeText(setups.error);
-    return (
+    return bare(
       <div className="p-4">
         <Alert onRetry={c.retry ? setups.retry : undefined}>{c.text}</Alert>
-      </div>
+      </div>,
     );
   }
   if (!setup)
-    return setups.data ? (
-      <p className="m-0 p-4 text-[13.5px] text-(--ui-ink-2)">No agent setup on this Mac.</p>
-    ) : (
-      <div className="p-4">
-        <Loading shape="rows" lines={3} />
-      </div>
+    return bare(
+      setups.data ? (
+        <p className="m-0 p-4 text-[13.5px] text-(--ui-ink-2)">No agent setup on this Mac.</p>
+      ) : (
+        <div className="p-4">
+          <Loading shape="rows" lines={3} />
+        </div>
+      ),
     );
   const chat = tab.chats?.[setup.name] ?? null;
   const putChat = (id: string | null) => put({ chats: { ...tabRead().chats, [setup.name]: id } });
@@ -189,7 +202,7 @@ function PanelChat({
       head={(first, seen) => (
         // v116 `.an-h`: the name, what is open, then the chats, new and close
         <div className="flex flex-none flex-wrap items-center gap-x-2 gap-y-1 border-(--ui-hair) border-b py-3 pr-3 pl-4">
-          <span className="flex-none text-[14px] font-semibold text-(--ui-ink)">Anton</span>
+          <AntonName />
           <span className="flex min-w-0 flex-1">{seen}</span>
           <span className="flex flex-none items-center gap-0.5">
             <AgentChatsMenu
@@ -204,7 +217,7 @@ function PanelChat({
               }
             />
             <PanelAct icon="plus" label="New chat" onClick={() => putChat(null)} />
-            <PanelClose label="Agent" onClose={onClose} />
+            <CloseAnton onClose={onClose} />
           </span>
           {/* a saved chat: its name, a click renames it; a new one has none */}
           {chat ? (
@@ -222,4 +235,18 @@ function PanelChat({
       onRunning={onRunning}
     />
   );
+}
+
+/** The head's title: the planet the corner door lands as (WA-1469), then the name. */
+function AntonName() {
+  return (
+    <span className="flex flex-none items-center gap-2">
+      <AgentTitleMark />
+      <span className="text-[14px] font-semibold text-(--ui-ink)">Anton</span>
+    </span>
+  );
+}
+
+function CloseAnton({ onClose }: { onClose: () => void }) {
+  return <PanelAct icon="close" label="Close Anton" keys="⌘J" onClick={onClose} />;
 }

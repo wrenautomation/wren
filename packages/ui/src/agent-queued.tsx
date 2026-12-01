@@ -54,6 +54,7 @@ function Chip({
               save();
             }
             if (e.key === "Escape") {
+              e.stopPropagation();
               setText(t.text);
               setEditing(false);
             }

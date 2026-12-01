@@ -3,8 +3,16 @@
  * (designs/2026-11-04-multi-user-runtime.md, Decision 6). Its left edge drags its width; dragged
  * past the fold it closes. On a phone it is the bottom sheet's shape (phone.tsx), full height.
  */
-import { type MotionStyle, motion, useReducedMotion } from "motion/react";
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { cubicBezier, type MotionStyle, motion, useReducedMotion } from "motion/react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { cx } from "./format.js";
 import { Resizer } from "./frame.js";
 import { tipProps } from "./hint.js";
@@ -71,6 +79,13 @@ export function SidePanel({
         initial={false}
         animate={open ? { opacity: 1, x: 0, y: 0 } : shut}
         transition={still ? fade : move}
+        // Esc closes; a part that takes Esc itself (a rename, a menu in a portal) stops it first
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || e.defaultPrevented || !open) return;
+          if (!host.current?.contains(e.target as Node)) return;
+          e.preventDefault();
+          onClose();
+        }}
         className={cx(
           // inset card, a faint rim: Claude's and ChatGPT's side panel
           "relative flex min-h-0 w-(--panel-w) flex-none flex-col bg-(--ui-paper)",
@@ -80,9 +95,9 @@ export function SidePanel({
           // under that main narrows and its pages reflow (@container/main)
           "min-[901px]:w-[max(340px,min(var(--panel-w),calc(100cqw-616px)))]",
           docked
-            ? // a card on the wallpaper as the page's: its gap, radius and glass (v116 .anton); it ends
-              // above the agent's corner door (AgentCircle), so the door stays in view as its close
-              "min-[901px]:mb-(--ui-frame) min-[901px]:[body:has([data-agent-circle])_&]:mb-[82px] min-[901px]:ml-(--ui-frame) min-[901px]:rounded-(--ui-radius-sheet) min-[901px]:bg-(--ui-window) min-[901px]:shadow-[0_0_0_1px_var(--ui-hair),var(--ui-raise),var(--ui-lift)] min-[901px]:[backdrop-filter:var(--ui-window-blur)]"
+            ? // a card on the wallpaper as the page's: its gap, radius and glass (v116 .anton); the
+              // corner door flies into its head while open (AgentCircle), so the composer has the corner
+              "min-[901px]:mb-(--ui-frame) min-[901px]:ml-(--ui-frame) min-[901px]:rounded-(--ui-radius-sheet) min-[901px]:bg-(--ui-window) min-[901px]:shadow-[0_0_0_1px_var(--ui-hair),var(--ui-raise),var(--ui-lift)] min-[901px]:[backdrop-filter:var(--ui-window-blur)]"
             : "min-[901px]:my-2 min-[901px]:mr-2 min-[901px]:rounded-[12px] min-[901px]:border min-[901px]:border-[color-mix(in_srgb,var(--ui-ink)_8%,transparent)] min-[901px]:shadow-[0_1px_3px_rgb(0_0_0/.04)]",
           "max-[900px]:fixed max-[900px]:inset-x-0 max-[900px]:bottom-0 max-[900px]:z-40 max-[900px]:h-[calc(100dvh-env(safe-area-inset-top)-10px)] max-[900px]:w-full max-[900px]:rounded-t-(--ui-radius-sheet) max-[900px]:border-t max-[900px]:border-l-0 max-[900px]:shadow-(--ui-shadow)",
         )}
@@ -191,37 +206,189 @@ export function PanelButton({
   );
 }
 
+/** Flight time of the door between the corner and the panel head (WA-1469). */
+const FLIGHT = 250;
+const flightEase = cubicBezier(...EASE);
+/** The head's planet: its last box, read as the panel unmounts, so a close flies back from it. */
+let lastSlot: Box | null = null;
+interface Box {
+  x: number;
+  y: number;
+  s: number;
+}
+const boxOf = (el: Element | null | undefined): Box | null => {
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  return b.width ? { x: b.left, y: b.top, s: b.width } : null;
+};
+const slotBox = () => boxOf(document.querySelector("[data-agent-slot]"));
+
+/** Focus the agent's composer, now or when it mounts (a chat still loading); the cleanup stops waiting. */
+const focusComposer = () => {
+  const find = () =>
+    document
+      .querySelector("[data-agent-slot]")
+      ?.closest("aside")
+      ?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+  const go = () => {
+    const el = find();
+    el?.focus({ preventScroll: true });
+    return !!el;
+  };
+  if (go()) return undefined;
+  // a person who moved on (clicked elsewhere) keeps their focus
+  const watch = new MutationObserver(() => {
+    const a = document.activeElement;
+    if ((a && a !== document.body) || go()) watch.disconnect();
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  const quit = setTimeout(() => watch.disconnect(), 5000);
+  return () => {
+    watch.disconnect();
+    clearTimeout(quit);
+  };
+};
+
+/**
+ * The planet in the agent panel's head (WA-1469): the title icon, not a button. The corner door
+ * lands here while the chat is up; hidden on a phone, where the top bar holds the door.
+ */
+export function AgentTitleMark() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    // runs before React detaches the panel: the close flight starts from here
+    return () => {
+      lastSlot = boxOf(el) ?? lastSlot;
+    };
+  }, []);
+  return (
+    <span
+      ref={ref}
+      data-agent-slot=""
+      aria-hidden
+      className={cx(
+        "grid size-6 flex-none place-items-center [--icon-accent:var(--nav-icon-accent)] [--mark-fill:var(--ui-paper)] max-[900px]:hidden",
+        // the flying planet stands in for it mid-move
+        "[:root[data-agent-flight]_&]:invisible",
+      )}
+    >
+      <Icon name="agentOpen" size={24} />
+    </span>
+  );
+}
+
 /**
  * The door on a computer, every frame: the agent's planet alone at the lower right, no circle
- * (William 11-30). It opens and closes the panel (Intercom's launcher): the docked panel ends above
- * it, and its lines turn the accent while the chat is up.
+ * (William 11-30). Open, it flies into the panel head as its title (`AgentTitleMark`, Notion AI's
+ * docked panel) and turns the accent; the head's Close, Esc or ⌘J fly it back. One planet: a fixed
+ * copy moves between the two boxes, read each frame, so a resize or a drag mid-move still lands.
  */
 export function AgentCircle({ open, onToggle }: PanelDoor) {
-  const ref = useRef<HTMLButtonElement>(null);
+  const door = useRef<HTMLButtonElement>(null);
+  const ghost = useRef<HTMLSpanElement>(null);
+  const still = useReducedMotion() ?? false;
+  const [flying, setFlying] = useState(false);
+  const at = useRef<Box | null>(null);
+  const raf = useRef(0);
   const was = useRef(open);
+  const [landed, setLanded] = useState(0);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  // landed: open, the composer (it may still be loading); shut, the door
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a landing only
   useEffect(() => {
-    if (was.current && !open) ref.current?.focus({ preventScroll: true });
+    if (!landed) return;
+    if (!open) return void door.current?.focus({ preventScroll: true });
+    return focusComposer();
+  }, [landed]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a toggle only
+  useLayoutEffect(() => {
+    // a toggle only: not a load with the chat up, not StrictMode's second run
+    if (was.current === open) return;
     was.current = open;
+    const corner = () => {
+      const b = boxOf(door.current);
+      return b && { x: b.x + 3, y: b.y + 3, s: 46 };
+    };
+    const land = () => {
+      at.current = null;
+      document.documentElement.removeAttribute("data-agent-flight");
+      // focus once the door or the head is shown again (the effect below)
+      setLanded((n) => n + 1);
+      setFlying(false);
+    };
+    cancelAnimationFrame(raf.current);
+    const phone = matchMedia("(max-width: 900px)").matches;
+    if (phone) return;
+    // reduced motion: no move; the corner and the head cross-fade (their own 120 ms fades)
+    if (still) {
+      raf.current = requestAnimationFrame(land);
+      return;
+    }
+    const to = open ? slotBox : corner;
+    const from = at.current ?? (open ? corner() : (slotBox() ?? lastSlot)) ?? to();
+    if (!from) return land();
+    const start = performance.now();
+    document.documentElement.setAttribute("data-agent-flight", "");
+    setFlying(true);
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / FLIGHT);
+      const k = flightEase(t);
+      const end = to() ?? from;
+      const b = {
+        x: from.x + (end.x - from.x) * k,
+        y: from.y + (end.y - from.y) * k,
+        s: from.s + (end.s - from.s) * k,
+      };
+      at.current = b;
+      if (ghost.current)
+        ghost.current.style.transform = `translate(${b.x}px, ${b.y}px) scale(${b.s / 46})`;
+      if (t < 1) raf.current = requestAnimationFrame(step);
+      else land();
+    };
+    step(start);
   }, [open]);
+  const up = open || flying;
   return (
-    <button
-      ref={ref}
-      type="button"
-      aria-label="Agent"
-      aria-expanded={open}
-      data-agent-circle=""
-      {...tipProps(open ? "Close the agent" : "Ask the agent about this page", {
-        keys: "⌘J",
-        side: "left",
-      })}
-      className={cx(
-        "fixed right-[18px] bottom-[18px] z-30 grid size-[52px] place-items-center rounded-full border-0 bg-transparent p-0 text-(--ui-ink) transition-[scale,translate] duration-150 ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.96] motion-reduce:transition-none max-[900px]:hidden",
-        // the planet's body in paper over the page, lifted off it
-        "[--icon-accent:var(--nav-icon-accent)] [--mark-fill:var(--ui-paper)] [filter:drop-shadow(0_2px_6px_rgb(0_0_0/.18))]",
-      )}
-      onClick={onToggle}
-    >
-      <Icon name={open ? "agentOpen" : "agent"} size={46} />
-    </button>
+    <>
+      <button
+        ref={door}
+        type="button"
+        aria-label="Agent"
+        aria-expanded={open}
+        data-agent-circle=""
+        {...tipProps("Ask the agent about this page", { keys: "⌘J", side: "left" })}
+        className={cx(
+          "fixed right-[18px] bottom-[18px] z-30 grid size-[52px] place-items-center rounded-full border-0 bg-transparent p-0 text-(--ui-ink) transition-[scale,translate] duration-150 ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.96] motion-reduce:transition-[opacity,visibility] motion-reduce:duration-[120ms] max-[900px]:hidden",
+          // the planet's body in paper over the page, lifted off it
+          "[--icon-accent:var(--nav-icon-accent)] [--mark-fill:var(--ui-paper)] [filter:drop-shadow(0_2px_6px_rgb(0_0_0/.18))]",
+          // up: it lives in the panel head; the composer has the corner
+          up && "invisible opacity-0",
+        )}
+        onClick={onToggle}
+      >
+        <Icon name="agent" size={46} />
+      </button>
+      {flying ? (
+        <span
+          ref={(el) => {
+            ghost.current = el;
+            const b = at.current;
+            if (el && b) el.style.transform = `translate(${b.x}px, ${b.y}px) scale(${b.s / 46})`;
+          }}
+          aria-hidden
+          className="pointer-events-none fixed top-0 left-0 z-50 grid size-[46px] origin-top-left text-(--ui-ink) [--icon-accent:var(--nav-icon-accent)] [--mark-fill:var(--ui-paper)] [filter:drop-shadow(0_2px_6px_rgb(0_0_0/.18))] max-[900px]:hidden"
+        >
+          {/* the look it leaves, the look it lands as fading in over it (keyed: a reversal refades) */}
+          <Icon name={open ? "agent" : "agentOpen"} size={46} className="col-start-1 row-start-1" />
+          <Icon
+            key={String(open)}
+            name={open ? "agentOpen" : "agent"}
+            size={46}
+            className="col-start-1 row-start-1 animate-[ui-fade_250ms_var(--ui-ease)_both]"
+          />
+        </span>
+      ) : null}
+    </>
   );
 }

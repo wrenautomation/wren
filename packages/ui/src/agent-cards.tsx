@@ -358,7 +358,10 @@ export function Choices(props: DataMessagePartProps<ChoicesData>) {
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && ready) send();
-                    if (e.key === "Escape") setOther({ ...other, [q.question]: undefined });
+                    if (e.key === "Escape") {
+                      e.stopPropagation();
+                      setOther({ ...other, [q.question]: undefined });
+                    }
                   }}
                   className="h-10 rounded-[10px] border-0 bg-(--ui-paper) px-3 text-[14px] text-(--ui-ink) shadow-[inset_0_0_0_1.5px_var(--ui-focus)] outline-none placeholder:text-(--ui-ink-3)"
                 />

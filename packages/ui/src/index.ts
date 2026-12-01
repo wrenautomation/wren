@@ -614,6 +614,7 @@ export {
 } from "./shell.js";
 export { RecordShop } from "./shop.js";
 export {
+  AgentTitleMark,
   PANEL,
   PanelAct,
   PanelButton,
