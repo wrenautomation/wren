@@ -613,7 +613,7 @@ function DaySection({
       ref={ref}
       id={`tl-${count.day}`}
       aria-label={said(count.day, LONG)}
-      className="-mx-4 scroll-mt-[calc(var(--phone-bar,0px)+8px)]"
+      className="-mx-4 scroll-mt-2"
     >
       <header
         key={wash}

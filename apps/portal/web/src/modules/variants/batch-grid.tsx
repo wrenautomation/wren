@@ -921,11 +921,9 @@ function SampleFull({
         <Button size="dense" tone="quiet" icon="left" onClick={back}>
           {crumb}
         </Button>
-        <span className="min-w-0 flex-1 text-[13px] wrap-anywhere text-(--ui-ink-2)">
-          <span className="tabular-nums">
-            #{at + 1} of {samples.length}
-          </span>
-          {s.name ? ` · ${s.name}` : ""}
+        {/* the name is the title below: here it squeezed into a column on a phone */}
+        <span className="min-w-0 flex-1 text-[13px] text-(--ui-ink-2) tabular-nums">
+          #{at + 1} of {samples.length}
         </span>
         <IconButton icon="left" label="Back one" onClick={() => step(-1)} />
         <IconButton icon="right" label="Next" onClick={() => step(1)} />

@@ -281,6 +281,13 @@
     text-size-adjust: 100%;
     /* Buttons show their own press, so the gray tap flash goes. */
     -webkit-tap-highlight-color: transparent;
+    /* phone bars: a scrollIntoView or a focus lands clear of them (--phone-bar: phone-shell.tsx, 0 off the phone) */
+    scroll-padding-top: var(--phone-bar, 0px);
+  }
+  @media (max-width: 900px) {
+    html:has([data-tab-bar]) {
+      scroll-padding-bottom: calc(54px + env(safe-area-inset-bottom));
+    }
   }
   body {
     background: var(--ui-canvas);
