@@ -57,6 +57,7 @@ describe("places and components", () => {
       "campaigns",
       "people",
       "office",
+      "settings",
       "research",
       "canon",
       "aerie",

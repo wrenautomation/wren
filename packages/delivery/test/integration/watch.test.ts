@@ -12,7 +12,7 @@ import { addAccount } from "@wren/core/setup";
 import { setupAlert } from "@wren/core/setup-alerts";
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addInvoice,
   type Bill,
@@ -444,6 +444,13 @@ describe("the ops board", () => {
 });
 
 describe("the 1st's bills (D15)", () => {
+  // signing starts the plan on the real today; pin it before 2026-12 so December still bills the month
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T10:00:00Z") });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   const bills = () =>
     named(take(pinged)).filter((l) => /^bolt: (Bill|Bills on the 1st for) 2026-12/.test(l));
 
