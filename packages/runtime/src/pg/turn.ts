@@ -68,6 +68,10 @@ export interface Invocation {
   parent_id: string | null;
   parent_seq: number | null;
   caller_waits: boolean;
+  /** The thing it works on (door header `wren-subject`): strikes and dead holds key on it. */
+  subject?: string | null;
+  /** Its (service, subject) has an open `rt.dead_subjects` row: the claim ends it unrun. */
+  dead?: boolean;
 }
 
 export interface Loaded {
@@ -130,11 +134,26 @@ const isEmpty = (w: Writes) =>
   w.cancels.length === 0 &&
   !w.uncancel;
 
+/** A failure's class (designs/2026-12-01-subject-dead-letters.md); known = terminal, ends now. */
+export type FailClass = "glitch" | "unknown";
+
+/** An in-process error with `retryable: "glitch"`: a short outage, never a strike. */
+export const classOf = (e: unknown): FailClass =>
+  (e as { retryable?: unknown } | null)?.retryable === "glitch" ? "glitch" : "unknown";
+
 export type Outcome =
   | { type: "done"; value: Uint8Array }
   | { type: "done"; error: ErrorJson }
   /** counts toward the retry policy */
-  | { type: "failed"; error: ErrorJson; retryAfterMs?: number | undefined }
+  | {
+      type: "failed";
+      error: ErrorJson;
+      retryAfterMs?: number | undefined;
+      /** glitch: no strike (still capped by maxAttempts); default unknown */
+      class?: FailClass | undefined;
+      /** strike key; default: the message, normalized (`fingerprintOf`) */
+      fingerprint?: string | undefined;
+    }
   /** a capped step waits for its next try; not a failure of the invocation */
   | { type: "later"; delayMs: number; error: ErrorJson }
   | { type: "paused"; error: ErrorJson }
@@ -295,8 +314,13 @@ export class Turn implements Host {
     if (e instanceof TerminalError) return { type: "done", error: toErrorJson(e) };
     if (e instanceof PauseError) return { type: "paused", error: toErrorJson(e) };
     if (e instanceof RetryableError)
-      return { type: "failed", error: toErrorJson(e), retryAfterMs: millis(e.retryAfter) };
-    return { type: "failed", error: toErrorJson(e) };
+      return {
+        type: "failed",
+        error: toErrorJson(e),
+        retryAfterMs: millis(e.retryAfter),
+        class: classOf(e),
+      };
+    return { type: "failed", error: toErrorJson(e), class: classOf(e) };
   }
 
   private crash(point: string) {
@@ -636,7 +660,12 @@ export class Turn implements Host {
         return this.finish({ type: "paused", error: toErrorJson(err) });
       const retryAfter = err instanceof RetryableError ? millis(err.retryAfter) : undefined;
       if (!capped)
-        return this.finish({ type: "failed", error: toErrorJson(err), retryAfterMs: retryAfter });
+        return this.finish({
+          type: "failed",
+          error: toErrorJson(err),
+          retryAfterMs: retryAfter,
+          class: classOf(err),
+        });
       tries++;
       const maxD = millis(opts?.maxRetryDuration);
       if (

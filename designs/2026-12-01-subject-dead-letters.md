@@ -115,3 +115,20 @@ read from the exit code and the `wren:` lines in the tail. The door's `/rt/finis
    door `/rt/dead`, agent classes. Tests in `packages/runtime`.
 2. Core and CLI: `dead_letters.kind`, loop files subject rows, `wren dlq park|retry|drop` for them.
 3. Deploy runtime + agent; careers switches (`wren-subject`, jobs.json, exit codes, mirror).
+
+## Build notes
+
+2026-12-01, steps 1 and 2 built. Where the code differs from the text above, or the text left it open:
+
+- **Migrations.** rt V17 (`packages/runtime/src/pg/schema.ts`): `rt.invocations.subject` + partial index, `rt.strikes`, `rt.dead_subjects` (identity `id`, partial unique index on open (service, subject)). Main 0413: `dead_letters.kind`, `service`, `subject`, `fingerprint`.
+- **Opt-in.** Strikes and dead rows only when the run has a subject and its `retry.deadAfter` is a whole number ≥ 1. An ok run deletes its subject's strikes whatever the policy: the agent's exit-0 finish carries no `retry`.
+- **Header.** The door reads `wren-subject` on any call, not only `/send`. It also stays in the run's headers.
+- **Hold.** `load()` returns `dead`; the pull claim, `runTurn` and `remoteTurn` end such a run with `dead subject`. The dispatcher has no claim of its own.
+- **Dead end.** `killed`, error `{message: "dead: <fingerprint>", code: 500}`. A glitch that uses up `maxAttempts` dies too (subject and `deadAfter` set).
+- **Finish body.** `class` (`known|glitch|unknown`), `fingerprint`, `retryAfterMs`; `known` = `terminal`. Bad values answer 400. A host's `wren:fingerprint` is trimmed and cut at 200, not normalized. The agent sees `wren:` lines only in the last 4,000 chars of output.
+- **Door `/rt/dead`.** The grant check is `mayCall` (the grant's namespaces): the app that mirrors is a sender, not a puller. `POST` sets `by` to the grant's name (`door` without grants). Prefix match is `starts_with`.
+- **Letter handle.** `dead_letters.invocation_id` is NOT NULL and unique, and a parked subject has no run, so a subject letter's handle is `dead:<rt.dead_subjects id>`. One letter per death, never reopened, so `retry:<letter id>` stays unique.
+- **Acts.** `kill` on a subject letter is refused (the run already ended). `drop` keeps the strikes, as written: the next same failure on that subject dies at once. `retry` with no last run (parked by hand) sends nothing. `park` files its letter at once; the loop tells Discord on its next pass.
+- **Child sends** (`ctx.serviceSendClient`) carry no subject. Only the door header sets one.
+- **`submit`** sends `run_at` as ISO text: the main db's client (`wren dlq retry`) sends no `Date`.
+

@@ -1,8 +1,14 @@
 /** The dead-letter queue: a sweep files the runtime's paused calls, tells once, closes what left. */
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
+import { migrate, submit } from "@wren/runtime/pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AdminQuery } from "../../src/console.js";
-import { deadLetterList, deadLetterPass, endDeadLetter } from "../../src/dead-letters.js";
+import {
+  deadLetterList,
+  deadLetterPass,
+  endDeadLetter,
+  parkSubject,
+} from "../../src/dead-letters.js";
 import type { Notifier } from "../../src/notify.js";
 
 let pg: TestPostgres;
@@ -114,5 +120,108 @@ describe("deadLetterPass", () => {
     await expect(endDeadLetter({ main: pg.db }, await of("inv_e"), "kill", "ada")).rejects.toThrow(
       /needs the runtime admin/,
     );
+  });
+});
+
+describe("subject letters", () => {
+  const none = fakeAdmin(() => []);
+  const sql = () => pg.db.$client;
+  beforeAll(async () => {
+    await migrate(sql());
+    // a run the runtime killed as dead, its subject held
+    await submit(sql(), {
+      id: "inv_s1",
+      service: "Jobs",
+      handler: "run",
+      key: null,
+      input: Buffer.from('{"job":"apply"}'),
+      headers: { "wren-subject": "posting-1" },
+      idemKey: null,
+      runAt: NOW,
+      subject: "posting-1",
+    });
+    await sql()`UPDATE rt.invocations SET status = 'killed' WHERE id = 'inv_s1'`;
+    await sql()`INSERT INTO rt.strikes (service, subject, fingerprint, streak, total)
+      VALUES ('Jobs', 'posting-1', 'selector gone', 3, 3)`;
+    await sql()`INSERT INTO rt.dead_subjects (service, subject, fingerprint, why, by, invocation_id)
+      VALUES ('Jobs', 'posting-1', 'selector gone', 'exit 1: boom', 'runtime', 'inv_s1')`;
+  });
+  const letterOf = async (subject: string) => {
+    const row = (await deadLetterList(pg.db)).find((l) => l.subject === subject);
+    if (!row) throw new Error(`${subject} not filed`);
+    return row;
+  };
+
+  it("a sweep files an open dead row once, as a subject letter, and tells", async () => {
+    const { n, said } = fakeNotifier();
+    const first = await deadLetterPass({ main: pg.db, admin: none, notifier: n }, NOW);
+    expect(first.dead).toEqual({ open: 1, filed: 1, cleared: 0 });
+    expect(await letterOf("posting-1")).toMatchObject({
+      kind: "subject",
+      target: "Jobs/run",
+      key: "posting-1",
+      service: "Jobs",
+      fingerprint: "selector gone",
+      error: "exit 1: boom",
+      invokedBy: "runtime",
+      end: null,
+    });
+    expect(said.join()).toContain("1 dead subject");
+    // the paused-call sweep leaves it open
+    const again = await deadLetterPass({ main: pg.db, admin: none }, NOW);
+    expect(again.dead).toEqual({ open: 1, filed: 0, cleared: 0 });
+    expect((await letterOf("posting-1")).end).toBeNull();
+  });
+
+  it("kill is refused; retry lifts the hold, clears strikes and sends the last input once", async () => {
+    const l = await letterOf("posting-1");
+    await expect(endDeadLetter({ main: pg.db }, l.id, "kill", "ada")).rejects.toThrow(
+      /subject letter/,
+    );
+    const ended = await endDeadLetter({ main: pg.db }, l.id, "retry", "ada", NOW);
+    expect(ended).toMatchObject({ end: "retried", endedBy: "ada" });
+    expect(ended.sent).toMatch(/^inv_/);
+    const [sent] = await sql()<{ input: Buffer; subject: string; idem_key: string }[]>`
+      SELECT input, subject, idem_key FROM rt.invocations WHERE id = ${ended.sent as string}`;
+    expect(sent).toMatchObject({ subject: "posting-1", idem_key: `retry:${l.id}` });
+    expect(sent?.input.toString()).toBe('{"job":"apply"}');
+    expect(await sql()`SELECT 1 FROM rt.strikes WHERE subject = 'posting-1'`).toHaveLength(0);
+    expect(await sql()`SELECT closed_by FROM rt.dead_subjects WHERE subject = 'posting-1'`).toEqual(
+      [{ closed_by: "ada" }],
+    );
+  });
+
+  it("park files a letter at once; drop lifts the hold, keeps strikes, sends nothing", async () => {
+    await sql()`INSERT INTO rt.strikes (service, subject, fingerprint, streak, total)
+      VALUES ('Jobs', 'posting-2', 'x', 1, 1)`;
+    const parked = await parkSubject(
+      pg.db,
+      { service: "Jobs", subject: "posting-2", why: "form is broken", by: "ada" },
+      NOW,
+    );
+    expect(parked).toMatchObject({ kind: "subject", target: "Jobs", invokedBy: "ada" });
+    const ended = await endDeadLetter({ main: pg.db }, parked.id, "drop", "ada", NOW);
+    expect(ended).toMatchObject({ end: "dropped", sent: null });
+    expect(await sql()`SELECT 1 FROM rt.strikes WHERE subject = 'posting-2'`).toHaveLength(1);
+    expect(
+      await sql()`SELECT 1 FROM rt.dead_subjects WHERE subject = 'posting-2' AND closed_at IS NULL`,
+    ).toHaveLength(0);
+  });
+
+  it("a row closed elsewhere clears its letter, by whoever closed it", async () => {
+    const parked = await parkSubject(
+      pg.db,
+      { service: "Jobs", subject: "posting-3", why: "hold", by: "ada" },
+      NOW,
+    );
+    await sql()`UPDATE rt.dead_subjects SET closed_at = now(), closed_by = 'careers'
+      WHERE subject = 'posting-3'`;
+    const r = await deadLetterPass({ main: pg.db, admin: none }, NOW);
+    expect(r.dead).toMatchObject({ cleared: 1 });
+    const all = await deadLetterList(pg.db, true);
+    expect(all.find((l) => l.id === parked.id)).toMatchObject({
+      end: "cleared",
+      endedBy: "careers",
+    });
   });
 });

@@ -4,6 +4,8 @@
  * argv in its own process group, renews the lease, finishes. Replaced scripts/command-run.mjs (11-30).
  * - lost lease (409 or 403 on renew), cancel, timeout or agent stop: the job's group dies
  * - a failed exit retries on the job's `retry`, then the row is a dead letter
+ * - exit 65 ends it (known), 75 backs off (glitch, no strike), any other failure is unknown; tail
+ *   lines `wren:fingerprint <text>` and `wren:retry-after <s>` go up too (`failureOf`)
  * - a dead agent's groups are reaped at the next start (reap.ts)
  * Probes, the door and spawn come in as arguments: the bin wires them, tests fake them.
  */
@@ -72,6 +74,51 @@ export function childEnv(
 export function maxAttempts(retry: unknown): number | undefined {
   const n = (retry as { maxAttempts?: unknown } | undefined)?.maxAttempts;
   return typeof n === "number" && n >= 1 ? n : undefined;
+}
+
+/** `EX_DATAERR`: a known outcome, ends now. `EX_TEMPFAIL`: a short glitch, backoff, no strike. */
+export const EXIT_KNOWN = 65;
+export const EXIT_GLITCH = 75;
+
+/**
+ * A failed run's finish body (designs/2026-12-01-subject-dead-letters.md): class by exit code
+ * (timeout or signal: unknown), the last `wren:` lines of the tail, the last other line as message.
+ */
+export function failureOf(
+  code: number | null,
+  signal: string | null,
+  timedOut: boolean,
+  tail: string,
+): Record<string, unknown> {
+  let fingerprint: string | undefined;
+  let retryAfterMs: number | undefined;
+  const plain: string[] = [];
+  for (const line of tail.split("\n")) {
+    const m = /^wren:(fingerprint|retry-after)\s+(.+?)\s*$/.exec(line.trim());
+    if (!m) {
+      if (line.trim()) plain.push(line.trim());
+    } else if (m[1] === "fingerprint") fingerprint = m[2];
+    else {
+      const sec = Number(m[2]);
+      if (Number.isFinite(sec) && sec >= 0) retryAfterMs = Math.round(sec * 1000);
+    }
+  }
+  const what = timedOut ? "timed out" : `exit ${code ?? signal}`;
+  const error = { message: `${what}: ${plain.at(-1) ?? ""}`.slice(0, 500) };
+  const cls = timedOut
+    ? "unknown"
+    : code === EXIT_KNOWN
+      ? "known"
+      : code === EXIT_GLITCH
+        ? "glitch"
+        : "unknown";
+  if (cls === "known") return { error, terminal: true, class: cls };
+  return {
+    error,
+    class: cls,
+    ...(fingerprint && cls === "unknown" ? { fingerprint } : {}),
+    ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+  };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -305,12 +352,8 @@ export function startAgent(d: AgentDeps): Agent {
       return finish(call, {
         value: Buffer.from(JSON.stringify({ exit: 0, ms, tail })).toString("base64"),
       });
-    const last = tail.trim().split("\n").at(-1) ?? "";
-    const what = ended === "timeout" ? "timed out" : `exit ${code ?? signal}`;
-    return finish(call, {
-      error: { message: `${what}: ${last}`.slice(0, 500) },
-      retry: spec.retry,
-    });
+    const failed = failureOf(code, signal, ended === "timeout", tail);
+    return finish(call, failed.terminal ? failed : { ...failed, retry: spec.retry });
   }
 
   async function main() {

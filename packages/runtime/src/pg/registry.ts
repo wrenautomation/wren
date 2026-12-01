@@ -13,6 +13,13 @@ export interface RetryPolicy {
   initialInterval?: number | restate.Duration | undefined;
   maxInterval?: number | restate.Duration | undefined;
   exponentiationFactor?: number | undefined;
+  /**
+   * A run with a subject: this many unknown failures in a row with one fingerprint kill it and
+   * hold the subject dead (designs/2026-12-01-subject-dead-letters.md). Unset: no strikes.
+   */
+  deadAfter?: number | undefined;
+  /** Any-fingerprint backstop on the same subject; default 3 × `deadAfter`. */
+  deadTotal?: number | undefined;
 }
 
 /** The SDK's HandlerWrapper, the part we call. */

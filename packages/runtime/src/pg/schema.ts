@@ -425,6 +425,43 @@ const V16 = `
 DROP VIEW IF EXISTS public.job_pauses;
 `;
 
+const V17 = `
+-- subject dead letters (wren designs/2026-12-01-subject-dead-letters.md): the thing a run works on
+-- (door header wren-subject), same-failure strikes per (service, subject), and open dead rows a
+-- claim holds. Only a retry policy with deadAfter writes strikes or dead rows
+ALTER TABLE rt.invocations ADD COLUMN subject text;
+CREATE INDEX invocations_subject ON rt.invocations (service, subject, created_at)
+  WHERE subject IS NOT NULL;
+CREATE TABLE rt.strikes (
+  service text NOT NULL,
+  subject text NOT NULL,
+  fingerprint text NOT NULL,
+  -- unknown failures in a row with this fingerprint; total: any fingerprint since the last ok
+  streak int NOT NULL,
+  total int NOT NULL,
+  last_error text,
+  -- the streak's first strike
+  first_at timestamptz NOT NULL DEFAULT now(),
+  last_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (service, subject)
+);
+CREATE TABLE rt.dead_subjects (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  service text NOT NULL,
+  subject text NOT NULL,
+  fingerprint text NOT NULL,
+  why text NOT NULL,
+  -- 'runtime', or the person or grant that parked it
+  by text NOT NULL,
+  -- the run that died; null when parked by hand
+  invocation_id text,
+  at timestamptz NOT NULL DEFAULT now(),
+  closed_at timestamptz,
+  closed_by text
+);
+CREATE UNIQUE INDEX dead_subjects_open ON rt.dead_subjects (service, subject) WHERE closed_at IS NULL;
+`;
+
 const MIGRATIONS: readonly string[] = [
   V1,
   V2,
@@ -442,6 +479,7 @@ const MIGRATIONS: readonly string[] = [
   V14,
   V15,
   V16,
+  V17,
 ];
 
 /** Bring schema `rt` up to date. One advisory lock, so parallel starts take turns. */

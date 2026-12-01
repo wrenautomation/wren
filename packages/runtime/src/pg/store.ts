@@ -3,6 +3,7 @@
  * (`now`), so one process's clock judges both sides; leases use the server clock (minutes, not ms).
  */
 import type postgres from "postgres";
+import { deadRule, fingerprintOf, openDead, strike } from "./dead.js";
 import { pauseOpen } from "./pauses.js";
 import type { Registry, RetryPolicy } from "./registry.js";
 import { FENCED } from "./schema.js";
@@ -168,8 +169,10 @@ export async function nextDue(sql: Sql, lane: Lane = {}): Promise<Date | null> {
 export async function load(sql: Sql, id: string, attempt: number): Promise<Loaded | undefined> {
   const [inv] = await sql<(Invocation & { input: Buffer })[]>`
     SELECT id, service, handler, key, input, headers, attempt, failures, cancel, parent_id, parent_seq,
-      caller_waits
-    FROM rt.invocations WHERE id = ${id} AND attempt = ${attempt} AND status = 'running'`;
+      caller_waits, subject,
+      subject IS NOT NULL AND EXISTS (SELECT 1 FROM rt.dead_subjects d
+        WHERE d.service = i.service AND d.subject = i.subject AND d.closed_at IS NULL) AS dead
+    FROM rt.invocations i WHERE id = ${id} AND attempt = ${attempt} AND status = 'running'`;
   if (!inv) return undefined;
   const [journal, state, awk] = await Promise.all([
     sql<Row[]>`
@@ -361,6 +364,49 @@ export function retryDelay(policy: RetryPolicy | undefined, failures: number) {
   return Math.min(initial * factor ** Math.max(0, failures - 1), max);
 }
 
+/** The statements that end a row: its status, attach waiters, its parent's journal entry. */
+function ending(
+  tx: postgres.TransactionSql,
+  inv: Invocation,
+  status: "done" | "killed",
+  result: Uint8Array | null,
+  error: ErrorJson | null,
+  at: Date,
+) {
+  const qs: postgres.PendingQuery<postgres.Row[]>[] = [];
+  qs.push(tx`
+    UPDATE rt.invocations SET status = ${status}, result = ${result ? Buffer.from(result) : null},
+      error = ${error ? json(error) : null}::text::jsonb, holds = false, lease_until = NULL, completed_at = now()
+    WHERE id = ${inv.id}`);
+  qs.push(tx`
+    WITH a AS (
+      UPDATE rt.journal SET done = true, value = ${result ? Buffer.from(result) : null},
+        error = ${error ? json(error) : null}::text::jsonb, at = now()
+      WHERE kind = 'attach' AND ref = ${inv.id} AND NOT done RETURNING invocation_id)
+    SELECT rt.wake(invocation_id, ${at}) FROM (SELECT DISTINCT invocation_id FROM a) d`);
+  if (inv.parent_id && inv.parent_seq !== null) {
+    qs.push(tx`
+      UPDATE rt.journal SET done = true, value = ${result ? Buffer.from(result) : null},
+        error = ${error ? json(error) : null}::text::jsonb, at = now()
+      WHERE invocation_id = ${inv.parent_id} AND seq = ${inv.parent_seq} AND NOT done`);
+    qs.push(tx`SELECT rt.wake(${inv.parent_id}, ${at})`);
+  }
+  qs.push(tx`SELECT pg_notify('rt_done', ${inv.id}), pg_notify('rt_wake', '')`);
+  return qs;
+}
+
+/** A failed turn retries: pending again after the backoff. */
+const retryLater = (
+  tx: postgres.TransactionSql,
+  inv: Invocation,
+  error: ErrorJson,
+  failures: number,
+  runAt: Date,
+) => tx`
+  UPDATE rt.invocations SET status = 'pending', failures = ${failures}, run_at = ${runAt},
+    last_failure = ${json(error)}::text::jsonb, lease_until = NULL
+  WHERE id = ${inv.id}`;
+
 /** The outcome of a turn, with its last writes, in one fenced transaction. */
 export async function finish(
   sql: postgres.Sql,
@@ -372,41 +418,29 @@ export async function finish(
   now = Date.now(),
 ): Promise<void> {
   const at = new Date(now);
+  const rule = outcome.type === "failed" && inv.subject ? deadRule(policy) : null;
   try {
+    if (rule && outcome.type === "failed" && inv.subject) {
+      await struck(sql, inv, w, outcome, policy, rule, inv.subject, leaseMs, now);
+      return;
+    }
     await sql.begin((tx) => {
       const qs: postgres.PendingQuery<postgres.Row[]>[] = [
         ...attachLocks(tx, w),
         tx`SELECT rt.fence(${inv.id}, ${inv.attempt}, ${leaseMs})`,
         ...(w ? writes(tx, inv, w, at) : []),
       ];
-      const end = (
-        status: "done" | "killed",
-        result: Uint8Array | null,
-        error: ErrorJson | null,
-      ) => {
-        qs.push(tx`
-          UPDATE rt.invocations SET status = ${status}, result = ${result ? Buffer.from(result) : null},
-            error = ${error ? json(error) : null}::text::jsonb, holds = false, lease_until = NULL, completed_at = now()
-          WHERE id = ${inv.id}`);
-        qs.push(tx`
-          WITH a AS (
-            UPDATE rt.journal SET done = true, value = ${result ? Buffer.from(result) : null},
-              error = ${error ? json(error) : null}::text::jsonb, at = now()
-            WHERE kind = 'attach' AND ref = ${inv.id} AND NOT done RETURNING invocation_id)
-          SELECT rt.wake(invocation_id, ${at}) FROM (SELECT DISTINCT invocation_id FROM a) d`);
-        if (inv.parent_id && inv.parent_seq !== null) {
-          qs.push(tx`
-            UPDATE rt.journal SET done = true, value = ${result ? Buffer.from(result) : null},
-              error = ${error ? json(error) : null}::text::jsonb, at = now()
-            WHERE invocation_id = ${inv.parent_id} AND seq = ${inv.parent_seq} AND NOT done`);
-          qs.push(tx`SELECT rt.wake(${inv.parent_id}, ${at})`);
-        }
-        qs.push(tx`SELECT pg_notify('rt_done', ${inv.id}), pg_notify('rt_wake', '')`);
-      };
+      const end = (status: "done" | "killed", result: Uint8Array | null, error: ErrorJson | null) =>
+        qs.push(...ending(tx, inv, status, result, error, at));
       switch (outcome.type) {
         case "done":
-          if ("value" in outcome) end("done", outcome.value, null);
-          else end("done", null, outcome.error);
+          if ("value" in outcome) {
+            end("done", outcome.value, null);
+            // ok resets the subject's count; a known end or a hold never does
+            if (inv.subject)
+              qs.push(tx`
+                DELETE FROM rt.strikes WHERE service = ${inv.service} AND subject = ${inv.subject}`);
+          } else end("done", null, outcome.error);
           break;
         case "failed": {
           const failures = inv.failures + 1;
@@ -421,10 +455,7 @@ export async function finish(
                 WHERE id = ${inv.id}`);
           } else {
             const runAt = new Date(now + (outcome.retryAfterMs ?? retryDelay(policy, failures)));
-            qs.push(tx`
-              UPDATE rt.invocations SET status = 'pending', failures = ${failures}, run_at = ${runAt},
-                last_failure = ${json(outcome.error)}::text::jsonb, lease_until = NULL
-              WHERE id = ${inv.id}`);
+            qs.push(retryLater(tx, inv, outcome.error, failures, runAt));
           }
           break;
         }
@@ -461,6 +492,63 @@ export async function finish(
   }
 }
 
+/**
+ * A failed run with a subject under a dead rule (designs/2026-12-01-subject-dead-letters.md):
+ * an unknown failure strikes; the streak at `after`, the total at `total`, or `maxAttempts` used
+ * up kills it and opens the subject's dead row. A glitch only backs off.
+ */
+async function struck(
+  sql: postgres.Sql,
+  inv: Invocation,
+  w: Writes | null,
+  outcome: Extract<Outcome, { type: "failed" }>,
+  policy: RetryPolicy | undefined,
+  rule: { after: number; total: number },
+  subject: string,
+  leaseMs: number,
+  now: number,
+) {
+  const at = new Date(now);
+  const fingerprint = outcome.fingerprint || fingerprintOf(outcome.error.message);
+  const why = outcome.error.message.slice(0, 2_000);
+  await sql.begin(async (tx) => {
+    for (const q of attachLocks(tx, w)) await q;
+    await tx`SELECT rt.fence(${inv.id}, ${inv.attempt}, ${leaseMs})`;
+    for (const q of w ? writes(tx, inv, w, at) : []) await q;
+    const failures = inv.failures + 1;
+    const max = policy?.maxAttempts ?? SERVER_RETRY.maxAttempts;
+    let dead = failures >= max;
+    if (outcome.class !== "glitch") {
+      const s = await strike(tx, { service: inv.service, subject, fingerprint, error: why });
+      dead ||= s.streak >= rule.after || s.total >= rule.total;
+    }
+    if (!dead) {
+      const runAt = new Date(now + (outcome.retryAfterMs ?? retryDelay(policy, failures)));
+      await retryLater(tx, inv, outcome.error, failures, runAt);
+      return;
+    }
+    await tx`UPDATE rt.invocations SET failures = ${failures},
+      last_failure = ${json(outcome.error)}::text::jsonb WHERE id = ${inv.id}`;
+    for (const q of ending(
+      tx,
+      inv,
+      "killed",
+      null,
+      { message: `dead: ${fingerprint}`, code: 500 },
+      at,
+    ))
+      await q;
+    await openDead(tx, {
+      service: inv.service,
+      subject,
+      fingerprint,
+      why,
+      by: "runtime",
+      invocationId: inv.id,
+    });
+  });
+}
+
 // ── door ─────────────────────────────────────────────────────────────────────────────────────
 
 export interface Submit {
@@ -476,16 +564,22 @@ export interface Submit {
   reply?: string | null;
   /** A caller waits on the outcome: the Lambda lane runs it first. */
   callerWaits?: boolean;
+  /** The thing it works on (header `wren-subject`): strikes and dead holds key on it. */
+  subject?: string | null;
 }
 
-/** New invocation, or the one an idempotency key already made. */
+/**
+ * New invocation, or the one an idempotency key already made. Times as text: the main db's
+ * client (drizzle's, `wren dlq retry`) sends no Date.
+ */
 export async function submit(sql: Sql, s: Submit): Promise<{ id: string; fresh: boolean }> {
   const [row] = await sql<{ id: string }[]>`
-    INSERT INTO rt.invocations (id, service, handler, key, exclusive, input, headers, idem_key, run_at, reply, caller_waits)
+    INSERT INTO rt.invocations (id, service, handler, key, exclusive, input, headers, idem_key, run_at, reply, caller_waits, subject)
     SELECT ${s.id}, ${s.service}, ${s.handler}, ${s.key},
       coalesce((SELECT exclusive FROM rt.handlers WHERE service = ${s.service} AND handler = ${s.handler}), ${s.key}::text IS NOT NULL),
-      ${Buffer.from(s.input)}, ${json(s.headers)}::text::jsonb, ${s.idemKey}, ${s.runAt}, ${s.reply ?? null},
-      ${s.callerWaits ?? false}
+      ${Buffer.from(s.input)}, ${json(s.headers)}::text::jsonb, ${s.idemKey},
+      ${s.runAt.toISOString()}::timestamptz, ${s.reply ?? null},
+      ${s.callerWaits ?? false}, ${s.subject ?? null}
     ON CONFLICT DO NOTHING
     RETURNING id`;
   if (row) {

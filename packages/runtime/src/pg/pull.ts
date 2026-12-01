@@ -7,12 +7,15 @@
  *     caps: {service: n}, at most n calls of that service (a host's pool slots); 0 skips it
  *     a call a person paused (`refuse`) ends there, terminally; a `locked` service's rows take their key's lock
  *   POST /rt/renew    {id, attempt}               → {cancel}   409: lost the lease
- *   POST /rt/finish   {id, attempt, value? | error + terminal?, retry?}
+ *   POST /rt/finish   {id, attempt, value? | error + terminal?, retry?, class?, fingerprint?, retryAfterMs?}
+ *     class: known (= terminal) | glitch (no strike) | unknown (default); retry.deadAfter: subject strikes
+ *     a call whose subject is dead ends at claim, terminally, as a refused one
  *   renew, finish: a run of a service the caller may not pull → 403 (the caller drops it, as a 409)
  * Values and inputs are base64: the bytes as the caller sent them.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type postgres from "postgres";
+import { DEAD_SUBJECT, ownFingerprint } from "./dead.js";
 import type { RetryPolicy } from "./registry.js";
 import { claim, finish, isFenced, type Lane, load, release, renew } from "./store.js";
 import type { ErrorJson } from "./turn.js";
@@ -37,6 +40,17 @@ export interface PullOptions {
 }
 
 const MAX_WAIT_MS = 25_000;
+const CLASSES = new Set(["known", "glitch", "unknown"]);
+const whole = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 1;
+
+/** `retry` as sent; null: a dead rule that is not whole numbers ≥ 1. */
+function retryOf(v: unknown): RetryPolicy | undefined | null {
+  if (v === null || typeof v !== "object") return undefined;
+  const r = v as RetryPolicy;
+  if (r.deadAfter !== undefined && !whole(r.deadAfter)) return null;
+  if (r.deadTotal !== undefined && !whole(r.deadTotal)) return null;
+  return r;
+}
 const MAX_CLAIM = 16;
 
 type Send = (res: ServerResponse, status: number, body: string) => void;
@@ -145,10 +159,13 @@ export async function pullRoute(
         const l = await load(o.sql, c.id, c.attempt);
         if (!l) continue;
         const input = l.inv.input ?? new Uint8Array();
-        const held = await o.refuse?.({ service: c.service, handler: c.handler, input });
+        const held = l.inv.dead
+          ? DEAD_SUBJECT
+          : await o.refuse?.({ service: c.service, handler: c.handler, input });
         if (held) {
           // terminal: the caller's catch skips the unit; a no is never a timeout strike
-          const outcome = { type: "done", error: { message: `held: ${held}` } } as const;
+          const message = l.inv.dead ? DEAD_SUBJECT : `held: ${held}`;
+          const outcome = { type: "done", error: { message } } as const;
           await finish(o.sql, l.inv, null, outcome, undefined, o.leaseMs).catch((e) => {
             if (!isFenced(e)) throw e;
           });
@@ -221,16 +238,31 @@ export async function pullRoute(
     const error = b.error as ErrorJson | undefined;
     if (error !== undefined && typeof error?.message !== "string")
       return bad(send, res, "error.message");
+    if (b.class !== undefined && !CLASSES.has(String(b.class)))
+      return bad(send, res, "class: known, glitch or unknown");
+    const after = b.retryAfterMs;
+    if (after !== undefined && !(typeof after === "number" && Number.isFinite(after) && after >= 0))
+      return bad(send, res, "retryAfterMs: a number ≥ 0");
+    if (b.fingerprint !== undefined && typeof b.fingerprint !== "string")
+      return bad(send, res, "fingerprint: text");
+    const retry = retryOf(b.retry);
+    if (retry === null) return bad(send, res, "retry.deadAfter, deadTotal: whole numbers ≥ 1");
     const outcome = error
-      ? b.terminal === true
+      ? b.terminal === true || b.class === "known"
         ? ({ type: "done", error } as const)
-        : ({ type: "failed", error } as const)
+        : ({
+            type: "failed",
+            error,
+            class: b.class === "glitch" ? ("glitch" as const) : ("unknown" as const),
+            ...(b.fingerprint ? { fingerprint: ownFingerprint(b.fingerprint as string) } : {}),
+            ...(after !== undefined ? { retryAfterMs: after as number } : {}),
+          } as const)
       : ({
           type: "done",
           value: new Uint8Array(Buffer.from(String(b.value ?? ""), "base64")),
         } as const);
     try {
-      await finish(o.sql, l.inv, null, outcome, b.retry as RetryPolicy | undefined, o.leaseMs);
+      await finish(o.sql, l.inv, null, outcome, retry, o.leaseMs);
     } catch (e) {
       if (!isFenced(e)) throw e;
       send(res, 409, JSON.stringify({ message: "lease lost" }));

@@ -8,12 +8,16 @@
  *   GET  /restate/health
  * Plain names, same routes: /health, /calls/... (= /restate/invocation/...), /awakeables/...
  *   POST /rt/register | claim | renew | finish   pulled services (`pull.ts`)
+ *   header wren-subject on a call or send: the thing it works on (strikes, dead holds; `dead.ts`)
+ *   GET  /rt/dead?service=<prefix>   open dead subjects of the grant's services
+ *   POST /rt/dead {service, subject, why}   park one by hand (by = the grant)
  * Anything else answers 404. With `grants`, each route checks the caller's grant against the
  * service's namespace in `rt.services` (`namespaces.ts`): 403 when it may not.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type postgres from "postgres";
+import { listDead, park } from "./dead.js";
 import { newInvocationId, parseAwakeableId } from "./ids.js";
 import { type Grant, mayCall, mayPull, serviceNamespaces } from "./namespaces.js";
 import { type PullOptions, pullRoute } from "./pull.js";
@@ -42,6 +46,13 @@ export interface DoorOptions {
   ) => void /** NATS on the box: `GET /rt/events` streams `RT_EVENTS` as SSE; unset: 404. */;
   natsUrl?: string;
 }
+
+/** The header that names a run's subject. */
+const SUBJECT = "wren-subject";
+const subjectOf = (v: string | string[] | undefined) => {
+  const s = typeof v === "string" ? v.trim().slice(0, 500) : "";
+  return s || null;
+};
 
 /** How long the door trusts its copy of `rt.handlers`. */
 const FRESH_MS = 5_000;
@@ -247,6 +258,11 @@ export async function serveDoor(
     }
     return spaces;
   };
+  const grantName = (req: IncomingMessage) => {
+    if (!o.grants) return null;
+    const asked = req.headers[o.grants.header];
+    return typeof asked === "string" && asked ? asked : o.grants.fallback;
+  };
   const mayCallOn = async (g: Grant | null, service: string) =>
     !g || mayCall(g, await spacesFor(service), service);
   const serviceOf = async (id: string) =>
@@ -294,6 +310,32 @@ export async function serveDoor(
       return o.natsUrl
         ? streamEvents(o.natsUrl, url, res)
         : send(res, 404, JSON.stringify({ message: "no event stream on this box" }));
+    }
+    if (parts[0] === "rt" && parts[1] === "dead" && parts.length === 2) {
+      // the grant's callable services: the app that sends the work mirrors its dead state
+      if (req.method === "GET") {
+        const g = grant;
+        const prefix = url.searchParams.get("service") ?? "";
+        const ns = g ? await spacesFor() : null;
+        const services = g && ns ? [...ns.keys()].filter((s) => mayCall(g, ns, s)) : undefined;
+        const rows = await listDead(sql, { prefix, ...(services ? { services } : {}) });
+        return send(res, 200, JSON.stringify({ dead: rows }));
+      }
+      if (req.method !== "POST") return send(res, 405, JSON.stringify({ message: "GET or POST" }));
+      let b: Record<string, unknown>;
+      try {
+        b = JSON.parse((await body(req)).toString() || "{}");
+      } catch {
+        return send(res, 400, JSON.stringify({ message: "body is not JSON" }));
+      }
+      const [service, subject, why] = [b.service, b.subject, b.why].map((v) =>
+        typeof v === "string" ? v.trim() : "",
+      ) as [string, string, string];
+      if (!service || !subject || !why)
+        return send(res, 400, JSON.stringify({ message: "service, subject, why: text" }));
+      if (!(await mayCallOn(grant, service))) return forbidden(res, service);
+      const by = grantName(req) ?? "door";
+      return send(res, 200, JSON.stringify(await park(sql, { service, subject, why, by })));
     }
     if (pull && parts[0] === "rt") {
       const g = grant;
@@ -374,6 +416,7 @@ export async function serveDoor(
     for (const [k, v] of Object.entries(req.headers))
       if (!DROP.has(k) && typeof v === "string" && !k.startsWith("x-restateclient")) headers[k] = v;
     const idem = (req.headers["idempotency-key"] as string | undefined) ?? null;
+    const subject = subjectOf(req.headers[SUBJECT]);
     const input = await body(req);
     const t0 = performance.now();
     const { id, fresh } = await submit(sql, {
@@ -386,6 +429,7 @@ export async function serveDoor(
       idemKey: idem,
       runAt: new Date(Date.now() + delay),
       callerWaits: !isSend && delay === 0,
+      subject,
     });
     const t1 = performance.now();
     o.time?.("submit", t1 - t0);

@@ -9,7 +9,7 @@ entity: packages/core/src/dead-letter-schema.ts:26
 
 # dead-letter
 
-One runtime invocation (`rt.invocations`) that used up its retries and paused (`dead_letters`), filed by the `DeadLetterFile/all` loop and ended by `wren dlq retry|kill|drop`.
+One runtime invocation (`rt.invocations`) that used up its retries and paused (`dead_letters`), filed by the `DeadLetterFile/all` loop and ended by `wren dlq retry|kill|drop`. Or (`kind = 'subject'`) one open `rt.dead_subjects` row: the same unknown failure N times on one subject (`designs/2026-12-01-subject-dead-letters.md`).
 
 ## Why this shape
 
@@ -21,6 +21,7 @@ A paused call holds its object's lock and moves only when someone acts, so it mu
 - Sweep `deadLetterPass` (`dead-letters.ts:188`): SQL over the view `rt_admin.sys_invocation` where `status = 'paused'` (`:26`); the error from the journal when the row has none, else the `Paused` event's last failure; a retried letter that paused again reopens (same id); open rows no longer paused close as `cleared`; one Discord warning per batch of new letters, except desk calls the desk did not take (`deskUnreachable`, `:103`: the Mac asleep), posted silent
 - `pausedUnder` (`dead-letters.ts:137`): the paused call under an invocation, walking `invoked_by_id` 5 levels; the content scheduler parks a publish held by one (map/processes/content-loop.md)
 - `endDeadLetter` (`dead-letters.ts:311`): `retry` = `runtimeAdmin` patch `/invocations/<id>/resume?deployment=latest` on the row (`packages/runtime/src/pg/admin.ts`) (the newest code, not the deployment it was pinned to), `kill` = `/kill`, `drop` = the row only
+- Subject letters: `kind`, `service`, `subject`, `fingerprint` (migration 0413); `invocation_id` = `dead:<rt.dead_subjects id>`, one letter per death, never reopened. `fileDeadSubjects` files open rows and clears letters whose row closed; `retry` = `closeDead` (hold lifted, strikes deleted, last input re-sent with idem `retry:<letter id>`, or `--release-only`), `drop` = hold lifted, strikes kept, `kill` refused; `wren dlq park` = `parkSubject`. Runtime side: `packages/runtime/src/pg/dead.ts`
 - Loop `DeadLetterFile/all` (`dead-letters.ts:336`), every 10 minutes, always wired (`apps/worker/src/services/platform.ts:90`)
 
 Citations: `packages/core/src/dead-letter-schema.ts:26`
@@ -32,7 +33,7 @@ Citations: `packages/core/src/dead-letter-schema.ts:26`
 
 ## If you change this
 
-- **Hits:** `wren dlq` (`apps/cli/src/dlq.ts:31`), `docs/operations.md` "Dead letters"
+- **Hits:** `wren dlq` (`apps/cli/src/dlq.ts:31`), `docs/operations.md` "Dead letters", the door's `GET|POST /rt/dead` (same `rt.dead_subjects` rows)
 - **Does not hit:** the executor, loops' own retries, the runtime's retry policy (`SERVER_RETRY`)
 
 ## Surfaces

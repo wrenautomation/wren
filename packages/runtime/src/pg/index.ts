@@ -2,6 +2,16 @@
 
 export { default as postgres } from "postgres";
 export { rtAdmin, rtPatch } from "./admin.js";
+export {
+  closeDead,
+  DEAD_SUBJECT,
+  type DeadRow,
+  deadRow,
+  deadRule,
+  fingerprintOf,
+  listDead,
+  park,
+} from "./dead.js";
 export { Dispatcher, type DispatcherOptions } from "./dispatcher.js";
 export { type DoorOptions, serveDoor } from "./door.js";
 export {

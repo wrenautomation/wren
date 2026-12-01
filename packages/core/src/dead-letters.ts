@@ -9,10 +9,15 @@
  *
  * What is not a letter: a handler's terminal error goes back to whoever called it, and a
  * executor step's error waits on its event (`failedRuns`, Replay). Both already have an owner.
+ *
+ * Subject letters (designs/2026-12-01-subject-dead-letters.md): the runtime's open
+ * `rt.dead_subjects` rows, one letter per row, keyed `dead:<id>`. `retry` closes the row,
+ * clears its strikes and sends the last run's input again; `drop` only closes it.
  */
 
 import type { Db } from "@wren/db";
 import type * as restate from "@wren/runtime";
+import { closeDead, type DeadRow, deadRow, listDead, park } from "@wren/runtime/pg";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import type { AdminPatch, AdminQuery } from "./console.js";
 import { type DeadLetterEnd, type DeadLetterRow, deadLetters } from "./dead-letter-schema.js";
@@ -182,6 +187,69 @@ interface DeadLetterPass {
   filed: number;
   cleared: number;
   told: number;
+  /** Subject letters: open dead rows, new letters, letters whose row closed. */
+  dead?: { open: number; filed: number; cleared: number };
+}
+
+/** A subject letter's handle: `dead:<rt.dead_subjects id>`. */
+export const deadKey = (id: string | number) => `dead:${id}`;
+const deadIdOf = (l: Pick<DeadLetterRow, "invocationId">) =>
+  l.invocationId.startsWith("dead:") ? l.invocationId.slice(5) : null;
+
+/** Undefined table: the runtime's migration has not run here yet. */
+const noTable = (e: unknown) => (e as { code?: string })?.code === "42P01";
+
+/** The runtime's open dead rows as letters. */
+export function deadLetterOf(d: DeadRow): typeof deadLetters.$inferInsert {
+  return {
+    kind: "subject",
+    invocationId: deadKey(d.id),
+    target: d.handler ? `${d.service}/${d.handler}` : d.service,
+    key: d.subject,
+    error: d.why.slice(0, 20_000),
+    invokedBy: d.by,
+    pausedAt: new Date(d.at),
+    service: d.service,
+    subject: d.subject,
+    fingerprint: d.fingerprint,
+  };
+}
+
+/** File each open dead row once; end the subject letters whose row closed. */
+export async function fileDeadSubjects(
+  main: Db,
+  now: Date,
+): Promise<{ open: number; filed: number; cleared: number }> {
+  let open: DeadRow[];
+  try {
+    open = await listDead(main.$client);
+  } catch (e) {
+    if (noTable(e)) return { open: 0, filed: 0, cleared: 0 };
+    throw e;
+  }
+  const filed = open.length
+    ? await main
+        .insert(deadLetters)
+        .values(open.map(deadLetterOf))
+        .onConflictDoNothing({ target: deadLetters.invocationId })
+        .returning({ id: deadLetters.id })
+    : [];
+  const keys = new Set(open.map((d) => deadKey(d.id)));
+  const gone = (
+    await main
+      .select()
+      .from(deadLetters)
+      .where(and(eq(deadLetters.kind, "subject"), isNull(deadLetters.endedAt)))
+  ).filter((l) => !keys.has(l.invocationId));
+  for (const l of gone) {
+    const id = deadIdOf(l);
+    const row = id ? await deadRow(main.$client, id) : undefined;
+    await main
+      .update(deadLetters)
+      .set({ endedAt: now, end: "cleared", endedBy: row?.closed_by ?? "sweep" })
+      .where(and(eq(deadLetters.id, l.id), isNull(deadLetters.endedAt)));
+  }
+  return { open: open.length, filed: filed.length, cleared: gone.length };
 }
 
 /** One sweep: file what is paused, close what no longer is, tell what is new. */
@@ -214,19 +282,23 @@ export async function deadLetterPass(deps: DeadLetterDeps, now: Date): Promise<D
     .set({ endedAt: now, end: "cleared", endedBy: "sweep" })
     .where(
       and(
+        eq(deadLetters.kind, "invocation"),
         isNull(deadLetters.endedAt),
         ids.length ? notInArray(deadLetters.invocationId, ids) : undefined,
       ),
     )
     .returning({ id: deadLetters.id });
+  const dead = await fileDeadSubjects(deps.main, now);
   const untold = await deps.main
     .select()
     .from(deadLetters)
     .where(and(isNull(deadLetters.endedAt), isNull(deadLetters.toldAt)))
     .orderBy(asc(deadLetters.id));
   // Desk calls lost to the Mac sleeping are posted silent; everything else pings.
-  const asleep = untold.filter(deskUnreachable);
-  const loud = untold.filter((l) => !deskUnreachable(l));
+  const subjects = untold.filter((l) => l.kind === "subject");
+  const calls = untold.filter((l) => l.kind !== "subject");
+  const asleep = calls.filter(deskUnreachable);
+  const loud = calls.filter((l) => !deskUnreachable(l));
   const tell = async (
     letters: DeadLetterRow[],
     title: string,
@@ -266,12 +338,18 @@ export async function deadLetterPass(deps: DeadLetterDeps, now: Date): Promise<D
       "warning",
     )) +
     (await tell(
+      subjects,
+      `${n(subjects.length, "dead subject", "dead subjects")}: the same failure kept coming back, held until someone acts`,
+      "`wren dlq show <id>`, then `retry` (`--release-only`: no re-send) or `drop`.",
+      "warning",
+    )) +
+    (await tell(
       asleep,
       `${n(asleep.length, "desk call", "desk calls")} parked: the Mac worker was unreachable (likely asleep or offline)`,
       "Loops read again on their next pass. Clear with `wren dlq kill <id>` once the Mac is back.",
       "info",
     ));
-  return { paused: paused.length, filed: filed.length, cleared: cleared.length, told };
+  return { paused: paused.length, filed: filed.length, cleared: cleared.length, told, dead };
 }
 
 /** Open letters, oldest first; with `all`, the ended ones too, newest first. */
@@ -314,12 +392,26 @@ export async function endDeadLetter(
   act: DeadLetterAct,
   by: string,
   now: Date = new Date(),
-): Promise<DeadLetterRow> {
+  o: { releaseOnly?: boolean } = {},
+): Promise<DeadLetterRow & { sent?: string | null }> {
   const row = await deadLetter(deps.main, id);
   if (!row) throw new Error(`no dead letter #${id}`);
   if (row.endedAt) throw new Error(`#${id} already ended: ${row.end} by ${row.endedBy}`);
   const verb = ADMIN[act];
-  if (verb) {
+  let sent: string | null | undefined;
+  if (row.kind === "subject") {
+    // the run already ended (killed); the subject's hold is what a person lifts
+    if (act === "kill") throw new Error(`#${id} is a subject letter: retry or drop`);
+    const deadId = deadIdOf(row);
+    if (!deadId) throw new Error(`#${id}: no dead row id in ${row.invocationId}`);
+    const retry = act === "retry";
+    ({ sent } = await closeDead(deps.main.$client, {
+      id: deadId,
+      by,
+      release: retry,
+      ...(retry && !o.releaseOnly ? { resend: { idem: `retry:${id}` } } : {}),
+    }));
+  } else if (verb) {
     if (!deps.patch) throw new Error(`${act} needs the runtime admin`);
     await deps.patch(`/invocations/${encodeURIComponent(row.invocationId)}/${verb}`);
   }
@@ -329,7 +421,26 @@ export async function endDeadLetter(
     .where(and(eq(deadLetters.id, id), isNull(deadLetters.endedAt)))
     .returning();
   if (!ended) throw new Error(`#${id} ended while this ran`);
-  return ended;
+  return sent === undefined ? ended : { ...ended, sent };
+}
+
+/**
+ * Park a subject by hand (`wren dlq park`): the runtime holds it dead, filed as a letter now.
+ * The open row already there stands.
+ */
+export async function parkSubject(
+  main: Db,
+  p: { service: string; subject: string; why: string; by: string },
+  now: Date = new Date(),
+): Promise<DeadLetterRow> {
+  const d = await park(main.$client, p);
+  await fileDeadSubjects(main, now);
+  const [row] = await main
+    .select()
+    .from(deadLetters)
+    .where(eq(deadLetters.invocationId, deadKey(d.id)));
+  if (!row) throw new Error(`dead row ${d.id} not filed`);
+  return row;
 }
 
 /** `DeadLetterFile/all`: one sweep every ten minutes. */

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Load } from "./admission.js";
-import { type Call, childEnv, type Door, maxAttempts, startAgent } from "./agent.js";
+import { type Call, childEnv, type Door, failureOf, maxAttempts, startAgent } from "./agent.js";
 import type { HostConfig, JobSpec } from "./config.js";
 
 const TOKEN = "secret-door-token-123";
@@ -18,6 +18,37 @@ describe("childEnv", () => {
     );
     expect(env).toEqual({ PATH: "/bin", OWN: "1", JOB: "j" });
     expect(Object.values(env)).not.toContain(TOKEN);
+  });
+});
+
+describe("failureOf", () => {
+  const tail =
+    "step 1\nwren:fingerprint old\nboom at row 7\nwren:fingerprint ats spam flag\nwren:retry-after 1800\n";
+  it("unknown: message from the last plain line, the last fingerprint, retry-after in ms", () => {
+    expect(failureOf(1, null, false, tail)).toEqual({
+      error: { message: "exit 1: boom at row 7" },
+      class: "unknown",
+      fingerprint: "ats spam flag",
+      retryAfterMs: 1_800_000,
+    });
+  });
+  it("65 is known and terminal; 75 a glitch with no fingerprint", () => {
+    expect(failureOf(65, null, false, "closed\n")).toEqual({
+      error: { message: "exit 65: closed" },
+      terminal: true,
+      class: "known",
+    });
+    expect(failureOf(75, null, false, "wren:fingerprint x\nflaky\n")).toEqual({
+      error: { message: "exit 75: flaky" },
+      class: "glitch",
+    });
+  });
+  it("a timeout or a signal is unknown, whatever the code", () => {
+    expect(failureOf(65, null, true, "")).toMatchObject({ class: "unknown" });
+    expect(failureOf(null, "SIGKILL", false, "")).toEqual({
+      error: { message: "exit SIGKILL: " },
+      class: "unknown",
+    });
   });
 });
 

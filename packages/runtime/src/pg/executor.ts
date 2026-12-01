@@ -2,6 +2,7 @@
 
 import { CancelledError } from "@restatedev/restate-sdk";
 import type postgres from "postgres";
+import { DEAD_SUBJECT } from "./dead.js";
 import type { Registry } from "./registry.js";
 import { type Claim, finish, flush, isFenced, load, renew, unpin } from "./store.js";
 import {
@@ -27,6 +28,9 @@ export interface ExecutorOptions extends TurnOptions {
 
 export const DEFAULT_LEASE_MS = 60_000;
 
+/** Its subject is dead (`rt.dead_subjects`): ends at claim, unrun, as a pulled one does. */
+const DEAD_END = { type: "done", error: { message: DEAD_SUBJECT } } as const;
+
 export async function runTurn(
   o: ExecutorOptions,
   c: Pick<Claim, "id" | "attempt">,
@@ -38,6 +42,10 @@ export async function runTurn(
   const end =
     o.end ?? ((i: Invocation, f: Finish) => finish(o.sql, i, f.w, f.outcome, f.policy, leaseMs));
   const inv = loaded.inv;
+  if (inv.dead) {
+    await end(inv, { w: null, outcome: DEAD_END, policy: undefined });
+    return "done";
+  }
   const h = o.registry.get(inv.service, inv.handler);
   if (!h) {
     const message = `no handler ${inv.service}/${inv.handler} here`;
@@ -100,6 +108,10 @@ export async function remoteTurn(
   };
   const loaded = await load(sql, c.id, c.attempt);
   if (!loaded) return "gone";
+  if (loaded.inv.dead) {
+    await finish(sql, loaded.inv, null, DEAD_END, undefined, leaseMs);
+    return "done";
+  }
   const wire = toWire(loaded);
   lap("load");
   const reply = await call({
