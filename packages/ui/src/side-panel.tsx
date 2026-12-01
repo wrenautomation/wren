@@ -211,6 +211,8 @@ const FLIGHT = 250;
 const flightEase = cubicBezier(...EASE);
 /** The head's planet: its last box, read as the panel unmounts, so a close flies back from it. */
 let lastSlot: Box | null = null;
+/** The last input: a close by a pointer or by ⌘J lands focus on the door without the ring. */
+let lastInput: "pointer" | "shortcut" | "key" = "pointer";
 interface Box {
   x: number;
   y: number;
@@ -293,12 +295,32 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
   const raf = useRef(0);
   const was = useRef(open);
   const [landed, setLanded] = useState(0);
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      lastInput = e.key.toLowerCase() === "j" && (e.metaKey || e.ctrlKey) ? "shortcut" : "key";
+    };
+    const onPointer = () => {
+      lastInput = "pointer";
+    };
+    addEventListener("keydown", onKey, true);
+    addEventListener("pointerdown", onPointer, true);
+    return () => {
+      removeEventListener("keydown", onKey, true);
+      removeEventListener("pointerdown", onPointer, true);
+      cancelAnimationFrame(raf.current);
+    };
+  }, []);
   // landed: open, the composer (it may still be loading); shut, the door
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a landing only
   useEffect(() => {
     if (!landed) return;
-    if (!open) return void door.current?.focus({ preventScroll: true });
+    // the ring only after a keyboard walk (Esc, Enter on Close): Chrome would carry it over from
+    // the composer even after a click or ⌘J (focusVisible: Chrome 135+; older show it)
+    if (!open)
+      return void door.current?.focus({
+        preventScroll: true,
+        focusVisible: lastInput === "key",
+      } as FocusOptions);
     return focusComposer();
   }, [landed]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a toggle only
@@ -360,6 +382,8 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
         {...tipProps("Ask the agent about this page", { keys: "⌘J", side: "left" })}
         className={cx(
           "fixed right-[18px] bottom-[18px] z-30 grid size-[52px] place-items-center rounded-full border-0 bg-transparent p-0 text-(--ui-ink) transition-[scale,translate] duration-150 ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.96] motion-reduce:transition-[opacity,visibility] motion-reduce:duration-[120ms] max-[900px]:hidden",
+          // the ring only for keyboard focus
+          "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)",
           // the planet's body in paper over the page, lifted off it
           "[--icon-accent:var(--nav-icon-accent)] [--mark-fill:var(--ui-paper)] [filter:drop-shadow(0_2px_6px_rgb(0_0_0/.18))]",
           // up: it lives in the panel head; the composer has the corner
