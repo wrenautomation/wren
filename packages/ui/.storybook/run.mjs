@@ -52,7 +52,11 @@ if (!process.env.CI && !process.env.CHECKS_LOCKED) {
   // a renderer's JS heap capped too: one page story's iframe grew past 1 GB
   const browser = await chromium.launchServer({
     headless: true,
-    args: process.env.CI ? [] : ["--js-flags=--max-old-space-size=512"],
+    // story clicks are synthetic, never a gesture: a clip with sound may play anyway
+    args: [
+      "--autoplay-policy=no-user-gesture-required",
+      ...(process.env.CI ? [] : ["--js-flags=--max-old-space-size=512"]),
+    ],
   });
   const vitest = ["run", "--config", ".storybook/vitest.config.ts"];
   // One project at a time: two at once open two Vite servers and double the peak.

@@ -56,7 +56,10 @@ export function storyTests(configDir: string, { empty = [] }: { empty?: string[]
             enabled: true,
             headless: true,
             provider: playwright({
-              ...(shared ? { connectOptions: { wsEndpoint: shared } } : {}),
+              ...(shared
+                ? { connectOptions: { wsEndpoint: shared } }
+                : // synthetic clicks: no gesture for a clip with sound (run.mjs too)
+                  { launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] } }),
               contextOptions: {
                 reducedMotion: "reduce",
                 colorScheme: theme,

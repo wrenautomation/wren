@@ -304,16 +304,66 @@ export const Full = pageAt(STYLES, {
   },
 });
 
-/** Compare: the cards with players, and Play together over them. */
-export const Compare = pageAt(STYLES, {
+/** A clip plays in its tile; starting another pauses the first (Apart). */
+export const Play = pageAt(STYLES, {
   me: ADMIN,
   empty: false,
   check: async (page) => {
     const p = within(page);
     await tiles(page);
-    const view = p.getByRole("group", { name: "View" });
-    await userEvent.click(within(view).getByRole("button", { name: "Compare" }));
-    await p.findByRole("group", { name: "Play together" });
+    await userEvent.click(p.getByRole("button", { name: /^Play #1 / }));
+    await p.findByRole("button", { name: /^Pause #1 / }, LATE);
+    await userEvent.click(p.getByRole("button", { name: /^Play #2 / }));
+    await p.findByRole("button", { name: /^Pause #2 / }, LATE);
+    await p.findByRole("button", { name: /^Play #1 / }, LATE);
+  },
+});
+
+/** Play together › Same clock: one press plays every clip; back to Apart, only the one pressed plays. */
+export const PlaySameClock = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await tiles(page);
+    const sync = p.getByRole("group", { name: "Play together" });
+    await userEvent.click(within(sync).getByRole("button", { name: "Same clock" }));
+    await userEvent.click(p.getByRole("button", { name: /^Play #1 / }));
+    await waitFor(
+      () => expect(p.getAllByRole("button", { name: /^Pause #/ }).length).toBeGreaterThan(1),
+      LATE,
+    );
+    await userEvent.click(within(sync).getByRole("button", { name: "Apart" }));
+    await waitFor(() => expect(p.getAllByRole("button", { name: /^Pause #/ })).toHaveLength(1));
+    await p.findByRole("button", { name: /^Pause #1 / });
+  },
+});
+
+/** Cuts of one footage: Same moment shows each cut's lanes. */
+export const PlaySameMoment = pageAt("/variants/batches?b=promo-cut:3", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    const sync = await p.findByRole("group", { name: "Play together" }, LATE);
+    await userEvent.click(within(sync).getByRole("button", { name: "Same moment" }));
+    await p.findByRole("button", { name: "Go to this moment in every cut" });
+  },
+});
+
+/** The pointer moves from a tile onto its play button: it aims at the clip, so the card goes. */
+export const HoverPlay = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    const [, , , four] = await tiles(page);
+    if (!four) throw new Error("no tile 4");
+    await userEvent.hover(four);
+    const body = within(document.body);
+    await body.findByRole("button", { name: "Open full" }, LATE);
+    await userEvent.hover(p.getByRole("button", { name: /^Play #4 / }));
+    await waitFor(() => expect(body.queryByRole("button", { name: "Open full" })).toBeNull());
   },
 });
 

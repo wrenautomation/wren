@@ -6,9 +6,8 @@
  * tree, good rate, guides under test; Explorer › Vireo opens it. The agent writes through `wren variants`; these pages only judge.
  */
 
-import { footageLength } from "@william_jin/vireo/sync";
 import { Button, cx, handToChat, LoadFailed, Seg, Tag, Textarea, useEdit, useSeen } from "@wren/ui";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import { BatchBoard, NoteList, type Patch, TILE, useMarks, ZoneChip } from "./batch-grid.js";
@@ -16,7 +15,6 @@ import { SubjectBoard } from "./board.js";
 import { type Live, LiveView } from "./live.js";
 import { type Anchor, type Kind, NoteStrip, pct, type Sample, SampleBody } from "./marks.js";
 import { ScoreBar } from "./score.js";
-import { FootageLanes, type SyncMode, Together, TogetherProvider } from "./together.js";
 import { SubjectTree, type TreeSteer } from "./tree.js";
 import { TreeGhost } from "./tree-ghost.js";
 
@@ -75,8 +73,6 @@ export interface SubjectView {
   steers?: TreeSteer[];
   pruned?: number[];
 }
-
-const WIDE_KINDS: readonly Kind[] = ["video", "page"];
 
 /** One open batch to mark, blind; Hand to Vireo closes it. */
 export function MarkBatch({
@@ -139,7 +135,7 @@ export function MarkBatch({
       crumb={`Batch ${open.batch.n}`}
       subject={open.subject.name}
       head={head}
-      compare={<CompareCards kind={open.subject.kind} samples={open.samples} patch={patch} />}
+      cards={<TextCards samples={open.samples} patch={patch} />}
       foot={
         <div
           className={cx(
@@ -175,108 +171,50 @@ export function MarkBatch({
   );
 }
 
-/** Compare: every sample whole, players side by side; cuts of one footage play together. */
-export function CompareCards({
-  kind,
+/** A text batch: each sample whole on its card (no poster to tile); a line takes a note. */
+export function TextCards({
   samples,
   patch,
   closed,
 }: {
-  kind: Kind;
   samples: (Sample & { change?: string | null })[];
   patch: Patch;
   /** read only; blind: no ideas */
   closed?: { blind: boolean };
 }) {
-  const wide = WIDE_KINDS.includes(kind);
-  const group = useMemo(() => new Together(), []);
-  const [mode, setMode] = useState<SyncMode>("off");
-  useEffect(() => group.setMode(mode), [group, mode]);
-  const videos = kind === "video" ? samples.filter((s) => s.mediaUrl) : [];
-  const sources = videos.flatMap((s) => (s.source ? [s.source] : []));
-  // same moment needs every cut's spans over one footage
-  const oneFootage =
-    sources.length === videos.length && new Set(sources.map((x) => x.ref)).size === 1;
-  const modes = [
-    { value: "off", label: "Apart" },
-    ...(oneFootage ? [{ value: "moment", label: "Same moment" }] : []),
-    { value: "clock", label: "Same clock" },
-  ] as { value: SyncMode; label: string }[];
   return (
-    <div className="flex flex-col gap-3">
-      {videos.length > 1 && (
-        <div className="flex flex-col gap-2 px-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <Seg dense label="Play together" items={modes} value={mode} onChange={setMode} />
-            <span className="text-[12.5px] text-(--ui-ink-3)">
-              {mode === "moment"
-                ? "Play or seek any cut: the others jump to the same moment of the footage."
-                : mode === "clock"
-                  ? "Play or seek any cut: the others match its second."
-                  : oneFootage
-                    ? `${videos.length} cuts of one footage. Play them together to compare a moment.`
-                    : "Play them together to compare."}
-            </span>
-          </div>
-          {mode === "moment" && (
-            <FootageLanes
-              group={group}
-              length={footageLength(sources)}
-              cuts={samples.flatMap((s, i) =>
-                s.source ? [{ n: i + 1, spans: s.source.spans }] : [],
-              )}
-            />
-          )}
-        </div>
-      )}
-      <TogetherProvider value={group}>
-        <div
-          className={cx(
-            "grid gap-3",
-            wide
-              ? "grid-cols-1 @min-[1000px]/main:grid-cols-2"
-              : "grid-cols-1 @min-[720px]/main:grid-cols-2 @min-[1100px]/main:grid-cols-3",
-          )}
-        >
-          {samples.map((s, i) => (
-            <SampleCard
-              key={s.id}
-              n={i + 1}
-              kind={kind}
-              sample={s}
-              patch={patch}
-              closed={closed && { change: closed.blind ? null : (s.change ?? null) }}
-            />
-          ))}
-        </div>
-      </TogetherProvider>
+    <div className="grid grid-cols-1 gap-3 @min-[720px]/main:grid-cols-2 @min-[1100px]/main:grid-cols-3">
+      {samples.map((s, i) => (
+        <TextCard
+          key={s.id}
+          n={i + 1}
+          sample={s}
+          patch={patch}
+          closed={closed && { change: closed.blind ? null : (s.change ?? null) }}
+        />
+      ))}
     </div>
   );
 }
 
-/** One sample whole in Compare: it plays here; Full screen opens it full. */
-function SampleCard({
+function TextCard({
   n,
-  kind,
   sample,
   patch,
   closed,
 }: {
   n: number;
-  kind: Kind;
   sample: Sample;
   patch: Patch;
   /** A closed batch's sample: his call and notes read only, with the idea it tested. */
   closed?: { change: string | null } | undefined;
 }) {
   const [pending, setPending] = useState<{ anchor: Anchor | null } | null>(null);
-  const [boxing, setBoxing] = useState(false);
   const m = useMarks(sample, patch);
-  const canBox = kind !== "text" && !closed;
   return (
     <article className={cx(TILE, "flex min-w-0 flex-col gap-3 p-3")}>
       <div className="flex flex-wrap items-center gap-2">
-        {/* number + name: one header; a long name wraps under itself, actions wrap below */}
+        {/* number + name: one header; a long name wraps under itself, Keep wraps below */}
         <span className="flex min-w-0 flex-[1_1_14rem] items-baseline gap-2">
           <span className="text-[12px] font-semibold whitespace-nowrap text-(--ui-ink-2) tabular-nums">
             #{n}
@@ -287,17 +225,6 @@ function SampleCard({
             </span>
           )}
         </span>
-        {canBox && (
-          <Button
-            size="dense"
-            tone={boxing ? "primary" : "quiet"}
-            icon="area"
-            aria-pressed={boxing}
-            onClick={() => setBoxing((b) => !b)}
-          >
-            {boxing ? "Drag over a part" : "Mark an area"}
-          </Button>
-        )}
         {!closed && (
           <Button size="dense" tone="quiet" icon="pin" onClick={m.keep}>
             {sample.keptAt ? "Kept" : "Keep"}
@@ -311,9 +238,9 @@ function SampleCard({
         </p>
       )}
       <SampleBody
-        kind={kind}
+        kind="text"
         sample={sample}
-        boxing={boxing}
+        boxing={false}
         pending={pending?.anchor ?? null}
         onAnchor={(anchor) => !closed && setPending({ anchor })}
       />
@@ -323,7 +250,6 @@ function SampleCard({
           onSave={(tone, text) => {
             const anchor = pending.anchor;
             setPending(null);
-            setBoxing(false);
             void m.note(anchor, tone, text);
           }}
           onCancel={() => setPending(null)}

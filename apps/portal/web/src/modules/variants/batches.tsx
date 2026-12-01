@@ -31,7 +31,7 @@ import { wholeHref } from "../explorer/href.js";
 import { dayLabel } from "../work/bits.js";
 import { BatchBoard, type Patch, TILE } from "./batch-grid.js";
 import { type Kind, pct, type Sample } from "./marks.js";
-import { CompareCards, MarkBatch, type Open, TALLY } from "./page.js";
+import { MarkBatch, type Open, TALLY, TextCards } from "./page.js";
 import { Rename } from "./rename.js";
 import { VERDICT_ON } from "./score.js";
 
@@ -500,9 +500,7 @@ function ReadOnly({ row: r, patch, head }: { row: Whole; patch: Patch; head: Rea
       crumb={`Batch ${r.n}`}
       subject={r.subject.name}
       closed={{ change: (id) => (blind ? null : (change.get(id) ?? null)) }}
-      compare={
-        <CompareCards kind={r.subject.kind} samples={r.samples} patch={patch} closed={{ blind }} />
-      }
+      cards={<TextCards samples={r.samples} patch={patch} closed={{ blind }} />}
     />
   );
 }

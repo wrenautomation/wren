@@ -1,13 +1,14 @@
 /**
  * One batch in v116's shape (WA-1499; designs/2026-11-26-redesign.md, canon v116 batch, batch-hover,
  * batch-full): a head card, the Marked card, poster tiles. A resting pointer opens one hover card
- * (score, notes, Keep, Open full); a click, a tap or Enter opens the sample full. Tiles draw a
- * poster only: no player or frame per tile. Text has no poster, so it keeps the cards; Compare
- * keeps them for the rest (players side by side, Play together).
+ * (score, notes, Keep, Open full); a click, a tap or Enter opens the sample full. A clip plays in
+ * its tile from the play button, one at a time; Play together runs every cut in step. Text has no
+ * poster, so it keeps its cards.
  */
 
 import type { Verdict } from "@william_jin/vireo/calls";
 import { verdictOf } from "@william_jin/vireo/calls";
+import { footageLength } from "@william_jin/vireo/sync";
 import {
   Button,
   cx,
@@ -32,6 +33,13 @@ import {
   SampleBody,
 } from "./marks.js";
 import { CHIP, ScoreBar, ZONE_OF } from "./score.js";
+import {
+  FootageLanes,
+  type SyncMode,
+  Together,
+  TogetherProvider,
+  useTogether,
+} from "./together.js";
 
 export type Patch = (id: number, fn: (s: Sample) => Sample) => void;
 
@@ -206,11 +214,6 @@ const SHOWS = [
   { value: "unmarked", label: "Not marked" },
   { value: "marked", label: "Marked" },
 ] as const;
-type View = "grid" | "compare";
-const VIEWS = [
-  { value: "grid", label: "Grid" },
-  { value: "compare", label: "Compare" },
-] as const;
 
 /** A closed batch (or one a newer replaced): read only; `change` is the idea it tested, null while blind. */
 export type Closed = { change: (id: number) => string | null };
@@ -221,7 +224,7 @@ export function BatchBoard({
   patch,
   head,
   foot,
-  compare,
+  cards,
   closed,
   crumb,
   subject,
@@ -233,8 +236,8 @@ export function BatchBoard({
   /** the head card's words: back, switch, names, why */
   head: ReactNode;
   foot?: ReactNode;
-  /** the cards, side by side with players: text always, the rest under Compare */
-  compare: ReactNode;
+  /** a text batch's cards: text has no poster to tile */
+  cards: ReactNode;
   closed?: Closed | undefined;
   /** the full view's way back: "Batch 3" */
   crumb: string;
@@ -249,7 +252,7 @@ export function BatchBoard({
         patch={patch}
         head={head}
         foot={foot}
-        compare={compare}
+        cards={cards}
         closed={closed}
         crumb={crumb}
         subject={subject}
@@ -264,15 +267,17 @@ function Board({
   patch,
   head,
   foot,
-  compare,
+  cards,
   closed,
   crumb,
   subject,
 }: Parameters<typeof BatchBoard>[0]) {
   const frames = useFrames();
-  const [view, setView] = useState<View>("grid");
   const [show, setShow] = useState<Show>("all");
-  const grid = kind !== "text" && view === "grid";
+  const group = useMemo(() => new Together(), []);
+  const [mode, setMode] = useState<SyncMode>("off");
+  useEffect(() => group.setMode(mode), [group, mode]);
+  const text = kind === "text";
   const staged = frames?.stage ?? null;
   if (staged != null && samples.some((s) => s.id === staged))
     return (
@@ -291,29 +296,79 @@ function Board({
       <div className="grid gap-3 @min-[720px]/main:grid-cols-[minmax(0,1fr)_220px]">
         <section className={cx(TILE, "flex min-w-0 flex-col gap-3 p-5")}>
           {head}
-          {kind !== "text" && (
-            <div className="flex flex-wrap items-center gap-2">
-              {grid && <Seg dense label="Show" items={SHOWS} value={show} onChange={setShow} />}
-              <Seg
-                dense
-                label="View"
-                items={VIEWS}
-                value={view}
-                onChange={setView}
-                className="ml-auto"
-              />
+          {!text && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Seg dense label="Show" items={SHOWS} value={show} onChange={setShow} />
+              {kind === "video" && (
+                <PlayTogether group={group} samples={samples} mode={mode} onMode={setMode} />
+              )}
             </div>
           )}
         </section>
         <MarkedCard samples={samples} />
       </div>
-      {grid ? (
-        <PosterGrid kind={kind} samples={samples} show={show} patch={patch} closed={closed} />
+      {text ? (
+        cards
       ) : (
-        compare
+        <TogetherProvider value={group}>
+          <PosterGrid
+            kind={kind}
+            samples={samples}
+            show={show}
+            together={mode !== "off"}
+            patch={patch}
+            closed={closed}
+          />
+        </TogetherProvider>
       )}
       {foot}
     </div>
+  );
+}
+
+/** Cuts of one batch in step: the clip you play leads, the rest follow muted (`./together.tsx`). */
+function PlayTogether({
+  group,
+  samples,
+  mode,
+  onMode,
+}: {
+  group: Together;
+  samples: Sample[];
+  mode: SyncMode;
+  onMode: (m: SyncMode) => void;
+}) {
+  const clips = samples.filter((s) => s.mediaUrl);
+  const sources = clips.flatMap((s) => (s.source ? [s.source] : []));
+  // same moment needs every cut's spans over one footage
+  const oneFootage =
+    sources.length === clips.length && new Set(sources.map((x) => x.ref)).size === 1;
+  const modes = [
+    { value: "off", label: "Apart" },
+    ...(oneFootage ? [{ value: "moment", label: "Same moment" }] : []),
+    { value: "clock", label: "Same clock" },
+  ] as { value: SyncMode; label: string }[];
+  if (clips.length < 2) return null;
+  return (
+    <>
+      <span className="flex items-center gap-2 @min-[720px]/main:ml-auto">
+        <span aria-hidden="true" className="text-[12.5px] text-(--ui-ink-3)">
+          Play
+        </span>
+        <Seg dense label="Play together" items={modes} value={mode} onChange={onMode} />
+      </span>
+      {mode === "moment" && (
+        <div className="basis-full">
+          <FootageLanes
+            group={group}
+            length={footageLength(sources)}
+            cuts={samples.flatMap((s, i) =>
+              s.source ? [{ n: i + 1, spans: s.source.spans }] : [],
+            )}
+          />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -325,12 +380,15 @@ function PosterGrid({
   kind,
   samples,
   show,
+  together,
   patch,
   closed,
 }: {
   kind: Kind;
   samples: Sample[];
   show: Show;
+  /** Play together on: every clip loads, so followers can join */
+  together: boolean;
   patch: Patch;
   closed?: Closed | undefined;
 }) {
@@ -375,48 +433,18 @@ function PosterGrid({
           style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` }}
         >
           {rows.map(({ s, n }) => (
-            <li key={s.id} className="min-w-0">
-              <Pop.Trigger
-                handle={card}
-                payload={s.id}
-                openOnHover={hovers}
-                delay={HOVER_OPEN_MS}
-                closeDelay={HOVER_CLOSE_MS}
-                render={<button type="button" />}
-                aria-label={`#${n}${s.name ? ` ${s.name}` : ""}: open full`}
-                onClick={(e) => {
-                  // a click or tap opens the sample full, never the card
-                  e.preventBaseUIHandler();
-                  full(s.id);
-                }}
-                className={cx(
-                  TILE,
-                  "flex h-full w-full cursor-pointer flex-col gap-2 p-2 text-left transition-shadow duration-120 ease-(--ui-ease)",
-                  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)",
-                  // the tile whose card is open: v116 .tk3.hov
-                  "data-[popup-open]:shadow-[0_0_0_2px_var(--ui-ink-3),var(--ui-raise)]",
-                )}
-              >
-                <span
-                  className="relative block overflow-hidden rounded-(--ui-radius) bg-(--ui-fill)"
-                  style={{ aspectRatio: ratio }}
-                >
-                  <Poster sample={s} kind={kind} onRatio={onRatio} />
-                  {s.keptAt && (
-                    <span className="absolute top-1.5 right-1.5 rounded-[5px] bg-black/55 px-1.5 py-0.5 text-[11px] text-white">
-                      Kept
-                    </span>
-                  )}
-                </span>
-                <span className="px-1 text-[13px]/[1.35] wrap-anywhere text-(--ui-ink)">
-                  <span className="text-(--ui-ink-3) tabular-nums">#{n}</span>
-                  {s.name ? ` ${s.name}` : ""}
-                </span>
-                <span className="mt-auto flex px-1 pb-1">
-                  <ZoneChip sample={s} />
-                </span>
-              </Pop.Trigger>
-            </li>
+            <Tile
+              key={s.id}
+              sample={s}
+              n={n}
+              kind={kind}
+              ratio={ratio}
+              onRatio={onRatio}
+              together={together}
+              card={card}
+              hovers={hovers}
+              onFull={() => full(s.id)}
+            />
           ))}
         </ul>
       ) : (
@@ -474,6 +502,182 @@ function PosterGrid({
         }}
       </Pop.Root>
     </>
+  );
+}
+
+/** The play button on a tile's still: the kit's glass mark, small (`PLAY_MARK`). */
+const TILE_PLAY =
+  "relative flex size-8 items-center justify-center rounded-full bg-black/55 text-white shadow-[0_2px_8px_rgb(0_0_0/0.25)] ring-1 ring-white/35 backdrop-blur-md transition-[background-color,scale] duration-150 ease-(--ui-ease) group-hover:bg-black/70 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-(--ui-focus) group-active:scale-95 pointer-coarse:size-11 motion-reduce:transition-none";
+const SWAP =
+  "absolute transition-opacity duration-120 ease-(--ui-ease) motion-reduce:transition-none";
+
+/** The line under a started clip: how far in, set without a render. */
+function drawLine(v: HTMLVideoElement | null, line: HTMLElement | null) {
+  if (v && line && v.duration) line.style.transform = `scaleX(${v.currentTime / v.duration})`;
+}
+
+/**
+ * One poster tile. A clip plays in place from the button on its still; the button sits beside the
+ * tile's own button, never in it (no control inside a control). A click anywhere else opens full.
+ */
+function Tile({
+  sample: s,
+  n,
+  kind,
+  ratio,
+  onRatio,
+  together,
+  card,
+  hovers,
+  onFull,
+}: {
+  sample: Sample;
+  n: number;
+  kind: Kind;
+  ratio: number;
+  onRatio: (r: number) => void;
+  together: boolean;
+  card: ReturnType<typeof Pop.createHandle<number>>;
+  hovers: boolean;
+  onFull: () => void;
+}) {
+  const clip = kind === "video" && !!s.mediaUrl;
+  const video = useRef<HTMLVideoElement>(null);
+  const line = useRef<HTMLSpanElement>(null);
+  const cut = useTogether(s.id, video, s.source?.spans ?? null);
+  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // the line under the clip moves per frame, without a render
+  useEffect(() => {
+    if (!playing) return;
+    let f = 0;
+    const tick = () => {
+      drawLine(video.current, line.current);
+      f = requestAnimationFrame(tick);
+    };
+    f = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(f);
+  }, [playing]);
+  const mark = () => drawLine(video.current, line.current);
+  const toggle = () => {
+    const v = video.current;
+    if (!v) return;
+    if (v.paused) void v.play().catch(() => {});
+    else v.pause();
+  };
+  const label = `#${n}${s.name ? ` ${s.name}` : ""}`;
+  return (
+    <li className="relative min-w-0">
+      <Pop.Trigger
+        handle={card}
+        payload={s.id}
+        openOnHover={hovers}
+        delay={HOVER_OPEN_MS}
+        closeDelay={HOVER_CLOSE_MS}
+        render={<button type="button" />}
+        aria-label={`${label}: open full`}
+        onClick={(e) => {
+          // a click or tap opens the sample full, never the card
+          e.preventBaseUIHandler();
+          onFull();
+        }}
+        className={cx(
+          TILE,
+          "flex h-full w-full cursor-pointer flex-col gap-2 p-2 text-left transition-shadow duration-120 ease-(--ui-ease)",
+          "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)",
+          // the tile whose card is open: v116 .tk3.hov
+          "data-[popup-open]:shadow-[0_0_0_2px_var(--ui-ink-3),var(--ui-raise)]",
+        )}
+      >
+        <span
+          className="relative block overflow-hidden rounded-(--ui-radius) bg-(--ui-fill)"
+          style={{ aspectRatio: ratio }}
+        >
+          <Poster sample={s} kind={kind} onRatio={onRatio} />
+          {clip && (
+            // no controls: not a control, so it may sit in the tile's button
+            // biome-ignore lint/a11y/useMediaCaption: our own drafts and clips, no captions yet
+            <video
+              ref={video}
+              src={s.mediaUrl ?? undefined}
+              poster={s.posterUrl ?? undefined}
+              playsInline
+              preload={together ? "metadata" : "none"}
+              className={cx(
+                "absolute inset-0 block size-full object-contain transition-opacity duration-120 ease-(--ui-ease) motion-reduce:transition-none",
+                started ? "opacity-100" : "opacity-0",
+              )}
+              onPlay={() => {
+                setPlaying(true);
+                setStarted(true);
+              }}
+              onPause={() => setPlaying(false)}
+              // a lane tap or the leader moves a paused clip
+              onSeeked={mark}
+              onError={() => setFailed(true)}
+            />
+          )}
+          {cut && (
+            <span className="absolute inset-0 grid place-items-center bg-black/60 text-[13px] font-semibold text-white">
+              Cut here
+            </span>
+          )}
+          {started && (
+            <span className="absolute inset-x-0 bottom-0 h-[3px] bg-black/35">
+              <span
+                ref={line}
+                className="block h-full origin-left bg-white"
+                style={{ transform: "scaleX(0)" }}
+              />
+            </span>
+          )}
+          {s.keptAt && (
+            <span className="absolute top-1.5 right-1.5 rounded-[5px] bg-black/55 px-1.5 py-0.5 text-[11px] text-white">
+              Kept
+            </span>
+          )}
+        </span>
+        <span className="px-1 text-[13px]/[1.35] wrap-anywhere text-(--ui-ink)">
+          <span className="text-(--ui-ink-3) tabular-nums">#{n}</span>
+          {s.name ? ` ${s.name}` : ""}
+        </span>
+        <span className="mt-auto flex px-1 pb-1">
+          <ZoneChip sample={s} />
+        </span>
+      </Pop.Trigger>
+      {clip && (
+        // the still's box over the tile's button: the play button's corner
+        <span
+          className="pointer-events-none absolute inset-x-2 top-2"
+          style={{ aspectRatio: ratio }}
+        >
+          {cut ? null : failed ? (
+            <span className="absolute bottom-2 left-2 rounded-[5px] bg-black/55 px-1.5 py-0.5 text-[11px] text-white">
+              Can't play here
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-label={playing ? `Pause ${label}` : `Play ${label}`}
+              className="group pointer-events-auto absolute bottom-2 left-2 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
+              onClick={toggle}
+              // the pointer aims at the clip, not the card: the card goes
+              onPointerEnter={() => card.close()}
+            >
+              <span className={TILE_PLAY}>
+                <Icon
+                  name="play"
+                  size={15}
+                  className={cx(SWAP, "translate-x-px", playing && "opacity-0")}
+                />
+                <Icon name="pause" size={15} className={cx(SWAP, !playing && "opacity-0")} />
+              </span>
+            </button>
+          )}
+        </span>
+      )}
+    </li>
   );
 }
 

@@ -36,9 +36,11 @@ export class Together {
     this.mode = mode;
     if (mode === "off") {
       cancelAnimationFrame(this.frame);
-      for (const m of this.members.values()) {
+      for (const [id, m] of this.members) {
         m.video.muted = false;
         this.markCut(m, false);
+        // apart: only the leader keeps playing
+        if (id !== this.leader && !m.video.paused) this.act(m.video, "pause");
       }
       this.emit();
       return;
@@ -61,7 +63,13 @@ export class Together {
         mine[ev] -= 1;
         return;
       }
-      if (this.mode === "off") return;
+      if (this.mode === "off") {
+        // apart: one plays at a time
+        if (ev === "play")
+          for (const [other, o] of this.members)
+            if (other !== id && !o.video.paused) this.act(o.video, "pause");
+        return;
+      }
       this.leader = id;
       this.alignAll();
       if (ev === "play") this.run();
