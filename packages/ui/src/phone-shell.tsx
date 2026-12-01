@@ -399,7 +399,7 @@ export function PhoneTop({
               href={app.href}
               onClick={() => moving("tab")}
             >
-              <Icon name={app.icon} size={16} className="flex-none" />
+              <Icon name={app.icon} size={20} className="flex-none" />
               <span className="break-words whitespace-normal">{app.name}</span>
             </a>
           )}

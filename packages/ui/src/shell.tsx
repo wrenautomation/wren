@@ -1147,7 +1147,7 @@ function AppsMenu({
                     x.id === app?.id || (!app && x.id === home?.row) ? "page" : undefined
                   }
                 >
-                  <Icon name={x.icon} size={16} />
+                  <Icon name={x.icon} size={20} />
                   <span className="min-w-0 wrap-anywhere">{x.name}</span>
                   {x.count ? (
                     <span className={COUNT} {...waits(x.count)}>
@@ -1405,7 +1405,7 @@ function SideNav({
                             )
                           : {})}
                       >
-                        <Icon name={a.icon} />
+                        <Icon name={a.icon} size={20} />
                         <span
                           className={folded ? "sr-only" : "min-w-0 wrap-anywhere whitespace-normal"}
                         >
@@ -1576,7 +1576,7 @@ function AppHead({
         ) : null}
         <a className={cx(APPNAME, "whitespace-nowrap")} href={app.href}>
           <span className={APPMARK} aria-hidden="true">
-            <Icon name={app.icon} />
+            <Icon name={app.icon} size={20} />
           </span>
           {app.name}
         </a>

@@ -184,7 +184,7 @@ export function PanelButton({
       )}
       onClick={onToggle}
     >
-      <Icon name="agent" size={15} className="[--icon-accent:var(--nav-icon-accent)]" />
+      <Icon name="agent" size={20} className="[--icon-accent:var(--nav-icon-accent)]" />
       {compact ? null : "Agent"}
     </button>
   );

@@ -322,8 +322,8 @@ export const BRAND_MARKS: Record<
   },
 };
 
-/** full at 32 px and up; small (heavier, one ring, no wobble) at 24 and below */
-const SMALL_UP_TO = 28;
+/** full at 20 px and up (nav rows are 20); small (heavier, fewer parts) only below */
+const SMALL_UP_TO = 19;
 
 type Props = Omit<SVGProps<SVGSVGElement>, "ref"> & {
   size?: number | string;
