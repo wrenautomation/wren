@@ -1,14 +1,71 @@
 {
   "door": "https://api.wrenautomation.com",
-  "token": { "file": "../prod.env", "key": "WREN_MAC_TOKEN" },
-  "budget": { "chrome": 3, "claude": 2, "freePct": 25 },
+  "token": {
+    "file": "../prod.env",
+    "key": "WREN_MAC_TOKEN"
+  },
+  "budget": {
+    "chrome": 3,
+    "claude": 2,
+    "freePct": 25
+  },
   "pools": [
     {
       "service": "CommandRun",
       "size": 1,
       "root": "../..",
       "specs": "deploy/mac/commands.json",
-      "uses": { "chrome": 1 }
+      "uses": {
+        "chrome": 1
+      }
+    },
+    {
+      "service": "CareersScan",
+      "size": 1,
+      "root": "../../../careers",
+      "specs": "jobs.json",
+      "uses": {}
+    },
+    {
+      "service": "CareersSheetSync",
+      "size": 1,
+      "root": "../../../careers",
+      "specs": "jobs.json",
+      "uses": {}
+    },
+    {
+      "service": "CareersMail",
+      "size": 1,
+      "root": "../../../careers",
+      "specs": "jobs.json",
+      "uses": {}
+    },
+    {
+      "service": "CareersPrepare",
+      "size": 1,
+      "root": "../../../careers",
+      "specs": "jobs.json",
+      "uses": {
+        "chrome": 1
+      }
+    },
+    {
+      "service": "CareersDraft",
+      "size": 1,
+      "root": "../../../careers",
+      "specs": "jobs.json",
+      "uses": {
+        "claude": 1
+      }
+    },
+    {
+      "service": "CareersApply",
+      "size": 1,
+      "root": "../../../careers",
+      "specs": "jobs.json",
+      "uses": {
+        "chrome": 1
+      }
     }
   ],
   "logs": "~/Library/Logs/wren/jobs",
