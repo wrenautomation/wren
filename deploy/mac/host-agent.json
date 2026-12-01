@@ -9,6 +9,13 @@
     "claude": 2,
     "freePct": 25
   },
+  "idle": {
+    "afterSec": 300,
+    "chrome": 6,
+    "sizes": {
+      "CareersApply": 5
+    }
+  },
   "pools": [
     {
       "service": "CommandRun",

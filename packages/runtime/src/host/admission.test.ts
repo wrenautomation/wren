@@ -78,4 +78,17 @@ describe("admission", () => {
     expect(admit(config, [], crit, 0).caps).toEqual({});
     expect(admit(config, [], load([], null), 0).caps.CareersMail).toBe(1);
   });
+  it("idle: the idle budget and sizes apply after afterSec, the memory floor still holds", () => {
+    const c = { ...config, idle: { afterSec: 300, chrome: 5, sizes: { CareersApply: 4 } } };
+    const at = (idleSec: number | null, freePct = 40) => ({ ...load([], freePct), idleSec });
+    const busy = admit(c, [], at(10), 1);
+    expect(busy.away).toBe(false);
+    expect(busy.caps.CareersApply).toBe(2);
+    const away = admit(c, [], at(600), 1);
+    expect(away.away).toBe(true);
+    expect(away.caps.CareersApply).toBe(4);
+    expect(away.caps.CommandRun).toBe(1); // 5 Chromes: 4 + 1
+    expect(admit(c, [], at(null), 1).away).toBe(false);
+    expect(admit(c, [], at(600, 10), 1).caps).toEqual({});
+  });
 });

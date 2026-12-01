@@ -336,6 +336,7 @@ export function startAgent(d: AgentDeps): Agent {
     const active = new Set<Promise<void>>();
     let turn = 0;
     let lastWhy = "";
+    let wasAway = false;
     while (!stopping) {
       let load: Load;
       try {
@@ -346,6 +347,9 @@ export function startAgent(d: AgentDeps): Agent {
         continue;
       }
       const a = admit(c, [...runs.values()], load, turn++);
+      if (a.away !== wasAway)
+        say(a.away ? "idle budget on" : "idle budget off", { idleSec: load.idleSec });
+      wasAway = a.away;
       const services = Object.keys(a.caps).filter((s) => (a.caps[s] ?? 0) > 0);
       if (!services.length) {
         if (a.why !== lastWhy) say("waiting", { why: a.why });

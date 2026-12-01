@@ -44,7 +44,17 @@ const load = async (): Promise<Load> => {
     timeout: 20_000,
     maxBuffer: 4 * 1024 * 1024,
   });
-  return JSON.parse(stdout) as Load;
+  return { ...(JSON.parse(stdout) as Load), idleSec: await idleSec().catch(() => null) };
+};
+
+/** macOS HIDIdleTime (ns): time since the last keyboard or mouse input. */
+const idleSec = async () => {
+  const { stdout } = await promisify(execFile)("ioreg", ["-c", "IOHIDSystem", "-d", "4"], {
+    timeout: 5_000,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+  const m = stdout.match(/"HIDIdleTime" = (\d+)/);
+  return m ? Math.floor(Number(m[1]) / 1e9) : null;
 };
 
 const agent = startAgent({ config, door, load, token, build });

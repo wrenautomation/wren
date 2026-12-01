@@ -28,6 +28,8 @@ export interface HostConfig {
   /** Env file and key that hold the door token; read by the agent, never passed to a child. */
   token: { file: string; key: string };
   budget: { chrome: number; claude: number; freePct: number };
+  /** No keyboard or mouse for `afterSec`: the Chrome budget and these pool sizes apply. The memory floor still holds. */
+  idle?: { afterSec: number; chrome: number; sizes: Record<string, number> };
   pools: Pool[];
   /** One log per job. */
   logs: string;
@@ -57,6 +59,13 @@ export function readConfig(path: string): HostConfig {
     names.add(p.service);
     if (!(p.size >= 1)) throw new Error(`pool ${p.service}: size under 1`);
   }
+  for (const [s, n] of Object.entries(c.idle?.sizes ?? {})) {
+    const p = c.pools.find((q) => q.service === s);
+    if (!p) throw new Error(`idle: no pool ${s}`);
+    if (!(n >= p.size)) throw new Error(`idle: ${s} under its pool size`);
+  }
+  if (c.idle && !(c.idle.chrome >= c.budget.chrome))
+    throw new Error("idle: chrome under the budget");
   return {
     ...c,
     token: { ...c.token, file: abs(c.token.file) },

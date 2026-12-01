@@ -9,6 +9,8 @@ import type { HostConfig, Uses } from "./config.js";
 export interface Load {
   memory: { level: "ok" | "tight" | "critical"; freePct: number | null };
   browsers: Array<{ pid: number; dir: string; job: string | null }>;
+  /** Seconds since the last keyboard or mouse input; absent when unknown. */
+  idleSec?: number | null;
 }
 
 export interface Running {
@@ -28,6 +30,8 @@ export interface Admit {
   why?: string;
   chromeFree: number;
   claudeFree: number;
+  /** The idle budget and sizes applied. */
+  away: boolean;
 }
 
 export function admit(c: HostConfig, running: Running[], load: Load, turn: number): Admit {
@@ -38,9 +42,10 @@ export function admit(c: HostConfig, running: Running[], load: Load, turn: numbe
       : 0;
     return n + Math.max(0, (r.uses.chrome ?? 0) - own);
   }, 0);
-  let chromeFree = c.budget.chrome - live - reserved;
+  const away = !!c.idle && (load.idleSec ?? 0) >= c.idle.afterSec;
+  let chromeFree = (away && c.idle ? c.idle.chrome : c.budget.chrome) - live - reserved;
   let claudeFree = c.budget.claude - running.reduce((n, r) => n + (r.uses.claude ?? 0), 0);
-  const base = { chromeFree, claudeFree };
+  const base = { chromeFree, claudeFree, away };
   const { level, freePct } = load.memory;
   if (level === "critical" || (freePct !== null && freePct < c.budget.freePct))
     return { caps: {}, why: `memory ${level}, ${freePct ?? "?"}% free`, ...base };
@@ -52,7 +57,8 @@ export function admit(c: HostConfig, running: Running[], load: Load, turn: numbe
     if (!p) continue;
     const howMany = (free: number, cost = 0) =>
       cost > 0 ? Math.floor(Math.max(0, free) / cost) : Number.POSITIVE_INFINITY;
-    const slots = p.size - running.filter((r) => r.service === p.service).length;
+    const size = (away && c.idle?.sizes[p.service]) || p.size;
+    const slots = size - running.filter((r) => r.service === p.service).length;
     const k = Math.max(
       0,
       Math.min(slots, howMany(chromeFree, p.uses.chrome), howMany(claudeFree, p.uses.claude)),
