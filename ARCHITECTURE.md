@@ -24,15 +24,15 @@ Each card in `decisions/` is one hard-to-change choice (an ADR). This page is th
 
 ## Data
 
-- **AQ-10 Store of record** GAP: batch pending.
-- **AQ-11 Tenant isolation** GAP: batch pending.
-- **AQ-12 Format changes** GAP: batch pending.
+- **AQ-10 Store of record** Postgres on the box: main for Wren, one database per client [tenancy](decisions/2026-09-29-database-per-client.md). Templates live as rows; files are defaults [templates](decisions/2026-10-07-templates-db-live.md). Drafts and decisions kept whole [training](decisions/2026-10-07-draft-events.md). One row per platform post [objects](decisions/2026-10-20-platform-objects.md). Funnels and journeys as append-only versions [pipeline](decisions/2026-10-18-pipeline-journeys.md); campaigns on the map [campaigns](decisions/2026-11-02-campaigns-on-map.md). Folders [folders](decisions/2026-11-08-folder-tree.md). History in DuckLake on S3, nightly [lake](decisions/2026-10-11-ducklake-history.md).
+- **AQ-11 Tenant isolation** A database and a login per client; the login opens only its own database [tenancy](decisions/2026-09-29-database-per-client.md). Every write is in the audit log [audit](decisions/2026-09-30-audit-log-seals.md). Isolation level per transaction by its job [isolation](decisions/2026-10-04-isolation-by-job.md). careers is a runtime namespace [namespaces](decisions/2026-11-30-runtime-namespaces.md).
+- **AQ-12 Format changes** Drizzle migrations in `packages/db/drizzle`, run on main and on every client database [tenancy](decisions/2026-09-29-database-per-client.md); each package owns its schema [monolith](decisions/2026-09-17-modular-monolith.md). Custom fields need no migration [fields](decisions/2026-10-09-custom-fields.md). The runtime's `rt` schema has its own versions [runtime](decisions/2026-11-09-own-runtime.md).
 
 ## Outside
 
 - **AQ-13 Outside services** GAP: batch pending.
 - **AQ-14 Caps** Daily caps: code defaults, `limits` rows override [limits](decisions/2026-10-26-limits-in-postgres.md). Mac host budget: Chromes, `claude` runs, free memory [host agent](decisions/2026-11-30-host-agent.md).
-- **AQ-15 Secrets** GAP: batch pending.
+- **AQ-15 Secrets** Prod env in one SSM SecureString read at cold start (`docs/operations.md`). A client's keys sealed in `client_secrets`; only the worker opens them [key store](decisions/2026-10-07-sealed-key-store.md).
 - **AQ-16 Human approval** GAP: batch pending.
 
 ## Run and change

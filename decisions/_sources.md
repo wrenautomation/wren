@@ -27,3 +27,26 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-10-11-cache.md → [](2026-10-11-redis-cache.md)
   - Post-count cadence (`LOOK_TIERS`): a setting.
 - designs/2026-10-26-limits.md → [](2026-10-26-limits-in-postgres.md)
+
+## Data
+
+- designs/2026-09-29-client-reactivation.md → [](2026-09-29-database-per-client.md)
+  - The reactivation product (R5 and on): product scope, no system choice.
+- designs/2026-09-30-client-isolation-and-audit.md → [](2026-09-29-database-per-client.md) [](2026-09-30-audit-log-seals.md)
+- designs/2026-10-04-postgres-isolation.md → [](2026-10-04-isolation-by-job.md)
+- designs/2026-10-06-db-design.md → [](2026-09-30-audit-log-seals.md)
+  - FKs, indexes, shared views, `wren_settings`: reversible schema fixes.
+- designs/2026-10-03-database-audit.md: no card: a read-only audit; its fixes are in `db-design`.
+- designs/2026-10-07-key-store.md → [](2026-10-07-sealed-key-store.md)
+- designs/2026-10-11-lake.md → [](2026-10-11-ducklake-history.md)
+- designs/2026-10-06-edits-claude-templates.md → [](2026-10-07-templates-db-live.md)
+  - Records declare their edits, Ask Claude on any record: UI behavior, no store choice.
+- designs/2026-10-07-templates-live-copy.md → [](2026-10-07-templates-db-live.md)
+- designs/2026-10-07-training-record.md → [](2026-10-07-draft-events.md)
+- designs/2026-10-20-platform-objects.md → [](2026-10-20-platform-objects.md)
+- designs/2026-10-09-custom-fields.md → [](2026-10-09-custom-fields.md)
+- designs/2026-11-08-folders.md → [](2026-11-08-folder-tree.md)
+- designs/2026-10-18-journeys.md → [](2026-10-18-pipeline-journeys.md)
+- designs/2026-11-02-campaigns.md → [](2026-11-02-campaigns-on-map.md)
+- designs/2026-10-07-per-client-runs.md: no card: which parts run per client; follows the database-per-client card.
+- designs/2026-11-09-knowledge-repo.md: no card here: Canon's choice (markdown in git is the truth, Postgres the index); its record belongs in `canon/`.
