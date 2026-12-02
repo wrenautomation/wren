@@ -163,3 +163,41 @@ Gaps:
   and a count read per platform already finds the post.
 - 10-31: no per-platform source registry yet. Four places set sources today, all small. One
   registry comes when a fifth platform gets a watcher or a webhook.
+- 12-02: option A kept for the rebuild (webhook first, reconcile poll as the net); pushes become rows in `inbound_events` before any work. See "Rebuild target".
+
+## Rebuild target (2026-12-02)
+
+William picked option A for the next rebuild of the multi-platform system. The current shape
+stays: a webhook where a platform pushes, a slow reconcile poll as the net everywhere, and tab
+watchers as fake webhooks where a platform pushes nothing.
+
+| Option | Gain | Cost |
+|---|---|---|
+| **A. Webhook first, reconcile poll as the net** | Replies in seconds where a platform pushes; slow polls spare rate limits (YouTube: 10k units a day) | Two paths per platform |
+| B. Poll only | One path | Slow replies; fast polls burn rate limits |
+| C. Hosted unified social API (Ayrshare, Unipile) | One integration | $ a month, vendor risk, breaks the self-host rule |
+| D. Tab watchers everywhere | Covers platforms with no API | Fragile; dead while the Mac sleeps |
+
+Ranked: no lost events, reply speed, money, rate limits. Fewer than half the platforms push the
+events we care about (comments, DMs), so a webhook only ever makes a platform faster; it never
+replaces its poll.
+
+Changes in the rebuild:
+
+1. **Every push is a row first.** The door checks the signature, inserts the raw body into an
+   `inbound_events` table keyed by the provider's event id (or the body digest), and answers 2xx.
+   A Postgres NOTIFY wakes the worker, as `/rt/claim` does. Replaces the in-memory
+   `SocialPushHold`: keeps all data, dedupes for free, and any event can be replayed.
+2. **A push is a hint.** The worker reads the comment or DM from the platform's API. Carry the
+   body only where the read costs quota (Meta comments today).
+3. **One intake.** One table, one worker. A platform adds only its signature check and its
+   map from event to account (owner).
+4. **A reconcile poll per platform**, its rate set from that platform's limits. Each poll logs
+   what it found that no push announced: that count is how far each platform's webhooks are
+   trusted.
+5. **Webhooks land on Cloudflare (the phone Worker), never the Mac.** The Mac's tab watchers
+   stay as the fake webhook for X, LinkedIn and Reddit.
+
+No webhook framework for intake: it is a signature check and an insert, and the runtime already
+queues. If wren ever sends webhooks to clients, use Svix's open-source server (check its license
+first). X Activity API ($0.005 a reply, $0.01 a DM) stays William's money call.
