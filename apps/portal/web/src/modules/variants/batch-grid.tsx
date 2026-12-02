@@ -598,13 +598,22 @@ function Tile({
     if (!v || !started) return;
     const paint = () => {
       if (cur.current) cur.current.textContent = videoClock(v.currentTime);
-      if (total.current) total.current.textContent = ` / ${videoClock(v.duration)}`;
+      const tail = total.current?.parentElement;
+      const clock = cur.current?.parentElement;
+      if (!total.current || !tail || !clock) return;
+      total.current.textContent = videoClock(v.duration);
+      // a long clip on a narrow still: the total goes before it runs under Sound
+      tail.style.removeProperty("display");
+      if (clock.scrollWidth > clock.clientWidth) tail.style.display = "none";
     };
     const evs = ["timeupdate", "seeked", "loadedmetadata", "durationchange"];
     for (const ev of evs) v.addEventListener(ev, paint);
+    const resize = new ResizeObserver(paint);
+    if (cur.current?.parentElement) resize.observe(cur.current.parentElement);
     paint();
     return () => {
       for (const ev of evs) v.removeEventListener(ev, paint);
+      resize.disconnect();
     };
   }, [started]);
   const toggle = () => {
@@ -767,13 +776,13 @@ function Tile({
                 </button>
                 {started && (
                   <>
-                    <span className="min-w-0 flex-1 text-[11px] font-medium whitespace-nowrap text-white tabular-nums">
+                    <span className="-mx-0.5 min-w-0 flex-1 text-[11px] font-medium whitespace-nowrap text-white tabular-nums @min-[8rem]:mx-0">
                       <span ref={cur}>0:00</span>
-                      {/* a narrow still: the time in only */}
-                      <span
-                        ref={total}
-                        className="hidden @min-[8rem]:pointer-fine:inline @min-[11rem]:inline"
-                      />
+                      {/* a narrow still: the slash closes up; the narrowest keeps the time in only */}
+                      <span className="hidden @min-[7.25rem]:pointer-fine:inline @min-[9.5rem]:inline">
+                        <span className="px-px @min-[9rem]:px-1">/</span>
+                        <span ref={total} />
+                      </span>
                     </span>
                     <button
                       type="button"
