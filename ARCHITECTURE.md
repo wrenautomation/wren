@@ -69,6 +69,23 @@ Two streams: topic hints to open tabs, and the agent chat between a tab and the 
 - **R-6 Request budget** Static assets skip the Worker; one pulse a minute, only while the tab is visible [budget](decisions/2026-10-14-portal-request-budget.md). Speed: p50/p90/p99 per route from real calls [speed](decisions/2026-11-13-speed-from-traffic.md).
 - **R-7 Explorer** One home path per item plus typed edges [paths](decisions/2026-11-12-home-paths-and-edges.md); an adapter per root runs where its data lives [adapters](decisions/2026-11-12-adapter-where-data-lives.md); Orrery lifts edges to open boxes [lift](decisions/2026-11-12-lift-in-orrery.md).
 
+## Product
+
+- **R-12 Portal writes** One write path: a request id per press, kept in session storage, is the runtime's idempotency key [writes](decisions/2026-10-15-one-write-path.md).
+- **R-13 Impersonation** View as any client, person or role; Look reads only, Act logs the operator as actor [view as](decisions/2026-10-14-view-as.md).
+- **R-14 Client hosts** Cloudflare for SaaS certs; sign-in moves to the client host by one-time code [domains](decisions/2026-10-06-custom-domains.md).
+- **R-15 Platform reviews** Catalog in code; state and an append-only event log in Postgres [reviews](decisions/2026-10-23-access-reviews.md).
+- **R-16 Social reads** One listing per platform per pass [budget](decisions/2026-10-15-fetch-budget.md); the site is the truth, and a reconcile backfills what wren lacks [drift](decisions/2026-10-22-drift-reconcile.md).
+- **R-17 Social acts** Failed acts park per post, a per-pass breaker holds the act [parking](decisions/2026-10-29-act-parking.md). Post age fades on a per-platform half-life [age](decisions/2026-10-27-soft-cutoff-and-desk-gate.md).
+- **R-18 Marketing code** Starling: one folder of packages, inbound and outbound on a shared channel base [starling](decisions/2026-11-02-starling.md).
+- **R-19 Loops** Subject-act names; each loop is run, stopped or deleted by decision [loops](decisions/2026-11-04-loops.md).
+- **R-20 Mac admission** A CPU load gate with hysteresis before the memory probe [admission](decisions/2026-12-02-queue-feed.md).
+- **R-21 Maps and graphs** One ELK placer and one fold tree [metro](decisions/2026-10-23-metro-fold-tree.md); sigma.js for large webs [web](decisions/2026-11-05-research-web.md); artifacts load the app's renderer [engine](decisions/2026-10-23-artifact-engine.md).
+- **R-22 Canon on prod** A push webhook drives a diff sync into the Postgres index [index](decisions/2026-11-12-canon-references.md); files in S3 by record id or content hash [files](decisions/2026-11-12-canon-files.md).
+- **R-23 Video** `video_projects` is the spine; variants live in Vireo [studio](decisions/2026-11-13-studio-suite.md). Own frame runtime, HyperFrames for export [render](decisions/2026-11-10-video-editor-pick.md).
+- **R-24 Creators** Tracked creators and daily counts in wren Postgres [creators](decisions/2026-11-12-eden-method.md).
+- **R-25 Voice** Own call loop behind one interface; vendors are adapters [voice](decisions/2026-10-06-voice-agent.md).
+
 ## Timeline
 
 <!-- timeline: made by record.mjs --write; do not edit -->

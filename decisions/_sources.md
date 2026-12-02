@@ -124,3 +124,200 @@ Each design doc, with its cards or the reason it has none.
   - Heatmaps, experiments and surveys: product features on the same tables.
 - designs/2026-12-02-architecture-record.md: no card: the plan for this record.
 - Code, no design doc: `scripts/push.sh` → [](2026-10-17-one-push-path.md); `docs/operations.md` → [](2026-10-22-gated-deploy.md)
+
+## Direction
+
+- designs/2026-09-17-channel-email-port-plan.md: no card: port plan from the old repo; done.
+- designs/2026-09-17-emails-gen-inventory.md: no card: port plan from the old repo; done.
+- designs/2026-09-19-parity-gaps.md: no card: port plan from the old repo; done.
+- designs/2026-09-30-books.md: no card: money tracking: a feature.
+- designs/2026-09-30-portal-product.md: no card: portal plan: pages and nav.
+- designs/2026-10-03-direction.md: no card: business plan: service first, Wren as client zero.
+- designs/2026-10-04-components-and-marketplace.md: no card: product plan: installable parts on the existing manifests.
+- designs/2026-10-04-unit-economics.md: no card: money numbers: a feature.
+- designs/2026-10-05-end-goal.md: no card: business plan: a full-stack GoHighLevel; its system parts have their own cards.
+- designs/2026-10-05-marketing-app.md: no card: portal plan: pages and nav.
+- designs/2026-10-07-product-audit.md: no card: competitor audit: a feature list.
+- designs/2026-10-09-gaps.md: no card: competitor audit: a feature list.
+- designs/2026-10-10-portal-areas.md: no card: portal plan: pages and nav.
+- designs/2026-10-11-split-marketing.md: no card: portal plan: pages and nav.
+- designs/2026-10-13-primitives-first.md: no card: UI principle; its rules live in Canon's ui-design.
+- designs/2026-10-14-customerio-audit.md: no card: competitor audit: a feature list.
+- designs/2026-10-14-saving-and-ui-audit.md: no card: audit; its save contract is in the one-write-path card.
+- designs/2026-10-16-outreach-app.md: no card: portal plan: pages and nav.
+- designs/2026-10-18-pipeline-first.md: no card: portal plan: pages and nav.
+- designs/2026-10-19-portal-inventory.md: no card: portal inventory: a list.
+- designs/2026-10-19-portal-reshape.md: no card: portal plan: pages and nav.
+- designs/2026-10-25-competitor-analyzer.md: no card: replaced by the ingestion engine, then retired.
+- designs/2026-10-25-ingestion-engine.md: no card: retired 11-11; Canon took its job (Canon's record).
+- designs/2026-10-26-research-engine.md: no card: in the engine record (its three packages).
+- designs/2026-11-05-variants.md: no card: in the vireo record.
+- designs/2026-11-06-variants-tree.md: no card: in the vireo record.
+- designs/2026-11-08-sources.md: no card: replaced by Canon (Canon's record).
+- designs/2026-11-10-astryx-trial.md: no card: tool trial.
+- designs/2026-11-10-content-playbook.md: no card: a Canon topic; its rules live in Canon.
+- designs/2026-11-10-weaver-seeds.md: no card: a Weaver feature: the engine record.
+- designs/2026-11-12-weaver-canon-links.md: no card: a Weaver feature: the engine record.
+- designs/2026-11-16-weaver-moodboard.md: no card: a Weaver view: the engine record.
+- designs/2026-11-26-ui-audit-ledger.md: no card: review log.
+- designs/2026-11-27-ui-review-guide.md: no card: review guide.
+- designs/2026-11-30-variants-previews.md: no card: in the vireo record.
+
+## Product features
+
+- designs/2026-09-22-content-loop.md: no card: a feature on existing parts.
+- designs/2026-09-22-meta-ads.md: no card: a feature on existing parts.
+- designs/2026-09-25-offers.md: no card: a feature on existing parts.
+- designs/2026-09-26-reddit-and-daily-plan.md: no card: Reddit feature, parked.
+- designs/2026-09-27-phone-channel.md: no card: a feature on existing parts.
+- designs/2026-09-30-client-delivery-portal.md: no card: a feature on existing parts.
+- designs/2026-09-30-lead-recycling.md: no card: a feature on existing parts.
+- designs/2026-09-30-recruiting-lead-sources.md: no card: a feature on existing parts.
+- designs/2026-09-30-research-and-enrichment.md: no card: a feature on existing parts.
+- designs/2026-09-30-search-loop.md: no card: a feature on existing parts.
+- designs/2026-10-01-reach-reddit-linkedin.md: no card: Reddit feature, parked.
+- designs/2026-10-03-lead-sheet.md: no card: a feature on existing parts.
+- designs/2026-10-03-recruiting-copy-and-variants.md: no card: a feature on existing parts.
+- designs/2026-10-04-borrowed-ui.md: no card: a feature on existing parts.
+- designs/2026-10-04-brand-palette.md: no card: a feature on existing parts.
+- designs/2026-10-04-copy-evolution.md: no card: a feature on existing parts.
+- designs/2026-10-04-handler-forms.md: no card: a feature on existing parts.
+- designs/2026-10-04-outbound-per-client.md: no card: a feature on existing parts.
+- designs/2026-10-05-ai-fills.md: no card: a feature on existing parts.
+- designs/2026-10-05-checks.md: no card: a feature on existing parts.
+- designs/2026-10-05-contact-points.md: no card: a feature on existing parts.
+- designs/2026-10-05-deliverability-tests.md: no card: a feature on existing parts.
+- designs/2026-10-05-social-reads.md: no card: a feature on existing parts.
+- designs/2026-10-05-team-search.md: no card: a feature on existing parts.
+- designs/2026-10-05-workflows.md: no card: a feature on existing parts.
+- designs/2026-10-06-ads-audit.md: no card: a feature on existing parts.
+- designs/2026-10-06-company-events.md: no card: a feature on existing parts.
+- designs/2026-10-06-content-desk.md: no card: a feature on existing parts.
+- designs/2026-10-06-custom-domains.md → [](2026-10-06-custom-domains.md)
+- designs/2026-10-06-graphs-and-visuals.md: no card: a feature on existing parts.
+- designs/2026-10-06-library-and-views.md: no card: a feature on existing parts.
+- designs/2026-10-06-linkedin-invites.md: no card: a feature on existing parts.
+- designs/2026-10-06-reddit-discovery.md: no card: Reddit feature, parked.
+- designs/2026-10-06-signal-collectors.md: no card: a feature on existing parts.
+- designs/2026-10-06-signals.md: no card: a feature on existing parts.
+- designs/2026-10-06-social-inbox.md: no card: a feature on existing parts.
+- designs/2026-10-06-video-editor.md: no card: a feature on existing parts.
+- designs/2026-10-06-voice-agent.md → [](2026-10-06-voice-agent.md)
+- designs/2026-10-06-workflow-editor.md: no card: a feature on existing parts.
+- designs/2026-10-07-client-social.md: no card: a feature on existing parts.
+- designs/2026-10-07-close-brief-outcome.md: no card: a feature on existing parts.
+- designs/2026-10-07-content-analytics.md: no card: a feature on existing parts.
+- designs/2026-10-07-content-funnel.md: no card: a feature on existing parts.
+- designs/2026-10-07-dictation.md: no card: a feature on existing parts.
+- designs/2026-10-07-follow-up-nurture.md: no card: a feature on existing parts.
+- designs/2026-10-07-forms-and-pay.md: no card: a feature on existing parts.
+- designs/2026-10-07-health.md: no card: a feature on existing parts.
+- designs/2026-10-07-inbox-reply.md: no card: a feature on existing parts.
+- designs/2026-10-07-learn.md: no card: a feature on existing parts.
+- designs/2026-10-07-linkedin-search-first.md: no card: a feature on existing parts.
+- designs/2026-10-07-missed-call-and-reviews.md: no card: a feature on existing parts.
+- designs/2026-10-07-notes.md: no card: a feature on existing parts.
+- designs/2026-10-07-post-shapes.md: no card: a feature on existing parts.
+- designs/2026-10-07-posting-flow.md: no card: a feature on existing parts.
+- designs/2026-10-07-reach-targeting.md: no card: a feature on existing parts.
+- designs/2026-10-07-setup-and-vendors.md: no card: a feature on existing parts.
+- designs/2026-10-07-sites.md: no card: a feature on existing parts.
+- designs/2026-10-07-speed-to-lead.md: no card: a feature on existing parts.
+- designs/2026-10-07-template-install.md: no card: a feature on existing parts.
+- designs/2026-10-07-touches.md: no card: a feature on existing parts.
+- designs/2026-10-07-visual-cues.md: no card: a feature on existing parts.
+- designs/2026-10-09-ai-tools.md: no card: a feature on existing parts.
+- designs/2026-10-09-app-reviews.md → [](2026-10-23-access-reviews.md)
+- designs/2026-10-09-auto-reply.md: no card: a feature on existing parts.
+- designs/2026-10-09-client-reports.md: no card: a feature on existing parts.
+- designs/2026-10-09-code-step.md: no card: a feature on existing parts.
+- designs/2026-10-09-connectors.md: no card: a feature on existing parts.
+- designs/2026-10-09-documents.md: no card: a feature on existing parts.
+- designs/2026-10-09-gallery.md: no card: a feature on existing parts.
+- designs/2026-10-09-opportunities.md: no card: a feature on existing parts.
+- designs/2026-10-09-rebilling.md: no card: a feature on existing parts.
+- designs/2026-10-09-review-replies.md: no card: a feature on existing parts.
+- designs/2026-10-09-site-chat.md: no card: a feature on existing parts.
+- designs/2026-10-09-workflow-builder.md: no card: a feature on existing parts.
+- designs/2026-10-10-triggers.md: no card: a feature on existing parts.
+- designs/2026-10-11-ad-formats.md: no card: a feature on existing parts.
+- designs/2026-10-11-agents.md: no card: a feature on existing parts.
+- designs/2026-10-11-comment-keywords.md: no card: a feature on existing parts.
+- designs/2026-10-11-competitor-breakdowns.md: no card: a feature on existing parts.
+- designs/2026-10-11-design-kits.md: no card: a feature on existing parts.
+- designs/2026-10-11-dm-door.md: no card: a feature on existing parts.
+- designs/2026-10-11-done.md: no card: a feature on existing parts.
+- designs/2026-10-11-imessage.md: no card: a feature on existing parts.
+- designs/2026-10-11-newsletter.md: no card: a feature on existing parts.
+- designs/2026-10-11-portal-look.md: no card: a feature on existing parts.
+- designs/2026-10-11-portal-polish.md: no card: a feature on existing parts.
+- designs/2026-10-11-promo-video.md: no card: a film plan.
+- designs/2026-10-13-blog-box.md: no card: a feature on existing parts.
+- designs/2026-10-13-procedural-video.md: no card: a feature on existing parts.
+- designs/2026-10-13-video-review.md: no card: a feature on existing parts.
+- designs/2026-10-14-automations.md: no card: a feature on existing parts.
+- designs/2026-10-14-boards.md: no card: a feature on existing parts.
+- designs/2026-10-14-comment-proof.md: no card: a feature on existing parts.
+- designs/2026-10-14-content-types.md: no card: a feature on existing parts.
+- designs/2026-10-14-draft-models.md: no card: a feature on existing parts.
+- designs/2026-10-14-reddit-gates.md: no card: Reddit feature, parked.
+- designs/2026-10-14-save-paths.md → [](2026-10-15-one-write-path.md)
+- designs/2026-10-14-view-as.md → [](2026-10-14-view-as.md)
+- designs/2026-10-15-accounts-first-class.md: no card: a feature on existing parts.
+- designs/2026-10-15-channel-stats.md: no card: a feature on existing parts.
+- designs/2026-10-15-engage-threads.md: no card: a feature on existing parts.
+- designs/2026-10-15-fetch-budget.md → [](2026-10-15-fetch-budget.md)
+- designs/2026-10-15-one-write-path.md → [](2026-10-15-one-write-path.md)
+- designs/2026-10-15-people-map.md: no card: a feature on existing parts.
+- designs/2026-10-15-storyboard.md: no card: a film plan.
+- designs/2026-10-15-studio-editor.md: no card: a feature on existing parts.
+- designs/2026-10-15-template-tidy.md: no card: a feature on existing parts.
+- designs/2026-10-15-video-finishing.md: no card: a feature on existing parts.
+- designs/2026-10-15-visual-timeline.md: no card: a feature on existing parts.
+- designs/2026-10-15-word-timing.md: no card: a feature on existing parts.
+- designs/2026-10-16-call-recording.md: no card: a feature on existing parts.
+- designs/2026-10-17-people-depth.md: no card: a feature on existing parts.
+- designs/2026-10-18-portal-page-stories.md: no card: a feature on existing parts.
+- designs/2026-10-18-reddit-karma.md: no card: Reddit feature, parked.
+- designs/2026-10-19-business-map.md: no card: a feature on existing parts.
+- designs/2026-10-21-crm-rows-everywhere.md: no card: a feature on existing parts.
+- designs/2026-10-21-demo-studio-and-map.md: no card: a feature on existing parts.
+- designs/2026-10-21-video-watch.md: no card: a feature on existing parts.
+- designs/2026-10-22-drift-reconcile.md → [](2026-10-22-drift-reconcile.md)
+- designs/2026-10-23-access-reviews.md → [](2026-10-23-access-reviews.md)
+- designs/2026-10-23-artifact-engine.md → [](2026-10-23-artifact-engine.md)
+- designs/2026-10-23-deep-video-analytics.md: no card: a feature on existing parts.
+- designs/2026-10-23-focus-view.md: no card: a feature on existing parts.
+- designs/2026-10-23-map-redo.md: no card: a feature on existing parts.
+- designs/2026-10-23-metro-fold-tree.md → [](2026-10-23-metro-fold-tree.md)
+- designs/2026-10-23-metro-layout-lab.md: no card: a feature on existing parts.
+- designs/2026-10-23-skips-tokens-and-map-generation.md: no card: a feature on existing parts.
+- designs/2026-10-24-autobrowse-x-demo.md: no card: a film plan.
+- designs/2026-10-24-filmed-takes.md: no card: a film plan.
+- designs/2026-10-24-video-film-file.md: no card: a film plan.
+- designs/2026-10-25-film-standard.md: no card: a film plan.
+- designs/2026-10-25-reach-engine.md: no card: a feature on existing parts.
+- designs/2026-10-27-soft-cutoff-and-desk-gate.md → [](2026-10-27-soft-cutoff-and-desk-gate.md)
+- designs/2026-10-28-reach-posts-split.md: no card: a feature on existing parts.
+- designs/2026-10-29-act-parking.md → [](2026-10-29-act-parking.md)
+- designs/2026-11-02-starling.md → [](2026-11-02-starling.md)
+- designs/2026-11-04-loops.md → [](2026-11-04-loops.md)
+- designs/2026-11-04-meta-push-flows.md → [](2026-10-11-push-wakes-poll-nets.md)
+- designs/2026-11-05-research-web.md → [](2026-11-05-research-web.md)
+- designs/2026-11-05-story-parity.md → [](2026-10-17-stories-as-tests.md)
+- designs/2026-11-06-orrery-business-look.md: no card: a feature on existing parts.
+- designs/2026-11-06-views.md: no card: a feature on existing parts.
+- designs/2026-11-07-layers-spec.md: no card: a feature on existing parts.
+- designs/2026-11-10-studio-quality-floor.md: no card: a feature on existing parts.
+- designs/2026-11-10-video-editor-pick.md → [](2026-11-10-video-editor-pick.md)
+- designs/2026-11-11-competitor-ads.md: no card: a feature on existing parts.
+- designs/2026-11-12-canon-files.md → [](2026-11-12-canon-files.md)
+- designs/2026-11-12-canon-references.md → [](2026-11-12-canon-references.md)
+- designs/2026-11-12-eden-method.md → [](2026-11-12-eden-method.md)
+- designs/2026-11-13-autobrowse-film.md: no card: a film plan.
+- designs/2026-11-13-studio-suite.md → [](2026-11-13-studio-suite.md)
+- designs/2026-11-16-creator-add.md: no card: a feature on existing parts.
+- designs/2026-11-16-text-roles.md: no card: a feature on existing parts.
+- designs/2026-11-26-approve-cards.md: no card: a feature on existing parts.
+- designs/2026-11-26-batches-actions.md: no card: a feature on existing parts.
+- designs/2026-12-02-queue-feed.md → [](2026-12-02-queue-feed.md)
