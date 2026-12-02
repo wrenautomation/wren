@@ -37,9 +37,13 @@ Each card in `decisions/` is one hard-to-change choice (an ADR). This page is th
 
 ## Run and change
 
-- **AQ-17 Release** GAP: batch pending. CI runs on self-hosted runners [runners](decisions/2026-11-10-work-box-runners.md).
-- **AQ-18 Settings** GAP: batch pending.
+- **AQ-17 Release** `push.sh` serializes pushes to `main` [push](decisions/2026-10-17-one-push-path.md). Gated deploy: gates, migrations, a new box slot, a Lambda version, Workers last; undo is a new push [deploy](decisions/2026-10-22-gated-deploy.md). Self-hosted runners [runners](decisions/2026-11-10-work-box-runners.md). Our own pins bump through Renovate [Renovate](decisions/2026-11-30-renovate-own-pins.md).
+- **AQ-18 Settings** Prod env in SSM, read at cold start; a change needs a new deploy (`docs/operations.md`). Caps: `limits` rows beat code defaults [limits](decisions/2026-10-26-limits-in-postgres.md). Flags: ordered rules, first match wins, `killed` beats all [flags](decisions/2026-10-06-own-feature-flags.md).
 - **AQ-19 Observability** `wren jobs list|trace` over `rt.events` and the journal [queue](decisions/2026-11-27-orchestrator-on-rt.md); a live feed through NATS [CDC](decisions/2026-11-28-cdc-outbox-fanout.md). Front door health and slot failover [door](decisions/2026-11-09-caddy-front-door.md).
+- **R-8 Test gates** Lint, guards, schema, unit (all but UI) and integration hold the deploy; UI tests report [gates](decisions/2026-11-16-tests-rearmed.md). Turbo remote cache and a template database skip repeated work [cache](decisions/2026-10-17-turbo-cache-and-template-db.md).
+- **R-9 Load** k6 thresholds on a throwaway prod-shaped stack, one verdict per run [k6](decisions/2026-10-11-k6-throwaway-stack.md).
+- **R-10 Dev loop** The portal Worker in Vite on prod reads; writes fail closed [dev](decisions/2026-10-21-dev-on-prod-data.md).
+- **R-11 Code boundaries** Four package layers, imports point down only, kept by a lint guard [layers](decisions/2026-10-24-layer-guard.md).
 
 ## Portal live updates
 
@@ -72,6 +76,10 @@ Two streams: topic hints to open tabs, and the agent chat between a tab and the 
 ### Outside
 
 - 2026-10-06 [Cloudflare Worker + Durable Object: one LLM gateway over free keys](decisions/2026-10-06-free-key-gateway.md) → 2026-10-27 [AI SDK: prod calls Claude direct; the gateway keeps free models](decisions/2026-10-27-claude-direct.md) (current)
+
+### Run
+
+- 2026-10-27 [Deploy gate: integration shards must pass before deploy](decisions/2026-10-27-integration-holds-deploy.md) → 2026-10-27 [Deploy gate: only lint, guards and schema; tests report](decisions/2026-10-27-tests-report-only.md) → 2026-11-16 [Deploy gate: trimmed tests rearmed, one layer at a time](decisions/2026-11-16-tests-rearmed.md) (current)
 
 ### Runtime
 

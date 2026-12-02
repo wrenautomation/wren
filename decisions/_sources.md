@@ -87,7 +87,7 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-10-14-portal-requests.md → [](2026-10-14-portal-request-budget.md)
 - designs/2026-10-16-portal-libs.md → [](2026-10-16-tanstack-and-rhf.md)
   - Menus open on hover: Base UI Popover settings, no system choice.
-- designs/2026-10-17-ui-workbench-and-fast-ci.md → [](2026-10-17-ladle-stories.md)
+- designs/2026-10-17-ui-workbench-and-fast-ci.md → [](2026-10-17-ladle-stories.md) [](2026-10-17-turbo-cache-and-template-db.md)
   - `DESIGN.md` from impeccable: a doc, later replaced by the artifacts.
 - designs/2026-10-17-storybook-visual-tests.md → [](2026-10-17-stories-as-tests.md)
 - designs/2026-10-20-design-language.md → [](2026-10-21-artifact-spec.md)
@@ -109,3 +109,18 @@ Each design doc, with its cards or the reason it has none.
   - D2 Aerie Tasks board and D3 To approve bento: page layouts, no system choice.
 - designs/2026-11-26-redesign.md → [](2026-11-26-redesign-drafts.md) [](2026-11-26-top-nav-pills.md)
   - D3 Anton: in [](2026-11-04-docked-agent-panel.md). D4 Aerie Tasks: a page layout.
+
+## Run
+
+- designs/2026-11-30-own-package-bumps.md → [](2026-11-30-renovate-own-pins.md)
+- designs/2026-10-27-test-audit.md → [](2026-10-27-integration-holds-deploy.md) [](2026-10-27-tests-report-only.md)
+- designs/2026-11-15-test-trim.md → [](2026-11-16-tests-rearmed.md)
+- designs/2026-10-11-load-testing.md → [](2026-10-11-k6-throwaway-stack.md)
+- designs/2026-10-21-dev-loop.md → [](2026-10-21-dev-on-prod-data.md)
+  - `wren-look`, layout read as text: a check tool, no system choice.
+- designs/2026-10-24-code-quality-handoff.md → [](2026-10-24-layer-guard.md)
+  - The big-file splits: pure moves, no system choice.
+- designs/2026-10-06-flags-experiments-surveys-heatmaps.md → [](2026-10-06-own-feature-flags.md)
+  - Heatmaps, experiments and surveys: product features on the same tables.
+- designs/2026-12-02-architecture-record.md: no card: the plan for this record.
+- Code, no design doc: `scripts/push.sh` → [](2026-10-17-one-push-path.md); `docs/operations.md` → [](2026-10-22-gated-deploy.md)
