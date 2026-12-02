@@ -213,6 +213,7 @@ describe("onboarding", () => {
     const setup = await addInvoice(pg.db, e, {
       description: "Setup",
       cents: 100_000,
+      issuedOn: "2026-11-01", // pinned: a default of today (UTC) passes this due date
       dueOn: "2026-12-01",
       setup: true,
       by: "ops@wren.example",

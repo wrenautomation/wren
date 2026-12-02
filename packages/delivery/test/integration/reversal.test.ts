@@ -71,6 +71,7 @@ async function running(id: string) {
   const i = await addInvoice(pg.db, e, {
     description: "Setup",
     cents: 100_000,
+    issuedOn: "2026-11-01", // pinned: a default of today (UTC) passes this due date
     dueOn: "2026-12-01",
     setup: true,
     by: BY,
@@ -169,6 +170,7 @@ describe("the reverse gate", () => {
     const { number: oddM } = await addInvoice(pg.db, e, {
       description: "Month",
       cents: 30_000,
+      issuedOn: "2026-11-01", // pinned: a default of today (UTC) passes this due date
       dueOn: "2026-12-01",
       by: BY,
     });
@@ -200,6 +202,7 @@ describe("the reverse gate", () => {
     const { number: late } = await addInvoice(pg.db, engagement, {
       description: "Setup",
       cents: 100_000,
+      issuedOn: "2026-11-01", // pinned: a default of today (UTC) passes this due date
       dueOn: "2026-12-01",
       setup: true,
       by: BY,
