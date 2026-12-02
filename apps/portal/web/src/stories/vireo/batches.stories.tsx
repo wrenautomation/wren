@@ -270,7 +270,7 @@ export const GridMarked = pageAt(STYLES, {
   },
 });
 
-/** A resting pointer opens the hover card: still, score, notes, Keep, Open full. */
+/** A resting pointer opens the hover card, a drawer under the still: score, a note, Keep, Open full. */
 export const Hover = pageAt(STYLES, {
   me: ADMIN,
   empty: false,

@@ -447,6 +447,9 @@ function PosterGrid({
 }) {
   const frames = useFrames();
   const videos = useRef(new Map<number, HTMLVideoElement>()).current;
+  // each tile's still, by sample id: the card hangs from it
+  const posters = useRef(new Map<number, HTMLElement>()).current;
+  const grid = useRef<HTMLUListElement>(null);
   const hovers = useHovers();
   const card = useMemo(() => Pop.createHandle<number>(), []);
   const glide = useGlide();
@@ -486,6 +489,7 @@ function PosterGrid({
     <>
       {rows.length ? (
         <ul
+          ref={grid}
           className="m-0 grid list-none gap-3 p-0"
           style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` }}
         >
@@ -501,6 +505,7 @@ function PosterGrid({
               card={card}
               hovers={hovers}
               videos={videos}
+              posters={posters}
               onFull={() => full(s.id)}
             />
           ))}
@@ -519,28 +524,45 @@ function PosterGrid({
       >
         {({ payload }) => {
           const at = samples.findIndex((s) => s.id === payload);
+          const poster = payload == null ? undefined : posters.get(payload);
+          // the grid's columns, a gap's reach wider: an edge tile's card stays off the sidebar
+          const g = grid.current?.getBoundingClientRect();
+          const bound = g && {
+            x: g.left - 12,
+            y: 0,
+            width: g.width + 24,
+            height: window.innerHeight,
+          };
           const s = samples[at];
           return (
             <Pop.Portal>
               <Pop.Positioner
                 ref={glide}
-                side="right"
-                align="start"
-                sideOffset={8}
-                collisionPadding={16}
+                // the tile grows in place (YouTube, Netflix): a drawer under the still, about the tile's width,
+                // so the next tile in the row stays in reach and the clip and its strip stay uncovered
+                anchor={poster}
+                side="bottom"
+                align="center"
+                sideOffset={4}
+                collisionPadding={{ top: 16, bottom: 16, left: 0, right: 0 }}
+                collisionBoundary={bound}
+                // no room under the still: over it, onto the row above; never beside, never on the still
+                collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
                 className="z-40 h-(--positioner-height) w-(--positioner-width)"
               >
                 <Pop.Popup
+                  // the still's width plus a gap's reach each side; the zone words need 232
+                  style={{ width: Math.max((poster?.offsetWidth ?? 0) + 32, 232) }}
                   aria-label={s ? `#${at + 1}${s.name ? ` ${s.name}` : ""}` : undefined}
                   data-slot="popover-content"
                   onPointerDownCapture={(e) => {
                     if ((e.target as Element).closest("[data-slider]")) dragging.current = true;
                   }}
                   className={cx(
-                    "relative w-[380px] max-w-[calc(100vw-32px)] rounded-(--ui-radius-panel) bg-(--ui-float-paper) outline-none",
+                    "relative max-w-[calc(100vw-32px)] rounded-(--ui-radius-panel) bg-(--ui-float-paper) outline-none",
                     // over a tile of the same paper: the long drop says it floats (v116 .hc)
                     "shadow-[0_0_0_1px_var(--ui-hair),var(--ui-float),0_18px_48px_var(--ui-drop)]",
-                    // in: grows from the tile's side; out: quicker
+                    // in: grows from the still's edge; out: quicker
                     // a new tile's card takes its height at once: the crossfade covers it, and height is layout
                     "origin-(--transform-origin) transition-[opacity,scale,translate] duration-160 ease-(--ui-ease)",
                     "data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-120",
@@ -562,9 +584,6 @@ function PosterGrid({
                       <HoverBody
                         key={s.id}
                         sample={s}
-                        n={at + 1}
-                        kind={kind}
-                        ratio={ratio}
                         patch={patch}
                         closed={closed}
                         onFull={() => full(s.id)}
@@ -601,6 +620,7 @@ function Tile({
   card,
   hovers,
   videos,
+  posters,
   onFull,
 }: {
   sample: Sample;
@@ -613,6 +633,7 @@ function Tile({
   hovers: boolean;
   /** each tile's clip, by sample id: open full reads its place */
   videos: Map<number, HTMLVideoElement>;
+  posters: Map<number, HTMLElement>;
   onFull: () => void;
 }) {
   const clip = kind === "video" && !!s.mediaUrl;
@@ -686,6 +707,11 @@ function Tile({
         )}
       >
         <span
+          ref={(el) => {
+            if (!el) return;
+            posters.set(s.id, el);
+            return () => void posters.delete(s.id);
+          }}
           className="relative block overflow-hidden rounded-(--ui-radius) bg-(--ui-fill)"
           style={{ aspectRatio: ratio }}
         >
@@ -763,8 +789,6 @@ function Tile({
                   !waiting &&
                   "opacity-0 group-hover/tile:opacity-100 focus-within:opacity-100 has-[[data-drag]]:opacity-100 pointer-coarse:opacity-100",
               )}
-              // the pointer aims at the clip, not the card: the card goes
-              onPointerEnter={() => card.close()}
             >
               {started && (
                 <SeekTrack
@@ -789,6 +813,7 @@ function Tile({
                   aria-busy={playing && waiting}
                   className="group pointer-events-auto relative z-10 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
                   onClick={toggle}
+                  // the pointer aims at the clip, not the card: the card goes
                   onPointerEnter={() => card.close()}
                 >
                   <span className={PLAY_MARK_DENSE}>
@@ -842,83 +867,63 @@ function Tile({
   );
 }
 
-/** A glance: the rest wait in the full view, never a scroll inside the card. */
-const HOVER_NOTES = 3;
+/** A glance: the rest wait in the full view, never a scroll inside the card; one keeps the drawer short */
+const HOVER_NOTES = 1;
 
-/** The hover card: still, score, notes, Keep, Open full (v116 .hc). */
+/** The hover card, a drawer under the tile's still: score, a note, Keep, Open full (v116 .hc less its still). */
 function HoverBody({
   sample: s,
-  n,
-  kind,
-  ratio,
   patch,
   closed,
   onFull,
 }: {
   sample: Sample;
-  n: number;
-  kind: Kind;
-  ratio: number;
   patch: Patch;
   closed?: Closed | undefined;
   onFull: () => void;
 }) {
   const m = useMarks(s, patch);
   const change = closed?.change(s.id);
-  // a lying still takes the card's width; a standing one sits beside the words
-  const lying = ratio >= 1;
   return (
-    <div className={cx("grid gap-3.5", lying ? "grid-cols-1" : "grid-cols-[132px_minmax(0,1fr)]")}>
-      <div
-        className="self-start overflow-hidden rounded-(--ui-radius) bg-(--ui-fill)"
-        style={{ aspectRatio: ratio }}
-      >
-        <Poster sample={s} kind={kind} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-2.5">
-        <p className="m-0 text-[14.5px]/[1.3] font-semibold wrap-anywhere text-(--ui-ink)">
-          <span className="text-(--ui-ink-3) tabular-nums">#{n}</span>
-          {s.name ? ` ${s.name}` : ""}
-        </p>
-        {closed ? (
-          <>
-            <ZoneChip sample={s} />
-            {change && (
-              <p className="m-0 text-[13px] text-(--ui-ink-2)">
-                <span className="text-(--ui-ink-3)">Tested: </span>
-                {change}
-              </p>
-            )}
-          </>
-        ) : (
-          <div data-slider="">
-            <ScoreBar stack score={s.score} onScore={m.judge} />
-          </div>
-        )}
-        {s.notes.length ? (
-          <>
-            <NoteList notes={s.notes.slice(0, HOVER_NOTES)} />
-            {s.notes.length > HOVER_NOTES && (
-              <p className="m-0 text-[12.5px] text-(--ui-ink-3)">
-                {s.notes.length - HOVER_NOTES} more in the full view
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="m-0 text-[12.5px] text-(--ui-ink-3)">No notes yet.</p>
-        )}
-        <div className="mt-auto flex flex-wrap items-center gap-2">
-          {!closed && (
-            <Button size="dense" tone="quiet" icon="pin" onClick={m.keep}>
-              {s.keptAt ? "Kept" : "Keep"}
-            </Button>
+    <div className="flex min-w-0 flex-col gap-2.5">
+      {closed ? (
+        <>
+          <ZoneChip sample={s} />
+          {change && (
+            <p className="m-0 text-[13px] text-(--ui-ink-2)">
+              <span className="text-(--ui-ink-3)">Tested: </span>
+              {change}
+            </p>
           )}
-          <Button size="dense" icon="expand" onClick={onFull}>
-            Open full
-          </Button>
+        </>
+      ) : (
+        <div data-slider="">
+          <ScoreBar stack score={s.score} onScore={m.judge} />
         </div>
-        {m.err && <div className="text-[12px] text-(--ui-bad)">{m.err}</div>}
+      )}
+      {s.notes.length ? (
+        <>
+          <NoteList notes={s.notes.slice(0, HOVER_NOTES)} />
+          {s.notes.length > HOVER_NOTES && (
+            <p className="m-0 text-[12.5px] text-(--ui-ink-3)">
+              {s.notes.length - HOVER_NOTES} more in the full view
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="m-0 text-[12.5px] text-(--ui-ink-3)">No notes yet.</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {!closed && (
+          <Button size="dense" tone="quiet" icon="pin" onClick={m.keep}>
+            {s.keptAt ? "Kept" : "Keep"}
+          </Button>
+        )}
+        <Button size="dense" icon="expand" onClick={onFull}>
+          Open full
+        </Button>
       </div>
+      {m.err && <div className="text-[12px] text-(--ui-bad)">{m.err}</div>}
     </div>
   );
 }
