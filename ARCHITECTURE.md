@@ -81,7 +81,7 @@ Two streams: topic hints to open tabs, and the agent chat between a tab and the 
 - **R-19 Loops** Subject-act names; each loop is run, stopped or deleted by decision [loops](decisions/2026-11-04-loops.md).
 - **R-20 Mac admission** A CPU load gate with hysteresis before the memory probe [admission](decisions/2026-12-02-queue-feed.md).
 - **R-21 Maps and graphs** One ELK placer and one fold tree [metro](decisions/2026-10-23-metro-fold-tree.md); sigma.js for large webs [web](decisions/2026-11-05-research-web.md); artifacts load the app's renderer [engine](decisions/2026-10-23-artifact-engine.md).
-- **R-22 Canon on prod** A push webhook drives a diff sync into the Postgres index [index](decisions/2026-11-12-canon-references.md); files in S3 by record id or content hash [files](decisions/2026-11-12-canon-files.md).
+- **R-22 Canon on prod** A push webhook drives a diff sync into the Postgres index [index](decisions/2026-11-12-canon-references.md); files in S3 by record id or content hash [files](https://github.com/wrenautomation/engine/blob/main/decisions/2026-11-12-canon-files-by-hash.md).
 - **R-23 Video** `video_projects` is the spine; variants live in Vireo [studio](decisions/2026-11-13-studio-suite.md). Own frame runtime, HyperFrames for export [render](decisions/2026-11-10-video-editor-pick.md).
 - **R-24 Creators** Tracked creators and daily counts in wren Postgres [creators](decisions/2026-11-12-eden-method.md).
 - **R-25 Voice** Own call loop behind one interface; vendors are adapters [voice](decisions/2026-10-06-voice-agent.md).

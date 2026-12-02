@@ -311,7 +311,7 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-11-10-studio-quality-floor.md: no card: a feature on existing parts.
 - designs/2026-11-10-video-editor-pick.md → [](2026-11-10-video-editor-pick.md)
 - designs/2026-11-11-competitor-ads.md: no card: a feature on existing parts.
-- designs/2026-11-12-canon-files.md → [](2026-11-12-canon-files.md)
+- designs/2026-11-12-canon-files.md: no card: in the engine record (canon-files-by-hash).
 - designs/2026-11-12-canon-references.md → [](2026-11-12-canon-references.md)
 - designs/2026-11-12-eden-method.md → [](2026-11-12-eden-method.md)
 - designs/2026-11-13-autobrowse-film.md: no card: a film plan.
