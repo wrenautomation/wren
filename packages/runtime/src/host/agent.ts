@@ -12,8 +12,9 @@
 import { type ChildProcess, spawn as nodeSpawn } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { admit, type Load, type Running, tagOf } from "./admission.js";
+import { admit, cpuLimits, cpuPaused, type Load, type Running, tagOf } from "./admission.js";
 import { type HostConfig, type JobSpec, type Pool, readSpecs } from "./config.js";
+import { type HostFeed, hostFeed, writeFeed } from "./feed.js";
 import { type Left, listProcs, type Proc, reapLeft, writeState } from "./reap.js";
 
 export interface DoorReply {
@@ -33,8 +34,12 @@ export interface Call {
 export interface AgentDeps {
   config: HostConfig;
   door: Door;
-  /** `autobrowse load --json`. */
+  /** `autobrowse load --json`; skipped while the CPU gate holds. */
   load: () => Promise<Load>;
+  /** 1-minute load average and core count (`os.loadavg`, `os.cpus`). */
+  cpu: () => { load1: number; cores: number };
+  /** Feeds folder: `host.json` each turn (feed.ts `FEEDS`). */
+  feeds: string;
   /** The door token: kept out of every child's env. */
   token: string;
   /** The agent's own env, the base of a child's. */
@@ -356,6 +361,18 @@ export function startAgent(d: AgentDeps): Agent {
     return finish(call, failed.terminal ? failed : { ...failed, retry: spec.retry });
   }
 
+  /** Each turn: a failed write is logged once per error, never stops claims. */
+  let feedErr = "";
+  const feed = (state: HostFeed["status"]["state"], why: string | null) => {
+    try {
+      writeFeed(d.feeds, hostFeed(state, why, [...runs.values()]));
+      feedErr = "";
+    } catch (e) {
+      if (String(e) !== feedErr) say("feed write failed", { err: String(e) });
+      feedErr = String(e);
+    }
+  };
+
   async function main() {
     const reaped = await reapLeft(c.state, procs, Math.min(graceMs, 5_000)).catch((e) => {
       say("reap failed", { err: String(e) });
@@ -380,22 +397,37 @@ export function startAgent(d: AgentDeps): Agent {
     let turn = 0;
     let lastWhy = "";
     let wasAway = false;
+    let paused = false;
     while (!stopping) {
-      let load: Load;
-      try {
-        load = await d.load();
-      } catch (e) {
-        say("load probe failed: no claim", { err: String(e) });
-        await woken(d.idleMs ?? 10_000);
-        continue;
+      const { load1, cores } = d.cpu();
+      const was: boolean = paused;
+      paused = cpuPaused(c.budget, load1, cores, paused);
+      if (paused !== was)
+        say(paused ? "paused: Mac busy" : "resumed", {
+          load1,
+          ...cpuLimits(c.budget, cores),
+        });
+      let load: Load | null = null;
+      if (!paused)
+        try {
+          load = await d.load();
+        } catch (e) {
+          say("load probe failed: no claim", { err: String(e) });
+          feed("paused", "load probe failed");
+          await woken(d.idleMs ?? 10_000);
+          continue;
+        }
+      const a = admit(c, [...runs.values()], load, turn++, { load1, cores, paused });
+      feed(a.paused ? "paused" : "running", a.why ?? null);
+      if (load) {
+        if (a.away !== wasAway)
+          say(a.away ? "idle budget on" : "idle budget off", { idleSec: load.idleSec });
+        wasAway = a.away;
       }
-      const a = admit(c, [...runs.values()], load, turn++);
-      if (a.away !== wasAway)
-        say(a.away ? "idle budget on" : "idle budget off", { idleSec: load.idleSec });
-      wasAway = a.away;
       const services = Object.keys(a.caps).filter((s) => (a.caps[s] ?? 0) > 0);
       if (!services.length) {
-        if (a.why !== lastWhy) say("waiting", { why: a.why });
+        // the CPU gate logs on change only: its load number moves each turn
+        if (!paused && a.why !== lastWhy) say("waiting", { why: a.why });
         lastWhy = a.why ?? "";
         await woken(d.idleMs ?? 10_000);
         continue;
@@ -434,7 +466,8 @@ export function startAgent(d: AgentDeps): Agent {
           caps,
           chromeFree: a.chromeFree,
           claudeFree: a.claudeFree,
-          freePct: load.memory.freePct,
+          freePct: load?.memory.freePct ?? null,
+          load1,
         });
       for (const call of calls) {
         const p: Promise<void> = run(call)

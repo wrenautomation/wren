@@ -90,7 +90,11 @@ describe("host agent", () => {
   let dir = "";
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  const setup = (specs: Record<string, JobSpec>, loadOf: () => Load = () => idle) => {
+  const setup = (
+    specs: Record<string, JobSpec>,
+    loadOf: () => Load = () => idle,
+    cpu = () => ({ load1: 1, cores: 10 }),
+  ) => {
     dir = mkdtempSync(join(tmpdir(), "agent-"));
     const config: HostConfig = {
       door: "http://door",
@@ -100,7 +104,13 @@ describe("host agent", () => {
       logs: join(dir, "logs"),
       state: join(dir, "runs.json"),
     };
-    return { config, specs: () => specs, load: async () => loadOf() };
+    return {
+      config,
+      specs: () => specs,
+      load: async () => loadOf(),
+      cpu,
+      feeds: join(dir, "feeds"),
+    };
   };
   const idle: Load = { memory: { level: "ok", freePct: 50 }, browsers: [] };
   const until = async (f: () => boolean, ms = 5_000) => {
@@ -258,5 +268,64 @@ describe("host agent", () => {
     agent.stop();
     await agent.done;
     expect(seen.find((x) => x.path === "/rt/finish")?.body).toMatchObject({ terminal: true });
+  });
+
+  it("CPU over the limit: no probe, only uses {} pools claim, host.json says paused; resumes under the lower limit", async () => {
+    let load1 = 38;
+    let probes = 0;
+    const s = setup(
+      {},
+      () => {
+        probes++;
+        return idle;
+      },
+      () => ({ load1, cores: 10 }),
+    );
+    s.config.pools.push({ service: "CareersScan", size: 1, root: dir, specs: "s.json", uses: {} });
+    const { door, seen } = fakeDoor([]);
+    const lines: string[] = [];
+    const agent = startAgent({
+      ...s,
+      door,
+      token: TOKEN,
+      shortWaitMs: 7,
+      say: (m) => lines.push(m),
+    });
+    await until(() => seen.some((x) => x.path === "/rt/claim"));
+    expect(probes).toBe(0);
+    expect(seen.find((x) => x.path === "/rt/claim")?.body).toMatchObject({
+      services: ["CareersScan"],
+    });
+    const host = () => JSON.parse(readFileSync(join(s.feeds, "host.json"), "utf8"));
+    expect(host().status).toEqual({ state: "paused", why: "Mac busy: load 38 (limit 20)" });
+    load1 = 18; // between: stays paused
+    const n = seen.length;
+    await until(() => seen.length > n + 2);
+    expect(probes).toBe(0);
+    load1 = 10;
+    await until(() => probes > 0);
+    await until(() => host().status.state === "running");
+    agent.stop();
+    await agent.done;
+    expect(lines.filter((l) => l.startsWith("paused"))).toHaveLength(1);
+    expect(lines).toContain("resumed");
+  });
+
+  it("a failed probe claims nothing and host.json says why", async () => {
+    const s = setup({}, () => {
+      throw new Error("timeout");
+    });
+    const { door, seen } = fakeDoor([]);
+    const agent = startAgent({ ...s, door, token: TOKEN, idleMs: 20, say: () => {} });
+    await until(() => {
+      try {
+        return readFileSync(join(s.feeds, "host.json"), "utf8").includes("load probe failed");
+      } catch {
+        return false;
+      }
+    });
+    agent.stop();
+    await agent.done;
+    expect(seen.some((x) => x.path === "/rt/claim")).toBe(false);
   });
 });

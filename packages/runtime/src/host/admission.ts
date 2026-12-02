@@ -2,6 +2,8 @@
  * Admission: how many runs of each pool the next claim may take. Live Chromes (any owner) plus
  * Chromes a running run declared but has not opened yet, against the budget; `claude` by
  * declared use only (William's own sessions are not jobs). Pure: the agent passes the probes in.
+ * CPU gate first (designs/2026-12-02-queue-feed.md §1): over the load limit, no probe, Chrome and
+ * claude pools capped to 0, `uses: {}` pools still claim (no memory check).
  */
 import type { HostConfig, Uses } from "./config.js";
 
@@ -24,17 +26,54 @@ export interface Running {
 /** `AUTOBROWSE_JOB` of a run: autobrowse tags each Chrome it launches with it. */
 export const tagOf = (job: string, id: string) => `job:${job}/${id}`;
 
+/** 1-minute load average, core count, the gate's state this turn (`cpuPaused`). */
+export interface Cpu {
+  load1: number;
+  cores: number;
+  paused: boolean;
+}
+
+export const LOAD_PER_CORE = 2;
+export const RESUME_PER_CORE = 1.6;
+
+/** Pause and resume loads for this many cores. */
+export function cpuLimits(b: HostConfig["budget"], cores: number) {
+  return {
+    pause: (b.loadPerCore ?? LOAD_PER_CORE) * cores,
+    resume: (b.resumePerCore ?? RESUME_PER_CORE) * cores,
+  };
+}
+
+/** Pause over the limit, resume under the lower one, else keep `was`: the 1-minute average lags a claim burst. */
+export function cpuPaused(b: HostConfig["budget"], load1: number, cores: number, was: boolean) {
+  const { pause, resume } = cpuLimits(b, cores);
+  if (load1 > pause) return true;
+  if (load1 < resume) return false;
+  return was;
+}
+
 export interface Admit {
   caps: Record<string, number>;
-  /** Why nothing may be claimed; absent when a cap is over 0. */
+  /** Why nothing may be claimed, or why the host is paused; absent when a cap is over 0 and not paused. */
   why?: string;
+  /** CPU gate or memory floor holds claims (`uses: {}` pools may still claim under the CPU gate). */
+  paused: boolean;
   chromeFree: number;
   claudeFree: number;
   /** The idle budget and sizes applied. */
   away: boolean;
 }
 
-export function admit(c: HostConfig, running: Running[], load: Load, turn: number): Admit {
+/** `load` is null only while `cpu.paused` (no probe then). */
+export function admit(
+  c: HostConfig,
+  running: Running[],
+  load: Load | null,
+  turn: number,
+  cpu?: Cpu,
+): Admit {
+  if (cpu?.paused) return admitPaused(c, running, cpu);
+  if (!load) throw new Error("admit: no load probe and not paused");
   const live = load.browsers.length;
   const reserved = running.reduce((n, r) => {
     const own = r.job
@@ -48,7 +87,7 @@ export function admit(c: HostConfig, running: Running[], load: Load, turn: numbe
   const base = { chromeFree, claudeFree, away };
   const { level, freePct } = load.memory;
   if (level === "critical" || (freePct !== null && freePct < c.budget.freePct))
-    return { caps: {}, why: `memory ${level}, ${freePct ?? "?"}% free`, ...base };
+    return { caps: {}, why: `memory ${level}, ${freePct ?? "?"}% free`, paused: true, ...base };
   const caps: Record<string, number> = {};
   const n = c.pools.length;
   // rotate who goes first, so one pool never starves the rest
@@ -75,6 +114,26 @@ export function admit(c: HostConfig, running: Running[], load: Load, turn: numbe
     ...(any
       ? {}
       : { why: `full: ${room(base.chromeFree, "Chrome")}, ${room(base.claudeFree, "claude")}` }),
+    paused: false,
     ...base,
+  };
+}
+
+/** No probe: Chromes unknown, so Chrome and claude pools get 0; `uses: {}` pools take their free slots. */
+function admitPaused(c: HostConfig, running: Running[], cpu: Cpu): Admit {
+  const caps: Record<string, number> = {};
+  for (const p of c.pools) {
+    const heavy = (p.uses.chrome ?? 0) > 0 || (p.uses.claude ?? 0) > 0;
+    const slots = p.size - running.filter((r) => r.service === p.service).length;
+    caps[p.service] = heavy ? 0 : Math.max(0, slots);
+  }
+  const { pause } = cpuLimits(c.budget, cpu.cores);
+  return {
+    caps,
+    why: `Mac busy: load ${Math.round(cpu.load1)} (limit ${Math.round(pause)})`,
+    paused: true,
+    chromeFree: 0,
+    claudeFree: c.budget.claude - running.reduce((n, r) => n + (r.uses.claude ?? 0), 0),
+    away: false,
   };
 }

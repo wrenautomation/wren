@@ -31,9 +31,14 @@ export function readState(path: string): Left[] {
   }
 }
 
-export function writeState(path: string, left: Left[]): void {
-  writeFileSync(`${path}.tmp`, JSON.stringify(left));
+/** tmp + rename: a reader never sees half a file. */
+export function writeJsonAtomic(path: string, value: unknown): void {
+  writeFileSync(`${path}.tmp`, JSON.stringify(value));
   renameSync(`${path}.tmp`, path);
+}
+
+export function writeState(path: string, left: Left[]): void {
+  writeJsonAtomic(path, left);
 }
 
 /** Every process with its group, start time and command. */

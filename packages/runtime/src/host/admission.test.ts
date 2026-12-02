@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admit, type Load, tagOf } from "./admission.js";
+import { admit, cpuPaused, type Load, tagOf } from "./admission.js";
 import type { HostConfig } from "./config.js";
 
 const config: HostConfig = {
@@ -90,5 +90,42 @@ describe("admission", () => {
     expect(away.caps.CommandRun).toBe(1); // 5 Chromes: 4 + 1
     expect(admit(c, [], at(null), 1).away).toBe(false);
     expect(admit(c, [], at(600, 10), 1).caps).toEqual({});
+  });
+
+  it("CPU gate: pause over loadPerCore × cores, resume under resumePerCore × cores, hold between", () => {
+    const b = config.budget; // defaults 2.0 / 1.6: 20 / 16 on 10 cores
+    expect(cpuPaused(b, 21, 10, false)).toBe(true);
+    expect(cpuPaused(b, 20, 10, false)).toBe(false); // at the limit: not over
+    expect(cpuPaused(b, 18, 10, true)).toBe(true); // between: keeps paused
+    expect(cpuPaused(b, 18, 10, false)).toBe(false); // between: keeps running
+    expect(cpuPaused(b, 15.9, 10, true)).toBe(false);
+    const own = { ...b, loadPerCore: 1, resumePerCore: 0.5 };
+    expect(cpuPaused(own, 11, 10, false)).toBe(true);
+    expect(cpuPaused(own, 6, 10, true)).toBe(true);
+    expect(cpuPaused(own, 4, 10, true)).toBe(false);
+  });
+
+  it("CPU paused: Chrome and claude pools get 0, uses {} pools still claim, no probe needed", () => {
+    const cpu = { load1: 38.4, cores: 10, paused: true };
+    const a = admit(config, [], null, 0, cpu);
+    expect(a.caps).toEqual({ CommandRun: 0, CareersApply: 0, CareersDraft: 0, CareersMail: 1 });
+    expect(a.why).toBe("Mac busy: load 38 (limit 20)");
+    expect(a.paused).toBe(true);
+    const mail = { id: "m", service: "CareersMail", job: "mail", uses: {} };
+    expect(admit(config, [mail], null, 0, cpu).caps.CareersMail).toBe(0); // pool full
+    // not paused: the probe decides, as before
+    const run = admit(config, [], load([]), 0, { ...cpu, load1: 18, paused: false });
+    expect(run).toMatchObject({ paused: false, caps: { CareersApply: 2 } });
+    expect(run.why).toBeUndefined();
+    expect(() => admit(config, [], null, 0, { ...cpu, paused: false })).toThrow();
+  });
+
+  it("the memory floor reads as paused; full does not", () => {
+    expect(admit(config, [], load([], 20), 0).paused).toBe(true);
+    const one = { ...config, pools: config.pools.slice(0, 1) };
+    expect(admit(one, [], load(chromes(9)), 0)).toMatchObject({
+      paused: false,
+      why: "full: 6 Chrome over budget, 2 claude free",
+    });
   });
 });

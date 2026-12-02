@@ -4,11 +4,13 @@
  */
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { cpus, loadavg } from "node:os";
 import { join } from "node:path";
 import { parseEnv, promisify } from "node:util";
 import type { Load } from "./admission.js";
 import { type Door, startAgent } from "./agent.js";
 import { readConfig } from "./config.js";
+import { FEEDS } from "./feed.js";
 
 declare const __BUILD__: string | undefined;
 const build = typeof __BUILD__ === "string" ? __BUILD__ : "dev";
@@ -63,7 +65,9 @@ const idleSec = async () => {
   return m ? Math.floor(Number(m[1]) / 1e9) : null;
 };
 
-const agent = startAgent({ config, door, load, token, build });
+const cpu = () => ({ load1: loadavg()[0] ?? 0, cores: cpus().length });
+
+const agent = startAgent({ config, door, load, cpu, feeds: FEEDS, token, build });
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, () => agent.stop());
 await agent.done;
 process.exit(0);

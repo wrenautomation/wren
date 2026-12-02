@@ -27,7 +27,17 @@ export interface HostConfig {
   door: string;
   /** Env file and key that hold the door token; read by the agent, never passed to a child. */
   token: { file: string; key: string };
-  budget: { chrome: number; claude: number; freePct: number };
+  /**
+   * `loadPerCore`: pause Chrome and claude pools at a 1-minute load over this × cores (default 2.0);
+   * `resumePerCore`: resume under this × cores (default 1.6). Between: keep the last state.
+   */
+  budget: {
+    chrome: number;
+    claude: number;
+    freePct: number;
+    loadPerCore?: number;
+    resumePerCore?: number;
+  };
   /** No keyboard or mouse for `afterSec`: the Chrome budget and these pool sizes apply. The memory floor still holds. */
   idle?: { afterSec: number; chrome: number; sizes: Record<string, number> };
   pools: Pool[];
@@ -64,6 +74,9 @@ export function readConfig(path: string): HostConfig {
     if (!p) throw new Error(`idle: no pool ${s}`);
     if (!(n >= p.size)) throw new Error(`idle: ${s} under its pool size`);
   }
+  const { loadPerCore = 2, resumePerCore = 1.6 } = c.budget;
+  if (!(resumePerCore > 0 && resumePerCore <= loadPerCore))
+    throw new Error("budget: resumePerCore must be over 0 and at most loadPerCore");
   if (c.idle && !(c.idle.chrome >= c.budget.chrome))
     throw new Error("idle: chrome under the budget");
   return {

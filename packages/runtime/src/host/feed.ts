@@ -1,0 +1,51 @@
+/**
+ * The host's feed file (designs/2026-12-02-queue-feed.md §2-3): `host.json` in the feeds folder,
+ * written each agent turn. The autobrowse hub reads it: running or paused and why, runs per service.
+ */
+import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import type { Running } from "./admission.js";
+import { writeJsonAtomic } from "./reap.js";
+
+/** Fixed: no env override. Tests pass their own folder. */
+export const FEEDS = join(homedir(), ".local/state/feeds");
+
+/** One agent turn: claim long-poll 25 s plus the probe. Stale at 3×. */
+export const HOST_EVERY_SEC = 30;
+
+export interface HostFeed {
+  v: 1;
+  source: "host";
+  label: string;
+  updatedAt: string;
+  everySec: number;
+  status: { state: "running" | "paused"; why: string | null };
+  /** Run count per service; services with no run are left out. */
+  runs: Record<string, number>;
+}
+
+export function hostFeed(
+  state: HostFeed["status"]["state"],
+  why: string | null,
+  running: Pick<Running, "service">[],
+  now = new Date(),
+): HostFeed {
+  const runs: Record<string, number> = {};
+  for (const r of running) runs[r.service] = (runs[r.service] ?? 0) + 1;
+  return {
+    v: 1,
+    source: "host",
+    label: "Host",
+    updatedAt: now.toISOString(),
+    everySec: HOST_EVERY_SEC,
+    status: { state, why },
+    runs,
+  };
+}
+
+/** `mkdir -p`, then `<source>.json.tmp` + rename: the hub never reads half a file. */
+export function writeFeed(dir: string, feed: HostFeed): void {
+  mkdirSync(dir, { recursive: true });
+  writeJsonAtomic(join(dir, `${feed.source}.json`), feed);
+}

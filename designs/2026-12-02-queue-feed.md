@@ -1,6 +1,6 @@
 # Queue feed: host load check, hold reasons and the queue in the hub
 
-Status: approved by William 2026-12-02 (own load check, status line, next 5, full queue on expand). Rewritten after the goldfish review (decision log). Not built.
+Status: approved by William 2026-12-02 (own load check, status line, next 5, full queue on expand). Rewritten after the goldfish review (decision log). Step 1 (wren: CPU gate, `host/feed.ts`) built 2026-12-02, not installed. Steps 2-3 not built.
 
 ## Problem
 
