@@ -66,6 +66,17 @@ Canon sets, general, no repo names: cards, front page, general questions, browse
 
 Deferred until the wren backfill: data and tenancy, LLM pipelines.
 
+## Two levels: cards and notes
+
+A card stays brief: the choice and why. A term a peer may not know links a note in `how-it-works/<standard-name>.md`: the pattern in 2 to 4 lines with one reference, then how this repo runs it step by step (files, functions, limits), then edge cases. One note per mechanism; many cards link one note. Notes carry `covers` and `verified` and go stale like cards. `record.mjs --write` makes each note's Used by list and the front page's How it works list. Rules: `architecture-record-notes` (HW).
+
+Where the deep layer lives. Priorities: brief top level; the how stays true as code moves; one copy of each explanation.
+
+- A. A "How it works" section at the end of each card: one file, but a mechanism used by three cards is written three times, and cards stop being brief.
+- B. A note per mechanism in `how-it-works/`, linked from cards (picked): one copy, its own stale check, links both ways.
+- C. The ICM map cards (`map/`): already hold the how, but as dense agent prose for editing code; a human explainer there bloats every agent read.
+- D. A shared Canon glossary per pattern: fits the general idea, not "exactly how this repo does it"; the pattern section links an outside reference instead.
+
 ## Decision log
 
 - 2026-12-02: Option A, autobrowse first (William: "I agree with option A and autobrowse as a first test finish it and ill read it over se eif it matches my vision then eve try repo after").
@@ -73,3 +84,6 @@ Deferred until the wren backfill: data and tenancy, LLM pipelines.
 - 2026-12-02: The stale check runs on current cards only, and `covers` names files, never folders. A folder catches every change and marks every card stale.
 - 2026-12-02: autobrowse backfill done. 107 docs: 72 cards (65 current, 7 replaced) from 74 docs, 33 docs with no card (features, sweeps, tuning). Front page: 56 rows, 3 gaps (AQ-8 dead letters, AQ-12 format changes, RQ-5 stream lag).
 - 2026-12-02: A fresh Sonnet run wrote the site-facade cards from the skill alone. It marked the 09-20 "API work lives in wren" card current; the code has API legs here since 09-21, so that card is now replaced by the facade card. Skill fixes from its notes: step 6.4 says to write the cards and rows; step 8.2 says to read whole files, on cards the run did not write; DC-11 and FP-6 clarified; the 8.4 grep matches values, not words; the check reports a GAP row as FP-5.
+- 2026-12-02: Cards rewritten terse (DC-19..21); William: "Yes that looks a lot better. Do the rest of the repos."
+- 2026-12-02: Two levels, option B (William: "answers ... to the point brief, but have deeper references else where", "a 2 level view", "mds could have links to each other"). Writing the breaker and coalescing notes found a cache defect: a read in flight when a write cleared its account stored its pre-write answer and dropped a newer read's in-flight entry. Fixed with a test in autobrowse.
+- 2026-12-02: RQ-5 was reported as a gap; the live view does drop frames (`BACKLOG`, 2 MB per socket; the viewer keeps only the newest waiting frame). Row and note fixed.
