@@ -132,3 +132,10 @@ read from the exit code and the `wren:` lines in the tail. The door's `/rt/finis
 - **Child sends** (`ctx.serviceSendClient`) carry no subject. Only the door header sets one.
 - **`submit`** sends `run_at` as ISO text: the main db's client (`wren dlq retry`) sends no `Date`.
 
+
+2026-12-02, step 3 live (careers 8e983f6, b1a9dab; host agent rebuilt at ae8612119):
+
+- **Host agent build.** The agent runs `packages/runtime/dist/host-agent.mjs`; a restart alone keeps the old bundle. Run `packages/runtime/src/host/install.sh` after a runtime change.
+- **Fingerprint.** With none printed, the agent's fallback is the last output line: after an uncaught error, a stack frame. careers prints its own, normalized like the runtime's rule.
+- **Notes.** The mirror puts the why above the old notes (`--- before dead ---`) and strips it on the way back: draft reads its `Q:` lines from notes.
+- **Proof.** Parked `greenhouse:8170944` via `POST /rt/dead` → scan set `dead`; `prod-wren.mjs dlq drop` → scan set `ready` at a new rev, notes whole.
