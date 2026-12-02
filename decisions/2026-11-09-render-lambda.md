@@ -17,7 +17,7 @@ browserless shared the Postgres box's RAM (1.8 GB cap) and had 0 sessions in 21 
 
 - A: render Lambda, `@sparticuz/chromium` (picked).
 - B: Chromium inside the worker Lambda: +65 MB on every cold start; box lane has none.
-- C: keep browserless capped at 600 MB.
+- C: keep browserless capped at 600 MB: box RAM still shared with Postgres; one browser for every caller.
 - D: Browserbase: paid, hosted.
 
 ## Choice

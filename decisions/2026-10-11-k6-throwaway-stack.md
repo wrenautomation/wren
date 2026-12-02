@@ -16,7 +16,7 @@ Find what is slow at load with clear pass criteria, not by guessing.
 ## Options
 
 - k6 (picked): thresholds as code, exit code as verdict, one binary.
-- Locust, Artillery: slower generators. Gatling: JVM. JMeter: XML.
+- Locust, Artillery, Gatling, JMeter: slower generators (Locust, Artillery), a JVM (Gatling) or XML plans (JMeter).
 
 ## Choice
 

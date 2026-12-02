@@ -15,7 +15,7 @@ The door spoke Restate's ingress paths, which name a product no longer run.
 
 ## Options
 
-- A: keep all paths.
+- A: keep all paths: `/restate/` paths name a product we no longer run.
 - B: keep `POST /<Service>/<key>/<handler>`, add `/health` and `/calls/{id}/output` (picked).
 - C: own REST `/v1/calls`: breaks every caller and the conformance suite.
 - D: Connect/gRPC: new toolchain, no plain HTTP for Workers and curl.

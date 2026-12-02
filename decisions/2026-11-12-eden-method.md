@@ -16,7 +16,7 @@ Find posts that beat their creator's usual draw; the feed and score stand on whe
 ## Options
 
 - A: all in wren Postgres (picked).
-- B: a Weaver files ledger, one standing run per niche.
+- B: a Weaver files ledger, one standing run per niche: JSONL on the Mac, so the portal cannot read it; no IG, X or Threads source.
 - D: the list in Canon, posts in Postgres: two stores for one fact.
 
 ## Choice

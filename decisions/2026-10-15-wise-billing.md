@@ -15,7 +15,7 @@ Bill Wren's clients by wire into Wise, not Stripe, with no invoice typed by hand
 
 ## Options
 
-- Stripe (was).
+- Stripe (was): card checkout; William prefers direct wire transfers through Wise.
 - Wise, read-only (picked).
 
 ## Choice

@@ -18,7 +18,7 @@ Restate pushed desk calls to the Mac through a tunnel; the Restate server had to
 - A: desk is a pg worker: npm package + a Postgres role on the Mac.
 - B: remote turn protocol: the most new code.
 - C: claim, renew, finish over the door; handler runs as a plain function (picked).
-- D: keep Restate for the desk.
+- D: keep Restate for the desk: the Restate server and the desk tunnel stay.
 
 ## Choice
 

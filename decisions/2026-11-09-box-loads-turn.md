@@ -18,7 +18,7 @@ Lambda's own Postgres trips through PgBouncer added ~30 ms to every turn.
 - A: box loads the row, sends it in the invoke, writes the outcome (picked).
 - B: Lambda in the VPC: NAT ~$32/month.
 - C: load as one SQL function: keeps half the gap.
-- D: accept +30 ms.
+- D: accept +30 ms: every portal call slower than today.
 
 ## Choice
 
