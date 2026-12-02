@@ -339,6 +339,49 @@ export const PlaySameClock = pageAt(STYLES, {
   },
 });
 
+/** Sound is one switch for the batch: the leader holds it through the per-frame align; followers stay muted. */
+export const PlaySound = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await tiles(page);
+    const clips = () => [...page.querySelectorAll("video")];
+    const sync = p.getByRole("group", { name: "Play together" });
+    await userEvent.click(within(sync).getByRole("button", { name: "Same clock" }));
+    await userEvent.click(p.getByRole("button", { name: /^Play #1 / }));
+    await waitFor(
+      () => expect(p.getAllByRole("button", { name: "Mute" }).length).toBeGreaterThan(1),
+      LATE,
+    );
+    const [lead] = p.getAllByRole("button", { name: "Mute" });
+    if (!lead) throw new Error("no sound button");
+    await userEvent.click(lead);
+    // past many align frames: still muted
+    await new Promise((r) => setTimeout(r, 500));
+    expect(clips()[0]?.muted).toBe(true);
+    expect(p.queryAllByRole("button", { name: "Mute" })).toHaveLength(0);
+    const [on] = p.getAllByRole("button", { name: "Sound on" });
+    if (!on) throw new Error("no sound button");
+    await userEvent.click(on);
+    await waitFor(() => expect(clips()[0]?.muted).toBe(false));
+    expect(
+      clips()
+        .slice(1)
+        .filter((v) => !v.paused)
+        .every((v) => v.muted),
+    ).toBe(true);
+    // apart: the switch holds for the next clip played
+    await userEvent.click(within(sync).getByRole("button", { name: "Apart" }));
+    const [mute] = p.getAllByRole("button", { name: "Mute" });
+    if (!mute) throw new Error("no sound button");
+    await userEvent.click(mute);
+    await userEvent.click(p.getByRole("button", { name: /^Play #2 / }));
+    await p.findByRole("button", { name: /^Pause #2 / });
+    expect(clips()[1]?.muted).toBe(true);
+  },
+});
+
 /** Cuts of one footage: Same moment shows each cut's lanes. */
 export const PlaySameMoment = pageAt("/variants/batches?b=promo-cut:3", {
   me: ADMIN,

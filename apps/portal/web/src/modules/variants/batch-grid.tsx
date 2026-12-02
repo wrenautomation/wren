@@ -772,7 +772,7 @@ function Tile({
                       {/* a narrow still: the time in only */}
                       <span
                         ref={total}
-                        className="hidden @min-[8.5rem]:pointer-fine:inline @min-[11rem]:inline"
+                        className="hidden @min-[8rem]:pointer-fine:inline @min-[11rem]:inline"
                       />
                     </span>
                     <button
