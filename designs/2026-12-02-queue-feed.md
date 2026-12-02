@@ -94,11 +94,14 @@ Rules:
 
 | Hold | `why` | `until` |
 |---|---|---|
-| Ashby board wait | "Ashby board wait" | latest `applied_at` on the board + `CAREERS_ASHBY_GAP_MIN`, when no row is `submitting`; else null |
-| Lever window | "Lever: waits for an idle Mac" | null |
-| Tier A résumé | "tuned résumé not built" | null |
-| Tier gate | "waits for Go" | null |
-| Apply paused | "apply paused" | null |
+| Ashby board wait | "Waiting: spacing applications to this company" | latest `applied_at` on the board + `CAREERS_ASHBY_GAP_MIN`, when no row on the board is queued, taken this pass or `submitting`; else null |
+| Lever window | "Waiting for an idle Mac (Lever)" | null |
+| Tier A résumé | "Waiting for a tailored résumé" | null |
+| Go gate | "Waiting for approval" | null |
+| Tier gate (`CAREERS_APPLY_TIER`) | "Waiting: only tier A applies now" | null |
+| Apply paused | "Applying is paused" | null |
+
+Optional, additive (`v` stays 1): `labels`, one display word per status key (`sent` "in line", `gated` "waiting for approval", `tuning` "waiting for a résumé", `held` "waiting for an idle Mac", `board` "spaced per company", `lost` "need a check", `paused` "paused"); the hub shows `labels[k] ?? k`. Per item `url`: the posting link; the hub links a row only when it is set. Join to a run: the apply run sets env `JOB_REF` = posting key (= item `id`) for autobrowse `hubJobOf`.
 
 `until: null` shows no countdown. PICK-capped rows are not in `rows`, so they are outside the queue and `total`.
 
@@ -150,3 +153,4 @@ One implementer at a time, each in its own worktree.
 - 2026-12-02: probe = long-lived `autobrowse load --every` child (A); transport = atomic feed files + fs.watch (A); full queue in a separate file, read only while expanded. William approved the feature and push over poll.
 - 2026-12-02: goldfish review: 45 findings (critic 15, reader 15, zoom-out 8 + verdicts), 30 applied, 15 rejected or merged. Changes: hub = `hub_mac.rs` + `hub.html` with a stat in `tick`; probe child dropped for a CPU check before the CLI probe, with resume threshold and pause for Chrome and Claude pools only; one file per producer, no coalescing; queue defined as the scan's `rows`; `until` only for the Ashby gap; no npm release. Added the timelapse queue card (William). Open: none.
 - 2026-12-02: William: the hub stays up while the host is paused (b). Folder stat once a second, files read only on change ("make sure it's cheap"; the call was left to Claude).
+- 2026-12-02: hold words in plain English (William: "waits for Go" is unacceptable); `labels` map and item `url` added for the hub (WA-1520); `JOB_REF` env names the posting on its apply run.
