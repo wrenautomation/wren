@@ -12,7 +12,7 @@ import { writeJsonAtomic } from "./reap.js";
 export const FEEDS = join(homedir(), ".local/state/feeds");
 
 /** One agent turn: claim long-poll 25 s plus the probe. Stale at 3×. */
-export const HOST_EVERY_SEC = 30;
+const HOST_EVERY_SEC = 30;
 
 export interface HostFeed {
   v: 1;

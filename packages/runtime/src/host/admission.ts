@@ -33,8 +33,8 @@ export interface Cpu {
   paused: boolean;
 }
 
-export const LOAD_PER_CORE = 2;
-export const RESUME_PER_CORE = 1.6;
+const LOAD_PER_CORE = 2;
+const RESUME_PER_CORE = 1.6;
 
 /** Pause and resume loads for this many cores. */
 export function cpuLimits(b: HostConfig["budget"], cores: number) {
