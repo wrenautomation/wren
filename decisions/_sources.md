@@ -20,7 +20,7 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-11-27-central-queue.md → [](2026-11-27-orchestrator-on-rt.md) [](2026-11-28-cdc-outbox-fanout.md)
 - designs/2026-11-30-shared-job-runtime.md → [](2026-11-30-runtime-namespaces.md) [](2026-11-30-host-agent.md)
 - designs/2026-11-01-loop-calls.md → [](2026-11-01-row-trigger-wakes.md)
-- designs/2026-10-11-push-not-poll.md → [](2026-11-01-row-trigger-wakes.md)
+- designs/2026-10-11-push-not-poll.md → [](2026-11-01-row-trigger-wakes.md) [](2026-10-11-push-wakes-poll-nets.md)
   - The loop template: a how-to in `docs/restate-durability.md`.
 - designs/2026-11-09-render-lambda.md → [](2026-11-09-render-lambda.md)
 - designs/2026-11-10-work-box.md → [](2026-11-10-work-box-runners.md)
@@ -50,3 +50,31 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-11-02-campaigns.md → [](2026-11-02-campaigns-on-map.md)
 - designs/2026-10-07-per-client-runs.md: no card: which parts run per client; follows the database-per-client card.
 - designs/2026-11-09-knowledge-repo.md: no card here: Canon's choice (markdown in git is the truth, Postgres the index); its record belongs in `canon/`.
+
+## Outside
+
+- designs/2026-09-21-content-channels.md → [](2026-09-21-content-port.md)
+- designs/2026-10-20-autobrowse-pieces.md → [](2026-10-20-autobrowse-pieces.md)
+- designs/2026-10-06-llm-gateway.md → [](2026-10-06-free-key-gateway.md) [](2026-10-27-claude-direct.md)
+- designs/2026-10-18-fetch-ladder.md → [](2026-10-18-fetch-ladder.md)
+- designs/2026-11-08-egress.md → [](2026-11-08-egress-allowlist.md)
+- designs/2026-10-07-vendor-keys.md → [](2026-10-07-vendor-key-resolver.md)
+  - `crm` handlers on the worker: where a CLI command runs, no system choice.
+- designs/briefs/2026-10-19-api-keys-w2-accounts-rows.md → [](2026-10-19-vault-key-mirror.md)
+- designs/2026-10-06-credential-links.md → [](2026-10-06-credential-links.md)
+- designs/2026-10-05-access.md → [](2026-10-05-fixed-roles.md)
+- designs/2026-10-06-scoped-access.md → [](2026-10-06-scoped-grants.md)
+- designs/2026-10-07-mail-access.md → [](2026-10-07-mail-trusted-app.md)
+- designs/2026-10-04-mailbox-fleet.md → [](2026-10-04-routed-mail-transport.md)
+- designs/2026-10-06-mail-push.md → [](2026-10-11-push-wakes-poll-nets.md)
+- designs/2026-10-04-webhooks-serverless-round-2.md → [](2026-10-11-push-wakes-poll-nets.md)
+  - Lambda and Restate Cloud cost measures: facts of 10-04, superseded by the own runtime.
+- designs/2026-10-04-booking-webhook.md: no card: round 1's push-or-poll table; round 2 and push-not-poll replace it.
+- designs/2026-10-12-push-everywhere.md → [](2026-10-12-social-push-door.md) [](2026-12-02-inbound-events.md)
+- designs/2026-10-06-calendar.md → [](2026-10-06-own-calendar.md)
+- designs/2026-10-21-esign-and-newsletter.md → [](2026-10-21-documenso-esign.md) [](2026-10-21-listmonk-postback.md)
+- designs/2026-10-15-wise-billing.md → [](2026-10-15-wise-billing.md)
+- designs/2026-10-07-webhooks-out.md → [](2026-10-07-webhooks-out.md)
+- designs/2026-10-16-decide.md → [](2026-10-16-decide-seam.md)
+- designs/2026-11-30-username-probe.md → [](2026-11-30-username-probe.md)
+- designs/2026-10-06-in-house-tools.md: no card: a list of what each tool replaces, for books and the panel.
