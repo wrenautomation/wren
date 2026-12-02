@@ -78,3 +78,34 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-10-16-decide.md → [](2026-10-16-decide-seam.md)
 - designs/2026-11-30-username-probe.md → [](2026-11-30-username-probe.md)
 - designs/2026-10-06-in-house-tools.md: no card: a list of what each tool replaces, for books and the panel.
+
+## UI
+
+- designs/2026-10-03-console-ui.md → [](2026-10-03-shadcn-on-base-ui.md)
+  - React Flow for `RunView` and the per-page build steps: drawing code, no system choice.
+- designs/2026-10-03-console-standard.md → [](2026-10-03-declarative-records.md)
+- designs/2026-10-14-portal-requests.md → [](2026-10-14-portal-request-budget.md)
+- designs/2026-10-16-portal-libs.md → [](2026-10-16-tanstack-and-rhf.md)
+  - Menus open on hover: Base UI Popover settings, no system choice.
+- designs/2026-10-17-ui-workbench-and-fast-ci.md → [](2026-10-17-ladle-stories.md)
+  - `DESIGN.md` from impeccable: a doc, later replaced by the artifacts.
+- designs/2026-10-17-storybook-visual-tests.md → [](2026-10-17-stories-as-tests.md)
+- designs/2026-10-20-design-language.md → [](2026-10-21-artifact-spec.md)
+  - Metro renderer and shape model: drawing code and the map's data; the map choice is [](2026-11-02-campaigns-on-map.md).
+- designs/2026-10-21-artifact-match.md → [](2026-10-21-artifact-spec.md)
+- designs/2026-11-04-portal-places.md → [](2026-11-04-lean-places.md)
+- designs/2026-11-04-multi-user-runtime.md → [](2026-11-04-claude-relay.md) [](2026-11-04-setup-per-product.md) [](2026-11-04-assistant-ui-thread.md) [](2026-11-04-docked-agent-panel.md) [](2026-11-30-one-agent-setup.md)
+  - Decision 1, where workers run: deferred; no cluster until the first multi-user load.
+  - Decision 7, files in a chat: a chat feature.
+  - Decision 8, a client's key through a gateway: not built.
+  - Decisions 9 to 16: chat features (choices, steps, slash commands, link previews, context meter).
+- designs/2026-11-08-live-topics.md → [](2026-11-08-live-topics.md)
+- designs/2026-11-11-agent-panel.md → [](2026-11-11-agent-change-log.md) [](2026-11-11-gate-at-the-act.md)
+  - D3, how a page says what is in view: the page line in [](2026-11-04-docked-agent-panel.md).
+- designs/2026-11-12-explorer.md → [](2026-11-12-home-paths-and-edges.md) [](2026-11-12-adapter-where-data-lives.md) [](2026-11-12-lift-in-orrery.md)
+  - D3 agent access and D5 cross-host routes: in the adapter card. D4 path grammar and D7 client overlays: in the home-path card.
+- designs/2026-11-13-portal-speed.md → [](2026-11-13-speed-from-traffic.md)
+- designs/2026-11-26-raycast-light.md → [](2026-11-26-raycast-showcase-look.md) [](2026-11-28-raycast-light-base.md)
+  - D2 Aerie Tasks board and D3 To approve bento: page layouts, no system choice.
+- designs/2026-11-26-redesign.md → [](2026-11-26-redesign-drafts.md) [](2026-11-26-top-nav-pills.md)
+  - D3 Anton: in [](2026-11-04-docked-agent-panel.md). D4 Aerie Tasks: a page layout.

@@ -33,7 +33,7 @@ Each card in `decisions/` is one hard-to-change choice (an ADR). This page is th
 - **AQ-13 Outside services** Facade per platform: the API when a token is kept, a Playwright flow when not [content](decisions/2026-09-21-content-port.md). Non-browser vendor code from autobrowse pieces [pieces](decisions/2026-10-20-autobrowse-pieces.md). Claude direct for prod LLM calls; free models through the Worker gateway [LLM](decisions/2026-10-27-claude-direct.md). Blocked pages climb a fetch ladder in batch [ladder](decisions/2026-10-18-fetch-ladder.md). Pushes wake loops, slow polls are the net [push](decisions/2026-10-11-push-wakes-poll-nets.md), [social](decisions/2026-10-12-social-push-door.md); planned: each push a row first [inbound](decisions/2026-12-02-inbound-events.md). Mail by Gmail API or SMTP/IMAP per sender [mail](decisions/2026-10-04-routed-mail-transport.md). A client's mailbox through an admin-trusted app, polled [mail access](decisions/2026-10-07-mail-trusted-app.md). Wise polled read-only [Wise](decisions/2026-10-15-wise-billing.md). Self-hosted Documenso and Listmonk [e-sign](decisions/2026-10-21-documenso-esign.md), [newsletter](decisions/2026-10-21-listmonk-postback.md); own booking [calendar](decisions/2026-10-06-own-calendar.md). Client webhooks signed and retried [webhooks](decisions/2026-10-07-webhooks-out.md). Username probe on the box, residential per site [probe](decisions/2026-11-30-username-probe.md).
 - **AQ-14 Caps** Daily caps: code defaults, `limits` rows override [limits](decisions/2026-10-26-limits-in-postgres.md). Mac host budget: Chromes, `claude` runs, free memory [host agent](decisions/2026-11-30-host-agent.md).
 - **AQ-15 Secrets** Prod env in one SSM SecureString read at cold start (`docs/operations.md`). A client's keys sealed in `client_secrets`; only the worker opens them [key store](decisions/2026-10-07-sealed-key-store.md). Wren's vault keys mirrored with no secret [mirror](decisions/2026-10-19-vault-key-mirror.md). One-time links share a login [links](decisions/2026-10-06-credential-links.md).
-- **AQ-16 Human approval** A browser publish is `irreversible`: autobrowse's gate holds it for a yes [content](decisions/2026-09-21-content-port.md). Replies wait in To approve, armed up to the last click [social](decisions/2026-10-12-social-push-door.md). `effect` and `money` stay with admins [grants](decisions/2026-10-06-scoped-grants.md). Publishing a workflow with Send webhook needs an admin and its id typed back [webhooks](decisions/2026-10-07-webhooks-out.md). An unmatched Wise credit waits for William [Wise](decisions/2026-10-15-wise-billing.md). A `decide` gate needs his yes [decide](decisions/2026-10-16-decide-seam.md).
+- **AQ-16 Human approval** A browser publish is `irreversible`: autobrowse's gate holds it for a yes [content](decisions/2026-09-21-content-port.md). Replies wait in To approve, armed up to the last click [social](decisions/2026-10-12-social-push-door.md). `effect` and `money` stay with admins [grants](decisions/2026-10-06-scoped-grants.md). Publishing a workflow with Send webhook needs an admin and its id typed back [webhooks](decisions/2026-10-07-webhooks-out.md). An unmatched Wise credit waits for William [Wise](decisions/2026-10-15-wise-billing.md). A `decide` gate needs his yes [decide](decisions/2026-10-16-decide-seam.md). A risky agent act stops for a person's yes in the portal [gate](decisions/2026-11-11-gate-at-the-act.md); its writes undo per line [change log](decisions/2026-11-11-agent-change-log.md).
 
 ## Run and change
 
@@ -43,15 +43,27 @@ Each card in `decisions/` is one hard-to-change choice (an ADR). This page is th
 
 ## Portal live updates
 
-- **RQ-1 Source and format** GAP: batch pending.
-- **RQ-2 Transport** GAP: batch pending.
-- **RQ-3 Viewer** GAP: batch pending.
-- **RQ-4 Idle cost** GAP: batch pending.
-- **RQ-5 Lag** GAP: batch pending.
-- **RQ-6 Input back** GAP: batch pending.
-- **RQ-7 Who may connect** GAP: batch pending.
-- **RQ-8 Viewer crash** GAP: batch pending.
-- **RQ-9 Attention** GAP: batch pending.
+Two streams: topic hints to open tabs, and the agent chat between a tab and the `claude` CLI.
+
+- **RQ-1 Source and format** Table triggers `pg_notify('wren_live')` after commit; the box LISTENs and posts topic slugs, never data [live topics](decisions/2026-11-08-live-topics.md). Chat: the CLI's stream-json frames, unmodified [relay](decisions/2026-11-04-claude-relay.md).
+- **RQ-2 Transport** HMAC-signed webhook into a `LiveRoom` Durable Object; tabs hold a WebSocket to it [live topics](decisions/2026-11-08-live-topics.md). Chat: the tab's SDK `query()` connects to a local WebSocket relay [relay](decisions/2026-11-04-claude-relay.md).
+- **RQ-3 Viewer** The portal, a React page on a Cloudflare Worker; `useCall({live})` refetches on a hint [live topics](decisions/2026-11-08-live-topics.md). Chat: assistant-ui thread in a docked shell panel [thread](decisions/2026-11-04-assistant-ui-thread.md), [panel](decisions/2026-11-04-docked-agent-panel.md).
+- **RQ-4 Idle cost** Hibernating WebSockets: an idle tab costs nothing; no timers [live topics](decisions/2026-11-08-live-topics.md). The relay runs one `claude` child only while a chat is open [relay](decisions/2026-11-04-claude-relay.md).
+- **RQ-5 Lag** Under 1 s. A hint carries no payload, so nothing queues; duplicates are harmless; a missed hint costs only delay [live topics](decisions/2026-11-08-live-topics.md).
+- **RQ-6 Input back** Chat turns and permission answers go up the relay; the page cannot widen its setup [relay](decisions/2026-11-04-claude-relay.md). A person's yes comes only from the portal, never the agent [gate](decisions/2026-11-11-gate-at-the-act.md). Agent writes carry chat and turn ids [change log](decisions/2026-11-11-agent-change-log.md).
+- **RQ-7 Who may connect** Topics: same origin, sign-in token in `Sec-WebSocket-Protocol`, never the demo [live topics](decisions/2026-11-08-live-topics.md). Relay: 127.0.0.1, Origin allow list, sign-in token checked by `can(run)` on every app the setup names [relay](decisions/2026-11-04-claude-relay.md), [anton](decisions/2026-11-30-one-agent-setup.md).
+- **RQ-8 Viewer crash** Topics: a tab refetches on reconnect and on focus [live topics](decisions/2026-11-08-live-topics.md). Chat: the session is stored; reopening resumes it with history [relay](decisions/2026-11-04-claude-relay.md).
+- **RQ-9 Attention** N/A: hints refresh data in place; a marked batch holds new data behind a Show bar instead of swapping it [live topics](decisions/2026-11-08-live-topics.md).
+
+## UI
+
+- **R-1 Component kit** shadcn/ui on Base UI with Tailwind v4, one shared part per job in `@wren/ui` [kit](decisions/2026-10-03-shadcn-on-base-ui.md). TanStack Router and Table, React Hook Form [libs](decisions/2026-10-16-tanstack-and-rhf.md).
+- **R-2 Lists and records** Declarative records: `defineRecord` plus a SQL view; `serveRecords` builds every list, detail and export query [records](decisions/2026-10-03-declarative-records.md).
+- **R-3 Design source of truth** The design artifacts; the gate compares computed styles with the artifact's [artifact](decisions/2026-10-21-artifact-spec.md). Raycast light is the base look; glass is Wren's own layer [look](decisions/2026-11-28-raycast-light-base.md).
+- **R-4 Navigation** Places by object; products are grants over them [places](decisions/2026-11-04-lean-places.md). Wren's workspace: top-bar pills plus More [pills](decisions/2026-11-26-top-nav-pills.md), drafted as Storybook stories first [drafts](decisions/2026-11-26-redesign-drafts.md).
+- **R-5 UI tests** Storybook stories run as Vitest browser tests: render, `play`, axe; no pixel compare [stories](decisions/2026-10-17-stories-as-tests.md).
+- **R-6 Request budget** Static assets skip the Worker; one pulse a minute, only while the tab is visible [budget](decisions/2026-10-14-portal-request-budget.md). Speed: p50/p90/p99 per route from real calls [speed](decisions/2026-11-13-speed-from-traffic.md).
+- **R-7 Explorer** One home path per item plus typed edges [paths](decisions/2026-11-12-home-paths-and-edges.md); an adapter per root runs where its data lives [adapters](decisions/2026-11-12-adapter-where-data-lives.md); Orrery lifts edges to open boxes [lift](decisions/2026-11-12-lift-in-orrery.md).
 
 ## Timeline
 
@@ -70,5 +82,11 @@ Each card in `decisions/` is one hard-to-change choice (an ADR). This page is th
 ### Trust
 
 - 2026-10-05 [RBAC: three fixed roles per side, one `can()` check per route](decisions/2026-10-05-fixed-roles.md) → 2026-10-06 [Scoped grants: roles are grant bundles over client, app, channel, record](decisions/2026-10-06-scoped-grants.md) (current)
+
+### UI
+
+- 2026-10-17 [Ladle: a lightweight story workbench for `@wren/ui`](decisions/2026-10-17-ladle-stories.md) → 2026-10-17 [Storybook + Vitest browser: every story is a render, play, axe test](decisions/2026-10-17-stories-as-tests.md) (current)
+- 2026-11-04 [Setup records: one agent setup per product, gated by app grants](decisions/2026-11-04-setup-per-product.md) → 2026-11-30 [One `anton` setup: skills route implicitly; the setup needs every app grant](decisions/2026-11-30-one-agent-setup.md) (current)
+- 2026-11-26 [Theme tokens: Raycast light as an opt-in look for Wren's workspace](decisions/2026-11-26-raycast-showcase-look.md) → 2026-11-28 [Theme tokens: Raycast light is the base; glass is Wren's layer](decisions/2026-11-28-raycast-light-base.md) (current)
 
 <!-- /timeline -->
