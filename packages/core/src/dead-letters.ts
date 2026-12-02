@@ -192,7 +192,7 @@ interface DeadLetterPass {
 }
 
 /** A subject letter's handle: `dead:<rt.dead_subjects id>`. */
-export const deadKey = (id: string | number) => `dead:${id}`;
+const deadKey = (id: string | number) => `dead:${id}`;
 const deadIdOf = (l: Pick<DeadLetterRow, "invocationId">) =>
   l.invocationId.startsWith("dead:") ? l.invocationId.slice(5) : null;
 
@@ -200,7 +200,7 @@ const deadIdOf = (l: Pick<DeadLetterRow, "invocationId">) =>
 const noTable = (e: unknown) => (e as { code?: string })?.code === "42P01";
 
 /** The runtime's open dead rows as letters. */
-export function deadLetterOf(d: DeadRow): typeof deadLetters.$inferInsert {
+function deadLetterOf(d: DeadRow): typeof deadLetters.$inferInsert {
   return {
     kind: "subject",
     invocationId: deadKey(d.id),
@@ -216,7 +216,7 @@ export function deadLetterOf(d: DeadRow): typeof deadLetters.$inferInsert {
 }
 
 /** File each open dead row once; end the subject letters whose row closed. */
-export async function fileDeadSubjects(
+async function fileDeadSubjects(
   main: Db,
   now: Date,
 ): Promise<{ open: number; filed: number; cleared: number }> {

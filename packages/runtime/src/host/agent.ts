@@ -77,8 +77,8 @@ export function maxAttempts(retry: unknown): number | undefined {
 }
 
 /** `EX_DATAERR`: a known outcome, ends now. `EX_TEMPFAIL`: a short glitch, backoff, no strike. */
-export const EXIT_KNOWN = 65;
-export const EXIT_GLITCH = 75;
+const EXIT_KNOWN = 65;
+const EXIT_GLITCH = 75;
 
 /**
  * A failed run's finish body (designs/2026-12-01-subject-dead-letters.md): class by exit code
