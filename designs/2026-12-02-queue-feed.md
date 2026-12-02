@@ -19,7 +19,7 @@ Words: **paused** = the machine claims nothing (host). **held** = one queue item
 
 1. The host agent pauses on CPU load on purpose and says why.
 2. The hub shows: the host line (running, or paused and why), the careers status, the next 5 items with each hold, and on expand the whole queue.
-3. The hub page gets changes by push. The hub stats the feed files once a second (the `settings.json` pattern) and pushes a change to the page. No 60 s poll.
+3. The hub page gets changes by push. The hub checks the feeds folder once a second (the `settings.json` pattern) and pushes a change to the page. No 60 s poll. With no change it costs one `stat` a second.
 4. The queue shows up sparsely in the split-view timelapse (William 2026-12-02).
 
 ## Non-goals
@@ -111,18 +111,15 @@ The list order is the scan's order. A row sent earlier can run after a later row
 
 ### 4. Hub (autobrowse)
 
-- `hub_mac.rs` `tick` (once a second) stats each `*.json` in the feeds folder, as `reprefs` does for `settings.json`. On an mtime change it reads the file and sends `{"t": "feeds", …}` through `page()`.
+- `hub_mac.rs` `tick` (once a second) stats the feeds folder only, as `reprefs` does for `settings.json`. A write (tmp file, then rename) changes the folder's mtime. Only on a folder change does it stat each `*.json`, read the files whose mtime changed and send `{"t": "feeds", …}` through `page()`. Cost with no change: one `stat` a second, no file read, no page message.
+- Stale needs no file change. The page computes it from `updatedAt` and `everySec` on its own once-a-minute clock.
 - `hub.html`: a "Queues" section in the sidebar. The host line on top: "running", or "paused: Mac busy: load 38 (limit 20)". Then the careers block: the status counts, the next 5 with hold words and a live countdown where `until` is set, and "Show all (1,897)".
 - "Show all": plain rows with `content-visibility: auto`. No virtual list.
 - Stale: a grey "stale since 14:02" line, never old data shown as live.
 - UI follows the ui-design skill (states: no folder, one feed, stale, paused, held, long queue, long names, unknown `v`). No colored left stripes. The hub never takes focus or raises a window ("Make sure it never alt tabs my screen", William).
 - A running hub keeps its old page. After merge: `autobrowse hub --restart`.
 
-When is it on screen? The hub quits 30 s after its last session unless a person opened it (`hub_mac.rs` `idle()`). A paused agent starts no runs, so the hub quits. Owner decision, open:
-
-- (a) Visible only while the hub is open by hand. No change.
-- (b) `idle()` returns false while `host.json` is fresh and paused. The hub stays up behind the front app and shows why. It never raises.
-- (c) A menu-bar status item. New UI surface.
+When is it on screen? The hub quits 30 s after its last session unless a person opened it (`hub_mac.rs` `idle()`). A paused agent starts no runs, so today the hub would quit. Decided (William 2026-12-02, option b): `idle()` returns false while `host.json` is fresh and its state is `paused`. The hub stays up behind the front app and shows why. It never raises or takes focus. It quits as before once the host runs again and no session is left. Rejected: (a) visible only while open by hand (repeats the 12-02 problem); (c) a menu-bar item (new UI surface).
 
 ### 5. Timelapse (careers)
 
@@ -151,4 +148,5 @@ One implementer at a time, each in its own worktree.
 ## Decision log
 
 - 2026-12-02: probe = long-lived `autobrowse load --every` child (A); transport = atomic feed files + fs.watch (A); full queue in a separate file, read only while expanded. William approved the feature and push over poll.
-- 2026-12-02: goldfish review: 45 findings (critic 15, reader 15, zoom-out 8 + verdicts), 30 applied, 15 rejected or merged. Changes: hub = `hub_mac.rs` + `hub.html` with a stat in `tick`; probe child dropped for a CPU check before the CLI probe, with resume threshold and pause for Chrome and Claude pools only; one file per producer, no coalescing; queue defined as the scan's `rows`; `until` only for the Ashby gap; no npm release. Added the timelapse queue card (William). Open: when the hub is on screen ((a), (b) or (c)); goal 3 as "stat once a second, push to the page".
+- 2026-12-02: goldfish review: 45 findings (critic 15, reader 15, zoom-out 8 + verdicts), 30 applied, 15 rejected or merged. Changes: hub = `hub_mac.rs` + `hub.html` with a stat in `tick`; probe child dropped for a CPU check before the CLI probe, with resume threshold and pause for Chrome and Claude pools only; one file per producer, no coalescing; queue defined as the scan's `rows`; `until` only for the Ashby gap; no npm release. Added the timelapse queue card (William). Open: none.
+- 2026-12-02: William: the hub stays up while the host is paused (b). Folder stat once a second, files read only on change ("make sure it's cheap"; the call was left to Claude).
