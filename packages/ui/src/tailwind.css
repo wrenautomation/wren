@@ -167,7 +167,7 @@
   --ui-raise:
     0 0 0 1px var(--ui-hair), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px rgb(20 30 60 / 0.06);
   --ui-float: var(--ui-raise); /* popovers, menus, the hover text */
-  --ui-float-paper: var(--ui-paper); /* a card that floats over cards (the batch hover card) */
+  --ui-float-paper: color-mix(in srgb, var(--ui-focus) 5%, color-mix(in srgb, var(--ui-ink) 3%, var(--ui-paper))); /* a card over white cards (the batch hover card): a faint blue pane, never the tiles' white */
   --ui-drop: rgb(10 20 40 / 0.22); /* its long fall: v116 --orb-drop */
   --ui-shadow: var(--ui-raise); /* dialogs, sheets, the record panel */
   /* The sidebar's ground, inside the window: between the canvas and the paper. */
