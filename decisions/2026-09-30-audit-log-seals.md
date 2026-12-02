@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-Every database. Insert logs the key; update the changed columns, old and new; delete the whole old row. Actor from the session (`acting.ts`). Rows are sealed in chained hashes, so an edit shows. Machine-written tables are left out (10-06).
+Every database. Insert logs the key; update the changed columns, old and new; delete the whole old row. Actor from the session (`acting.ts`). Rows form a hash chain (tamper-evident log), so an edit shows. Machine-written tables are left out (10-06).
 
 ## When to switch
 

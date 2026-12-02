@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-`vendorKey(db, client, vendor)` answers own or managed. Own with no key is refused; it never falls back to Wren's key. A key is read inside the step that spends it and never returned from it, so the journal never holds it. Own-key calls go straight to the vendor from the worker, in autobrowse's response shape, because a call into autobrowse journals its input. Every call writes a `vendor_usage` row.
+`vendorKey(db, client, vendor)` answers own (BYOK) or managed. Own with no key is refused; it never falls back to Wren's key. A key is read inside the step that spends it and never returned from it, so the journal never holds it. Own-key calls go straight to the vendor from the worker, in autobrowse's response shape, because a call into autobrowse journals its input. Every call writes a `vendor_usage` row.
 
 ## When to switch
 

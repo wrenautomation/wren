@@ -21,7 +21,7 @@ Mac jobs started Chromes and `claude` runs with no shared limit on a 16 GB Mac.
 
 ## Choice
 
-One agent per machine (the kubelet's job). Claims only when Chromes ≤ 3, `claude` runs under cap and free memory ≥ 25%. One run per posting per stage. Kills orphans. A lost lease on Mac sleep re-claims with no failure counted.
+One agent per machine (the kubelet's job). Admission control: claims only when Chromes ≤ 3, `claude` runs under cap and free memory ≥ 25%. One run per posting per stage. Kills orphans. A lost lease on Mac sleep re-claims with no failure counted.
 
 ## When to switch
 

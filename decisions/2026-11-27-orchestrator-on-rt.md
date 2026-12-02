@@ -22,7 +22,7 @@ Six control planes (rt, unit holds, profile reserves, launchd, toggle.sh, SQLite
 
 ## Choice
 
-One table is the truth; workers claim only through it (fenced UPDATE). `rt.schedules` + a scheduler on the box (30 s, croner, under an advisory transaction lock). `rt.pauses` acts per layer: a loop pass returns early, a unit hold skips a part, the door refuses a held desk call at claim. `wren jobs list|pause|resume|trace`.
+One table is the truth; workers claim only through it (fenced UPDATE). `rt.schedules` + a scheduler on the box (30 s, croner, leader-elected by an advisory transaction lock). `rt.pauses` acts per layer: a loop pass returns early, a unit hold skips a part, the door refuses a held desk call at claim. `wren jobs list|pause|resume|trace`.
 
 ## When to switch
 

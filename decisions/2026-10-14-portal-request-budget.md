@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-`run_worker_first = ["/*", "!/assets/*"]`: hashed assets serve from the edge, immutable for a year. Prefs, `me`, record types and saved views read once per load from a shared copy. One pulse a minute replaces the per-page timers, sent only while the tab is visible and focused. Scan and shot scripts refuse a prod host. Worker logs at 10% sampling.
+`run_worker_first = ["/*", "!/assets/*"]`: fingerprinted assets serve from the edge, `Cache-Control: immutable` for a year. Prefs, `me`, record types and saved views read once per load from a shared copy. One pulse a minute replaces the per-page timers, sent only while the tab is visible and focused. Scan and shot scripts refuse a prod host. Worker logs at 10% sampling.
 
 ## When to switch
 

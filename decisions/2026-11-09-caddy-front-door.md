@@ -22,7 +22,7 @@ One public way in once Restate's ingress was gone, with no lost or doubled call 
 
 ## Choice
 
-`api.wrenautomation.com`: TLS, the bearer (names a grant in `X-Wren-Grant`), `lb_policy first` over slot doors 9090/9091 on health. A POST retries only when Caddy could not connect. Reload, not restart, on a Caddyfile change.
+`api.wrenautomation.com`: TLS, the bearer (names a grant in `X-Wren-Grant`), `lb_policy first` over blue-green slot doors 9090/9091: active-passive failover on health checks. A POST retries only when Caddy could not connect. Reload, not restart, on a Caddyfile change.
 
 ## When to switch
 

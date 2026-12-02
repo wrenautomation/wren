@@ -21,7 +21,7 @@ Loops polled every 2–5 min; most passes found nothing (5,263 empty inbox passe
 
 ## Choice
 
-Gmail: `users.watch` → Pub/Sub → phone Worker `/webhooks/gmail` → `InboxPush` runs a pass now; the poll drops to a 30-min net. Text and reach senders wake on a queued row and sleep to the next due. The event is never trusted to arrive.
+Gmail: `users.watch` → Pub/Sub → phone Worker `/webhooks/gmail` → `InboxPush` runs a pass now; the poll drops to a 30-min reconciliation poll. Text and reach senders wake on a queued row and sleep to the next due. The event is never trusted to arrive.
 
 ## When to switch
 

@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-Rows in main's `client_secrets`. A fresh AES-256-GCM data key per value, sealed for the store's X25519 public key. The sign-in Lambda holds the public key and can only seal; the worker holds the private key (SSM `/wren/prod/keystore`). The browser posts a key to the Worker, never to the runtime; the handler gets a `ks_…` ref. Every read and write adds a `client_secret_events` row, never the value.
+Rows in main's `client_secrets`. Envelope encryption: a fresh AES-256-GCM data key per value, sealed for the store's X25519 public key. The sign-in Lambda holds the public key and can only seal; the worker holds the private key (SSM `/wren/prod/keystore`). The browser posts a key to the Worker, never to the runtime; the handler gets a `ks_…` ref. Every read and write adds a `client_secret_events` row, never the value.
 
 ## When to switch
 

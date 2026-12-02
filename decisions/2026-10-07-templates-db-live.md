@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-`templates` + `template_versions` in every database, text rows. `packages/templates/defaults` seed new installs. Each edit is a version with author and audit; a stale base conflicts. Stats per version and variant on every channel. Offers stay in code: the lander reads a snapshot.
+`templates` + `template_versions` in every database, text rows. `packages/templates/defaults` seed new installs. Each edit is a version with author and audit; optimistic concurrency: a stale base conflicts. Stats per version and variant on every channel. Offers stay in code: the lander reads a snapshot.
 
 ## When to switch
 

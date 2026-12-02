@@ -22,7 +22,7 @@ Every production LLM call must land, capped at $200 a month.
 
 ## Choice
 
-`makeLlm` is the one door. Prod `WREN_LLM=anthropic:haiku`; `effort` and adaptive thinking pass through. The dollar cap is the Anthropic console's workspace limit, one key per caller. The Worker keeps `free` (OpenRouter `:free`), `cohere`, and Gemini embeddings until they move. A client's own key goes to its provider (`llmForKey`).
+`makeLlm` is the one LLM facade. Prod `WREN_LLM=anthropic:haiku`; `effort` and adaptive thinking pass through. The dollar cap is the Anthropic console's workspace limit, one key per caller. The Worker keeps `free` (OpenRouter `:free`), `cohere`, and Gemini embeddings until they move. A client's own key goes to its provider (`llmForKey`).
 
 ## When to switch
 

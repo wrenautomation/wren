@@ -22,7 +22,7 @@ A slow `autobrowse load` probe on a busy Mac stalled the careers queue for 40 mi
 
 ## Choice
 
-Pause browser and Claude pool claims above 2.0 load per core; resume below 1.6. Small Node pools still claim. `admit()` stays pure and reports a `why`. Built 12-02, not installed. Hold reasons and the queue go to feed files the hub reads: not built.
+Admission control with hysteresis: pause browser and Claude pool claims above 2.0 load per core; resume below 1.6. Small Node pools still claim. `admit()` stays pure and reports a `why`. Built 12-02, not installed. Hold reasons and the queue go to feed files the hub reads: not built.
 
 ## When to switch
 

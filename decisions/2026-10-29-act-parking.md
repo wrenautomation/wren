@@ -21,7 +21,7 @@ A failed like or follow left the post unmarked, so each pass retried it: one tar
 
 ## Choice
 
-Ranked: no repeat sends to one person, a broken flow stops the same day, least new surface. Park after `ACT_TRIES` (2) failures. `ACT_BREAK` (3) failures in a row, or a login or block code, hold `<platform> <act>` until UTC midnight, when the caps reset. A `cap 0` answer holds the same way.
+Ranked: no repeat sends to one person, a broken flow stops the same day, least new surface. Park after `ACT_TRIES` (2) failures. `ACT_BREAK` (3) failures in a row, or a login or block code, open a circuit breaker on `<platform> <act>` until UTC midnight, when the caps reset. A `cap 0` answer holds the same way.
 
 ## When to switch
 

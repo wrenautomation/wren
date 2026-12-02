@@ -15,7 +15,7 @@ One folder tree across Weaver chats and runs and Vireo subjects.
 
 ## Options
 
-- A: one tree in wren Postgres, links by `(kind, ref)` (picked).
+- A: one tree in wren Postgres, links by polymorphic association `(kind, ref)` (picked).
 - B: a `folder` field in each product: 3 trees drift.
 - C: a file beside the relay's index: not atomic, not backed up.
 - D: A plus the chat and run indexes in Postgres: copies of each index.

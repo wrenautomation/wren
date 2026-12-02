@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-Meta and Google Business Profile post to the phone Worker; it checks the signature and sends to `SocialPush`, keyed by the body digest. `SocialPushed/<owner>` keeps a pending set and wakes that owner's `SocialWatch`: one pass per burst. The pass reads the comment itself; the webhook is a hint. For X, LinkedIn and Reddit, autobrowse keeps one tab open and reads the unread count in its title. A reply waiting for a yes is armed in the browser up to the last click.
+Meta and Google Business Profile post to the phone Worker; it checks the signature and sends to `SocialPush`, with the body hash as idempotency key. `SocialPushed/<owner>` keeps a pending set and wakes that owner's `SocialWatch`: request coalescing, one pass per burst. The pass reads the comment itself; the webhook is a hint. For X, LinkedIn and Reddit, autobrowse keeps one tab open and reads the unread count in its title. A reply waiting for a yes is armed in the browser up to the last click.
 
 ## When to switch
 

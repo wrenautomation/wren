@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-One port (`publish`, `list`, `metrics`, `comments`, `reply`). autobrowse serves each site under its official REST shape (`sites`): the API when it holds a token, a Playwright flow when not. Callers never know which; each row stores `fetchedWith` (`api|browser`). A publish is `irreversible`: autobrowse's gate holds a browser post for a yes. Replaces the 09-17 spec's "nothing touches linkedin.com from code".
+One port (`publish`, `list`, `metrics`, `comments`, `reply`). autobrowse serves each site under its official REST shape (`sites`): a facade: the API when it holds a token, else a Playwright fallback. Callers never know which; each row stores `fetchedWith` (`api|browser`). A publish is `irreversible`: autobrowse's gate holds a browser post for a yes. Replaces the 09-17 spec's "nothing touches linkedin.com from code".
 
 ## When to switch
 

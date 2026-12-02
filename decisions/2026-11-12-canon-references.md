@@ -22,7 +22,7 @@ The portal must list and walk Canon's 10.6k files; git stays the one truth.
 
 ## Choice
 
-The Postgres index holds no fact git lacks and rebuilds from git. The phone Worker checks the signature and queues `CanonIndexSync/<repo>` keyed by delivery id. The box fetches a bare clone and syncs files changed since the last head; an hourly pass heals misses.
+The Postgres index holds no fact git lacks and rebuilds from git. The phone Worker checks the signature and queues `CanonIndexSync/<repo>` keyed by delivery id. The box fetches a bare clone and syncs files changed since the last head; an hourly reconciliation poll heals misses.
 
 ## When to switch
 

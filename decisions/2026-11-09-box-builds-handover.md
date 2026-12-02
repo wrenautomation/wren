@@ -22,7 +22,7 @@ A box slot must learn it was superseded without Restate's admin API.
 
 ## Choice
 
-Each slot upserts its build and start time; the newest takes new rows; the old one finishes its own rows and stands down. A failed new build hands back when the live slot restarts.
+Each slot upserts its build and start time; the newest takes new rows; the old one drains its own rows and stands down. A failed new build hands back when the live slot restarts.
 
 ## When to switch
 

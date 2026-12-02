@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-The Mac seals `{label, fields}` with AES-GCM under a fresh key and stores only ciphertext in Workers KV (TTL 10 min default, up to 7 days). The key rides in the `#fragment`, which no server sees. GET shows the page; a POST takes the ciphertext once and deletes it, so link previews cannot burn it. Operator sign-in needed unless minted `--open`. The mint is HMAC-signed and refused after 5 min. Drops (`/u/`) run the same shape the other way.
+The Mac seals `{label, fields}` with AES-GCM under a fresh key and stores only ciphertext in Workers KV (TTL 10 min default, up to 7 days). The key rides in the `#fragment`, which no server sees. GET shows the page; a POST takes the ciphertext once and deletes it (burn-after-read), so link previews cannot burn it. Operator sign-in needed unless minted `--open`. The mint is HMAC-signed and refused after 5 min. Drops (`/u/`) run the same shape the other way.
 
 ## When to switch
 

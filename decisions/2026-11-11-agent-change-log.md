@@ -23,7 +23,7 @@ Show what the agent changed in a chat, and undo it, without code per command.
 
 ## Choice
 
-The relay writes `{chat, turn, by}` to a per-child file; the CLI sets `wren.chat` and `wren.turn` as connection parameters, and `audit_row()` stores them. The Changes list filters `audit_changes` by chat. Undo runs per line in one serializable transaction and refuses when the row changed since. Past seals still verify.
+The relay writes `{chat, turn, by}` to a per-child file; the CLI sets `wren.chat` and `wren.turn` as connection parameters, and `audit_row()` stores them. The Changes list filters `audit_changes` by chat. Undo runs per line in one serializable transaction and refuses when the row changed since (optimistic concurrency check). Past seals still verify.
 
 ## When to switch
 

@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-An unknown outcome resends once (cap 2 tries) through the normal path, so caps count it; a refused send stays refused. Idempotency keys where the receiver takes one (Telnyx `Idempotency-Key`, email Message-ID): exactly once there. Webhook dedupe 7 days. Webhooks that fail to forward sit in Cloudflare KV and replay every 2 min under the same key. Accepted cost: one duplicate text, email, DM or post.
+An unknown outcome resends once (cap 2 tries) through the normal path, so caps count it; a refused send stays refused. Idempotency keys where the receiver takes one (Telnyx `Idempotency-Key`, email Message-ID): exactly once there. Idempotent receiver: webhook dedup window 7 days. Webhooks that fail to forward wait in a Cloudflare KV retry queue (store-and-forward) and replay every 2 min under the same key. Accepted cost: one duplicate text, email, DM or post.
 
 ## When to switch
 

@@ -21,7 +21,7 @@ Read-decide-write transactions double-posted; one level everywhere breaks queue 
 
 ## Choice
 
-Level 4 for read-decide-write (money, experiments, bookings, settings), with one retry helper. Level 3 read-only for reads whose numbers must agree. Level 2 for `SKIP LOCKED` claims, guarded updates, appends. Every transaction names its level through a helper; a test fails on a bare `.transaction(`. `idle_in_transaction_session_timeout` 2 min.
+Level 4 (Serializable) for read-decide-write (money, experiments, bookings, settings), with one retry helper. Level 3 (Repeatable Read) read-only for reads whose numbers must agree. Level 2 (Read Committed) for `SKIP LOCKED` claims, compare-and-swap updates, appends. Every transaction names its level through a helper; a test fails on a bare `.transaction(`. `idle_in_transaction_session_timeout` 2 min.
 
 ## When to switch
 

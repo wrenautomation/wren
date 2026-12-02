@@ -21,7 +21,7 @@ Bot walls (Cloudflare, Akamai, DataDome) block company pages in the crawl.
 
 ## Choice
 
-The crawl fails a block once and records `block_reason`. The render pass sends each blocked domain to autobrowse `web GET /fetch` once: `impit` (Chrome TLS fingerprint), then a stealth browser on the desk. `fetch_tiers` remembers each domain's tier; a domain that fails render is `dead` for 30 days. Capped at 40 ladder calls a run. wren keeps policy and record; autobrowse keeps the ladder.
+The crawl fails a block once and records `block_reason`. The render pass sends each blocked domain to autobrowse `web GET /fetch` once: `impit` (Chrome TLS fingerprint), then a stealth browser on the desk. `fetch_tiers` remembers each domain's tier; a domain that fails render is `dead` for 30 days (negative caching). Capped at 40 ladder calls a run. wren keeps policy and record; autobrowse keeps the ladder.
 
 ## When to switch
 

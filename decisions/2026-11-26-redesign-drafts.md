@@ -21,7 +21,7 @@ Move to v116's shape without clients seeing half-done work.
 
 ## Choice
 
-A `Redesign` Storybook root renders the real pages with the raycast look; new shapes go behind a prop. The portal moves place by place after William approves.
+A `Redesign` Storybook root renders the real pages with the raycast look; new shapes go behind a prop. The portal migrates by strangler fig, place by place, after William approves.
 
 ## When to switch
 

@@ -20,7 +20,7 @@ A client's tools must hear Wren's events, and workflows must call any API mid-ru
 
 ## Choice
 
-Signing per standardwebhooks.com (`webhook-id`, `webhook-timestamp`, `webhook-signature`); secret sealed, old secret valid 24 h after a rotate. 7 tries over ~21 h; only network, 408, 425, 429 and 5xx retry. Off after 5 days of failures. Event id = call + event + subject, so a retry delivers once. SSRF guard runs in the socket's own DNS lookup.
+Signing per standardwebhooks.com (`webhook-id`, `webhook-timestamp`, `webhook-signature`); secret sealed, old secret valid 24 h after a rotate. 7 tries over ~21 h; only network, 408, 425, 429 and 5xx retry. Off after 5 days of failures. Event id = call + event + subject, an idempotency key, so a retry delivers once. SSRF guard runs in the socket's own DNS lookup.
 
 ## When to switch
 

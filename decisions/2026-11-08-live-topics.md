@@ -22,7 +22,7 @@ A write anywhere must reach every open tab within a second, with no polling.
 
 ## Choice
 
-Writers are table triggers that `pg_notify('wren_live')` after commit; the box LISTENs and calls `tellLive(topics, {client})`. The portal Worker checks the HMAC and timestamp, then the room per site (`app`, `client:<id>`) fans out over hibernating WebSockets. A frame is a hint: `useCall({live})` refetches through the normal call. A missed push costs only delay: tabs refetch on reconnect and focus.
+Writers are table triggers that `pg_notify('wren_live')` after commit; the box LISTENs and calls `tellLive(topics, {client})`. The portal Worker checks the HMAC and timestamp, then the room per site (`app`, `client:<id>`) fans out over hibernating WebSockets. A frame is a thin event notification: `useCall({live})` refetches through the normal call. A missed push costs only delay: tabs refetch on reconnect and focus.
 
 ## When to switch
 

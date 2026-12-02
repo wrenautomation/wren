@@ -22,7 +22,7 @@ The next rebuild of social intake must lose no event and reply fast without burn
 
 ## Choice
 
-The door checks the signature, inserts the raw body into `inbound_events` keyed by the provider's event id, answers 2xx; NOTIFY wakes the worker. Replaces the in-memory `SocialPushHold`. One intake table and worker; each platform adds a signature check and an owner map. Each reconcile poll counts what no push announced. Not built.
+The door checks the signature, writes the raw body to the `inbound_events` inbox table, keyed by the provider's event id as idempotency key, and acks 2xx; NOTIFY wakes the worker. Replaces the in-memory `SocialPushHold`. One intake table and worker; each platform adds a signature check and an owner map. Each reconcile poll counts what no push announced. Not built.
 
 ## When to switch
 

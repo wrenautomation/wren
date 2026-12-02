@@ -21,7 +21,7 @@ sources: [designs/2026-11-01-loop-calls.md, designs/2026-10-11-push-not-poll.md]
 
 ## Choice
 
-Row triggers with `WHEN OLD IS DISTINCT FROM NEW` NOTIFY; the box wakes the owner's loop. Nets run slow (Segments 60 min) as the safety poll. Demo workspaces skip the nets. A pass reads the clock inside its run: 2 calls, not 3.
+Row triggers with `WHEN OLD IS DISTINCT FROM NEW` NOTIFY; the box wakes the owner's loop. Reconciliation polls run slow (Segments 60 min) as the net. Demo workspaces skip the nets. A pass reads the clock inside its run: 2 calls, not 3.
 
 ## When to switch
 

@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-Builds and not-live uploads run beside the gates. Nothing touches the box, the database or traffic until the gates pass. Then migrations, the box worker's new slot, a new Lambda version, and last the Cloudflare Workers, within seconds. Old rows finish on the build they started on. Undo is a new push; a failed box build hands back to the live slot.
+Builds and not-live uploads run beside the gates. Nothing touches the box, the database or traffic until the gates pass. Then migrations, the box worker's new blue-green slot, a new Lambda version, and last the Cloudflare Workers, within seconds. The old slot drains: rows finish on the build they started on. Undo is a new push; a failed box build hands back to the live slot.
 
 ## When to switch
 

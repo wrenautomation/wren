@@ -11,7 +11,7 @@ sources: [designs/2026-10-11-lake.md]
 ---
 ## Problem
 
-Query any table as it was on any day, and keep every row, without a warehouse service.
+Time-travel queries: any table as it was on any day, and keep every row, without a warehouse service.
 
 ## Options
 
