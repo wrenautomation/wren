@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-Every portal write goes through `WRITES`. One request id per press, kept in session storage and reused on retry or reload; the Worker turns it into the runtime's idempotency key, so the server runs it once. Optimistic list removals are an overlay dropped only after the server answers. Visibility, focus and online events resend lost calls and re-read. A box reads its press from the store, so a remount still shows its state. Sends are async request-reply: accept (202), then track.
+Every portal write goes through `WRITES`. One request id per press, kept in session storage and reused on retry or reload; the Worker turns it into the runtime's idempotency key, so the server runs it once. Optimistic list removals are an overlay dropped only after the server answers. Visibility, focus and online events resend lost calls and re-read. A box reads its press from the store, so a remount still shows its state. Sends are async request-reply: accept, then track.
 
 ## When to switch
 
