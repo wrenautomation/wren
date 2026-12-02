@@ -23,7 +23,7 @@ import {
   useHovers,
   videoClock,
 } from "@wren/ui";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../../api.js";
 import { FramesProvider, useFrames, WIDTHS } from "./live-page.js";
 import {
@@ -385,6 +385,43 @@ function PlayTogether({
 /** Rest this long on a tile before its card opens; the next tile then opens at once. */
 const HOVER_OPEN_MS = 250;
 const HOVER_CLOSE_MS = 150;
+const GLIDE_MS = 180;
+
+/**
+ * Tile to tile, the card glides: a transform from where it showed, so a side flip (Base UI swaps
+ * `left` for `right`, which no transition can run) moves too. Only while the content swaps: a
+ * scroll never drags it.
+ */
+function useGlide() {
+  return useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    let at = { x: el.offsetLeft, y: el.offsetTop };
+    let run: Animation | undefined;
+    const watch = new MutationObserver(() => {
+      const from = at;
+      at = { x: el.offsetLeft, y: el.offsetTop };
+      if (still.matches || !el.querySelector("[data-transitioning]")) return;
+      // mid-glide: from where it shows, not where it was set
+      const [sx = 0, sy = 0] = getComputedStyle(el)
+        .translate.split(" ")
+        .map((v) => Number.parseFloat(v) || 0);
+      const dx = from.x + sx - at.x;
+      const dy = from.y + sy - at.y;
+      run?.cancel();
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+      run = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
+        duration: GLIDE_MS,
+        easing: getComputedStyle(el).getPropertyValue("--ui-ease").trim() || "ease-out",
+      });
+    });
+    watch.observe(el, { attributes: true, attributeFilter: ["style"] });
+    return () => {
+      watch.disconnect();
+      run?.cancel();
+    };
+  }, []);
+}
 
 function PosterGrid({
   kind,
@@ -409,6 +446,7 @@ function PosterGrid({
   const videos = useRef(new Map<number, HTMLVideoElement>()).current;
   const hovers = useHovers();
   const card = useMemo(() => Pop.createHandle<number>(), []);
+  const glide = useGlide();
   // a score drag that leaves the card keeps it open
   const dragging = useRef(false);
   useEffect(() => {
@@ -482,15 +520,12 @@ function PosterGrid({
           return (
             <Pop.Portal>
               <Pop.Positioner
+                ref={glide}
                 side="right"
                 align="start"
                 sideOffset={8}
                 collisionPadding={16}
-                className={cx(
-                  "z-40 h-(--positioner-height) w-(--positioner-width)",
-                  // tile to tile, the card glides; only while the content swaps, so a scroll never drags it
-                  "transition-none duration-180 ease-(--ui-ease) has-[[data-transitioning]]:transition-[top,left,right,bottom] motion-reduce:transition-none",
-                )}
+                className="z-40 h-(--positioner-height) w-(--positioner-width)"
               >
                 <Pop.Popup
                   aria-label={s ? `#${at + 1}${s.name ? ` ${s.name}` : ""}` : undefined}
@@ -499,11 +534,12 @@ function PosterGrid({
                     if ((e.target as Element).closest("[data-slider]")) dragging.current = true;
                   }}
                   className={cx(
-                    "relative h-(--popup-height,auto) w-[380px] max-w-[calc(100vw-32px)] rounded-(--ui-radius-panel) bg-(--ui-float-paper) outline-none",
+                    "relative w-[380px] max-w-[calc(100vw-32px)] rounded-(--ui-radius-panel) bg-(--ui-float-paper) outline-none",
                     // over a tile of the same paper: the long drop says it floats (v116 .hc)
                     "shadow-[0_0_0_1px_var(--ui-hair),var(--ui-float),0_18px_48px_var(--ui-drop)]",
                     // in: grows from the tile's side; out: quicker
-                    "origin-(--transform-origin) transition-[opacity,scale,translate,height] duration-160 ease-(--ui-ease)",
+                    // a new tile's card takes its height at once: the crossfade covers it, and height is layout
+                    "origin-(--transform-origin) transition-[opacity,scale,translate] duration-160 ease-(--ui-ease)",
                     "data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-120",
                     // reduced motion: the fade only
                     "motion-safe:data-starting-style:scale-96 motion-safe:data-ending-style:scale-96 motion-reduce:transition-opacity",
