@@ -162,6 +162,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "media" {
   }
   # Post media: platforms fetch it at post time; later reads are rare (Glacier IR reads, all
   # buckets, Nov: 25 requests, 0.025 GB). Same move as cache/ (WA-1508).
+  # Watch: media/share/ (permanent public links) is in this rule; each CDN miss reads Glacier IR at
+  # $0.03/GB. A link that goes viral costs per miss; then split share/ out (William 12-01: note only).
   rule {
     id     = "media-glacier-ir-30d"
     status = "Enabled"
