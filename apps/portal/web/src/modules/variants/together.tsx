@@ -7,7 +7,15 @@
 
 import { type Span, toPlay, toSource } from "@william_jin/vireo/sync";
 import { cx } from "@wren/ui";
-import { createContext, type RefObject, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type RefObject,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 export type SyncMode = "off" | "moment" | "clock";
 
@@ -32,6 +40,9 @@ export class Together {
   /** Followers with our seek in flight. Not a count: a newer seek cuts off the old one, and only the last fires "seeked". A person's seek goes through take(), so any "seeked" here is ours. */
   private seeks = new Set<HTMLVideoElement>();
   private frame = 0;
+  /** Sound off for the batch: one switch, as on a feed. Followers stay muted either way. */
+  quiet = false;
+  private quiets = new Set<() => void>();
   private heads = new Set<(src: number | null) => void>();
 
   setMode(mode: SyncMode) {
@@ -41,7 +52,7 @@ export class Together {
       cancelAnimationFrame(this.frame);
       this.seeks.clear();
       for (const [id, m] of this.members) {
-        m.video.muted = false;
+        m.video.muted = this.quiet;
         this.markCut(m, false);
         // apart: only the leader keeps playing
         if (id !== this.leader && !m.video.paused) this.act(m.video, "pause");
@@ -61,6 +72,7 @@ export class Together {
   ) {
     const m: Member = { video, spans, setCut, cut: false };
     this.members.set(id, m);
+    if (this.mode === "off") video.muted = this.quiet;
     const on = (ev: Ev) => () => {
       if (ev === "seeked") {
         // no time match: a low-fps clip lands a frame off our target
@@ -104,6 +116,19 @@ export class Together {
     this.leader = id;
     this.alignAll();
   }
+
+  setQuiet(quiet: boolean) {
+    this.quiet = quiet;
+    for (const [id, m] of this.members)
+      if (this.mode === "off" || id === this.leader) m.video.muted = quiet;
+    for (const fn of this.quiets) fn();
+  }
+
+  /** useSyncExternalStore's subscribe */
+  onQuiet = (fn: () => void) => {
+    this.quiets.add(fn);
+    return () => void this.quiets.delete(fn);
+  };
 
   /** Playhead on the footage: lanes draw it each frame without a React render. */
   onHead(fn: (src: number | null) => void) {
@@ -149,7 +174,7 @@ export class Together {
   private alignAll() {
     const lead = this.lead();
     if (!lead) return;
-    lead.video.muted = false;
+    lead.video.muted = this.quiet;
     this.markCut(lead, false);
     for (const [id, m] of this.members) if (id !== this.leader) this.align(lead, m);
     this.emit();
@@ -214,23 +239,36 @@ function firstAfter(spans: readonly Span[], src: number): number | null {
 const TogetherCtx = createContext<Together | null>(null);
 export const TogetherProvider = TogetherCtx.Provider;
 
+const NO_SUB = () => () => {};
+
 /**
  * Joins a video to the batch's group. `cut`: its cut dropped the leader's moment. `lead`: a person
- * moved it, so it leads now.
+ * moved it, so it leads now. `quiet`: the batch's sound switch (no group: this clip's own).
  */
 export function useTogether(
   id: number,
   ref: RefObject<HTMLVideoElement | null>,
   spans: readonly Span[] | null,
-): { cut: boolean; lead: () => void } {
+): { cut: boolean; lead: () => void; quiet: boolean; setQuiet: (q: boolean) => void } {
   const group = useContext(TogetherCtx);
   const [cut, setCut] = useState(false);
+  const [own, setOwn] = useState(false);
+  const shared = useSyncExternalStore(group?.onQuiet ?? NO_SUB, () => group?.quiet ?? false);
   useEffect(() => {
     const v = ref.current;
     if (!group || !v) return;
     return group.join(id, v, spans, setCut);
   }, [group, id, ref, spans]);
-  return { cut, lead: () => group?.take(id) };
+  return {
+    cut,
+    lead: () => group?.take(id),
+    quiet: group ? shared : own,
+    setQuiet: (q) => {
+      if (group) return group.setQuiet(q);
+      if (ref.current) ref.current.muted = q;
+      setOwn(q);
+    },
+  };
 }
 
 /**

@@ -41,18 +41,25 @@ const SEEK_KEYS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowUp: 5,
   ArrowDown: -5,
+  PageUp: 10,
+  PageDown: -10,
 };
+
+/** A finger this far sideways scrubs; up or down first, the page scrolls. */
+const TOUCH_SLOP_PX = 6;
 
 /**
  * A seek bar's pointer and keys over a bare <video>: press or drag on `track`, arrows, Home/End.
  * The caller draws the bar and sets its aria values. A pressed `[data-start]` inside jumps there.
  */
-export function useSeek(
+function useSeek(
   video: RefObject<HTMLVideoElement | null>,
   track: RefObject<HTMLElement | null>,
   onSeek?: (t: number) => void,
 ) {
   const [drag, setDrag] = useState(false);
+  // a finger down, not yet a scrub or a tap
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const seek = (to: number) => {
     const v = video.current;
     if (!v || !Number.isFinite(v.duration) || !v.duration) return;
@@ -68,15 +75,36 @@ export function useSeek(
     onPointerDown: (e) => {
       const mark = (e.target as HTMLElement).dataset.start;
       if (mark) return seek(Number(mark));
+      if (e.pointerType === "touch") {
+        touch.current = { x: e.clientX, y: e.clientY };
+        return;
+      }
       e.currentTarget.setPointerCapture(e.pointerId);
       setDrag(true);
       seekAt(e.clientX);
     },
     onPointerMove: (e) => {
+      const t = touch.current;
+      if (t) {
+        if (Math.abs(e.clientX - t.x) <= Math.max(TOUCH_SLOP_PX, Math.abs(e.clientY - t.y))) return;
+        touch.current = null;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setDrag(true);
+        return seekAt(e.clientX);
+      }
       if (drag) seekAt(e.clientX);
     },
-    onPointerUp: () => setDrag(false),
-    onPointerCancel: () => setDrag(false),
+    onPointerUp: (e) => {
+      // a tap
+      if (touch.current) seekAt(e.clientX);
+      touch.current = null;
+      setDrag(false);
+    },
+    // the page took the finger: a scroll, no seek
+    onPointerCancel: () => {
+      touch.current = null;
+      setDrag(false);
+    },
     onKeyDown: (e) => {
       const v = video.current;
       if (!v) return;
@@ -92,6 +120,217 @@ export function useSeek(
 }
 
 const MARK = { good: "bg-(--ui-good)", bad: "bg-(--ui-bad)" } as const;
+
+/** bar: under a frame, the kit's inks. over: white on a still, thin until the pointer comes. */
+const TRACK = {
+  bar: {
+    root: "h-8 touch-none",
+    rail: "h-1.5 bg-(--ui-edge) group-focus-visible/seek:outline-2 group-focus-visible/seek:outline-(--ui-focus)",
+    hover: "bg-(--ui-ink-3)/35",
+    fill: "bg-(--ui-ink-3)",
+    knob: "bg-(--ui-ink) ring-2 ring-(--ui-paper) shadow-(--ui-float)",
+    tip: "bg-(--ui-ink) text-(--ui-paper)",
+  },
+  over: {
+    // a sideways drag scrubs, an up-down one scrolls the grid
+    root: "h-4 touch-pan-y pointer-coarse:h-7",
+    rail: "h-1.5 bg-white/30 origin-center",
+    hover: "bg-white/45",
+    fill: "bg-white",
+    knob: "bg-white shadow-[0_1px_4px_rgb(0_0_0/0.4)]",
+    tip: "bg-black/75 text-white",
+  },
+} as const;
+
+/**
+ * The seek track over a bare <video>: fill, knob, a time tip under the pointer, marks. Draws
+ * itself from the clip's events, per frame while it plays, without a render.
+ */
+export function SeekTrack({
+  video,
+  label,
+  tone = "bar",
+  marks = [],
+  onSeek,
+  className,
+}: {
+  video: RefObject<HTMLVideoElement | null>;
+  label: string;
+  tone?: keyof typeof TRACK;
+  marks?: readonly VideoMark[];
+  onSeek?: (t: number) => void;
+  className?: string;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const fill = useRef<HTMLSpanElement>(null);
+  const hover = useRef<HTMLSpanElement>(null);
+  const knob = useRef<HTMLSpanElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  const [dur, setDur] = useState(0);
+  const paint = () => {
+    const v = video.current;
+    const r = root.current;
+    if (!v || !r) return;
+    const d = Number.isFinite(v.duration) ? v.duration : 0;
+    const p = d ? Math.min(1, v.currentTime / d) : 0;
+    if (fill.current) fill.current.style.transform = `scaleX(${p})`;
+    if (knob.current) knob.current.style.transform = `translateX(${p * 100}%)`;
+    r.setAttribute("aria-valuemax", String(Math.round(d)));
+    r.setAttribute("aria-valuenow", String(Math.round(v.currentTime)));
+    r.setAttribute("aria-valuetext", `${videoClock(v.currentTime)} of ${videoClock(d)}`);
+  };
+  const { drag, props: seek } = useSeek(video, root, (t) => {
+    paint();
+    onSeek?.(t);
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: paint reads refs only
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    let f = 0;
+    const tick = () => {
+      paint();
+      f = requestAnimationFrame(tick);
+    };
+    const run = () => {
+      cancelAnimationFrame(f);
+      f = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      cancelAnimationFrame(f);
+      paint();
+    };
+    const length = () => {
+      setDur(Number.isFinite(v.duration) ? v.duration : 0);
+      paint();
+    };
+    const on: Record<string, () => void> = {
+      play: run,
+      pause: stop,
+      ended: stop,
+      seeked: paint,
+      timeupdate: paint,
+      loadedmetadata: length,
+      durationchange: length,
+    };
+    for (const [ev, fn] of Object.entries(on)) v.addEventListener(ev, fn);
+    length();
+    if (!v.paused) run();
+    return () => {
+      cancelAnimationFrame(f);
+      for (const [ev, fn] of Object.entries(on)) v.removeEventListener(ev, fn);
+    };
+  }, [video]);
+  // the time under the pointer: the tip and the faint fill up to it
+  const aim = (clientX: number) => {
+    const r = root.current?.getBoundingClientRect();
+    const t = tip.current;
+    if (!r?.width || !t || !dur) return;
+    const p = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    t.textContent = videoClock(p * dur);
+    // kept inside the track: the still clips what hangs out
+    const half = t.offsetWidth / 2;
+    t.style.transform = `translateX(${Math.min(r.width - half, Math.max(half, p * r.width)) - half}px)`;
+    if (hover.current) hover.current.style.transform = `scaleX(${p})`;
+  };
+  const at = (x: number) => `${dur ? (Math.min(Math.max(x, 0), dur) / dur) * 100 : 0}%`;
+  const look = TRACK[tone];
+  return (
+    <div
+      ref={root}
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(dur)}
+      aria-valuenow={0}
+      aria-valuetext="0:00"
+      data-drag={drag || undefined}
+      className={cx(
+        "group/seek relative flex min-w-10 cursor-pointer items-center outline-none",
+        tone === "over" &&
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+        look.root,
+        className,
+      )}
+      {...seek}
+      onPointerMove={(e) => {
+        seek.onPointerMove?.(e);
+        aim(e.clientX);
+      }}
+    >
+      <span
+        className={cx(
+          "relative block w-full overflow-hidden rounded-full outline-offset-4",
+          look.rail,
+          // thin at rest, full under the pointer: a transform, not a height
+          tone === "over" &&
+            "scale-y-50 transition-transform duration-120 ease-(--ui-ease) group-hover/seek:scale-y-100 group-focus-visible/seek:scale-y-100 group-data-drag/seek:scale-y-100 motion-reduce:transition-none",
+        )}
+      >
+        <span
+          ref={hover}
+          className={cx(
+            "absolute inset-0 origin-left opacity-0 group-hover/seek:opacity-100",
+            look.hover,
+          )}
+          style={{ transform: "scaleX(0)" }}
+        />
+        <span
+          ref={fill}
+          className={cx("absolute inset-0 origin-left", look.fill)}
+          style={{ transform: "scaleX(0)" }}
+        />
+      </span>
+      {marks.length > 0 && (
+        // over the rail, unclipped: a mark stands a little taller than the track
+        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2">
+          {marks.map((m) => (
+            // not a button: no control inside the slider (axe nested-interactive)
+            <span
+              key={m.id}
+              data-start={m.start}
+              className={cx(
+                "absolute -inset-y-0.5 min-w-1.5 cursor-pointer rounded-full",
+                m.live
+                  ? "min-w-1 bg-(--ui-live) opacity-55"
+                  : m.tone
+                    ? MARK[m.tone]
+                    : "bg-(--ui-link)",
+              )}
+              style={{ left: at(m.start), width: `calc(${at(m.end ?? m.start)} - ${at(m.start)})` }}
+            />
+          ))}
+        </span>
+      )}
+      {/* spans the track, moved by its own width: the knob rides a transform */}
+      <span
+        ref={knob}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ transform: "translateX(0%)" }}
+      >
+        <span
+          className={cx(
+            "absolute top-1/2 left-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[opacity,scale] duration-120 ease-(--ui-ease) motion-reduce:transition-none",
+            look.knob,
+            drag
+              ? "opacity-100"
+              : "scale-50 opacity-0 group-hover/seek:scale-100 group-hover/seek:opacity-100 group-focus-visible/seek:scale-100 group-focus-visible/seek:opacity-100",
+          )}
+        />
+      </span>
+      <span
+        ref={tip}
+        aria-hidden="true"
+        className={cx(
+          "pointer-events-none absolute bottom-full left-0 mb-1.5 rounded-[5px] px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums opacity-0 transition-opacity duration-120 group-hover/seek:opacity-100 group-data-drag/seek:opacity-100 pointer-coarse:hidden",
+          look.tip,
+        )}
+      />
+    </div>
+  );
+}
 /** The glass play mark over a still (put in a `group` button): one look for every sample. */
 export const PLAY_MARK =
   "flex size-14 items-center justify-center rounded-full bg-black/30 text-white shadow-[0_2px_12px_rgb(0_0_0/0.25)] ring-1 ring-white/35 backdrop-blur-md transition-[background-color,scale] duration-150 ease-(--ui-ease) group-hover:scale-105 group-hover:bg-black/45 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-(--ui-focus) group-active:scale-95 motion-reduce:transition-none";
@@ -133,7 +372,6 @@ export function Video({
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
   // set before any caller effect reads it
   useImperativeHandle(ref, () => video.current as HTMLVideoElement, []);
   const [playing, setPlaying] = useState(false);
@@ -142,7 +380,6 @@ export function Video({
   const [dur, setDur] = useState(0);
   const [muted, setMuted] = useState(false);
   const [full, setFull] = useState(false);
-  const { drag, props: seekProps } = useSeek(video, track, setT);
   const start = useRef(startAt);
   // the clip's own w/h: no bars; 16:9 until metadata
   const [ratio, setRatio] = useState(16 / 9);
@@ -159,7 +396,6 @@ export function Video({
     if (v.paused) void v.play().catch(() => {});
     else v.pause();
   };
-  const at = (s: number) => `${dur ? (Math.min(Math.max(s, 0), dur) / dur) * 100 : 0}%`;
   const time = (e: { currentTarget: HTMLVideoElement }) => {
     setT(e.currentTarget.currentTime);
     onTime?.(e.currentTarget.currentTime);
@@ -239,53 +475,7 @@ export function Video({
         <span className="shrink-0 px-1 text-[12px] text-(--ui-ink-2) tabular-nums">
           {videoClock(t)} / {videoClock(dur)}
         </span>
-        <div
-          ref={track}
-          role="slider"
-          tabIndex={0}
-          aria-label="Seek"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(dur)}
-          aria-valuenow={Math.round(t)}
-          aria-valuetext={`${videoClock(t)} of ${videoClock(dur)}`}
-          className="group mx-3 flex h-8 min-w-10 flex-1 cursor-pointer touch-none items-center outline-none"
-          {...seekProps}
-        >
-          <div className="relative h-1.5 w-full rounded-full bg-(--ui-edge) outline-offset-4 group-focus-visible:outline-2 group-focus-visible:outline-(--ui-focus)">
-            <div
-              className="absolute inset-y-0 left-0 rounded-full bg-(--ui-ink-3)"
-              style={{ width: at(t) }}
-            />
-            {marks.map((m) => (
-              // not a button: no control inside the slider (axe nested-interactive)
-              <span
-                key={m.id}
-                data-start={m.start}
-                className={cx(
-                  "absolute -inset-y-0.5 min-w-1.5 cursor-pointer rounded-full",
-                  m.live
-                    ? "min-w-1 bg-(--ui-live) opacity-55"
-                    : m.tone
-                      ? MARK[m.tone]
-                      : "bg-(--ui-link)",
-                )}
-                style={{
-                  left: at(m.start),
-                  width: `calc(${at(m.end ?? m.start)} - ${at(m.start)})`,
-                }}
-              />
-            ))}
-            <div
-              className={cx(
-                "pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--ui-ink) shadow-(--ui-float) ring-2 ring-(--ui-paper) transition-opacity",
-                drag
-                  ? "opacity-100"
-                  : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
-              )}
-              style={{ left: at(t) }}
-            />
-          </div>
-        </div>
+        <SeekTrack video={video} label="Seek" marks={marks} onSeek={setT} className="mx-3 flex-1" />
         {tools}
         <button
           type="button"

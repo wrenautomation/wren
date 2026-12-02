@@ -700,7 +700,7 @@ export {
 export {
   PLAY_MARK,
   PLAY_MARK_DENSE,
-  useSeek,
+  SeekTrack,
   VIDEO_BUTTON,
   Video,
   type VideoMark,

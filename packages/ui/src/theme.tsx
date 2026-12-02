@@ -91,6 +91,8 @@ export const TOKENS = [
   "rim",
   "raise",
   "float",
+  "float-paper",
+  "drop",
   "shadow",
   "ground",
   "chart-1",
@@ -221,6 +223,9 @@ export const PRESETS = {
     shade: "#000",
     scrim: "rgb(0 0 0 / 0.55)",
     raise: "0 0 0 1px var(--ui-hair), 0 6px 18px -8px rgb(0 0 0 / 0.6)",
+    // a step up from paper: a card over cards still reads as on top
+    "float-paper": "#1f1f23",
+    drop: "rgb(0 0 0 / 0.6)",
     lift: "0 0 0 1px rgb(255 255 255 / 0.1), 0 30px 80px -24px rgb(0 0 0 / 0.7)",
     ...NIGHT_LINES,
     ...NIGHT_CHARTS,

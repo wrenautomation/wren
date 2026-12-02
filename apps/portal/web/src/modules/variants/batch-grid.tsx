@@ -17,10 +17,10 @@ import {
   IconButton,
   PLAY_MARK_DENSE,
   HeadlessPopover as Pop,
+  SeekTrack,
   Seg,
   typingInPopup,
   useHovers,
-  useSeek,
   videoClock,
 } from "@wren/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -486,7 +486,11 @@ function PosterGrid({
                 align="start"
                 sideOffset={8}
                 collisionPadding={16}
-                className="z-40"
+                className={cx(
+                  "z-40 h-(--positioner-height) w-(--positioner-width)",
+                  // tile to tile, the card glides; only while the content swaps, so a scroll never drags it
+                  "transition-none duration-180 ease-(--ui-ease) has-[[data-transitioning]]:transition-[top,left,right,bottom] motion-reduce:transition-none",
+                )}
               >
                 <Pop.Popup
                   aria-label={s ? `#${at + 1}${s.name ? ` ${s.name}` : ""}` : undefined}
@@ -495,23 +499,39 @@ function PosterGrid({
                     if ((e.target as Element).closest("[data-slider]")) dragging.current = true;
                   }}
                   className={cx(
-                    "w-[380px] max-w-[calc(100vw-32px)] rounded-(--ui-radius-panel) bg-(--ui-paper) p-3 outline-none",
-                    "shadow-[0_0_0_1px_var(--ui-hair),var(--ui-float)]",
-                    "transition-opacity duration-120 ease-(--ui-ease) data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none",
+                    "relative h-(--popup-height,auto) w-[380px] max-w-[calc(100vw-32px)] rounded-(--ui-radius-panel) bg-(--ui-float-paper) outline-none",
+                    // over a tile of the same paper: the long drop says it floats (v116 .hc)
+                    "shadow-[0_0_0_1px_var(--ui-hair),var(--ui-float),0_18px_48px_var(--ui-drop)]",
+                    // in: grows from the tile's side; out: quicker
+                    "origin-(--transform-origin) transition-[opacity,scale,translate,height] duration-160 ease-(--ui-ease)",
+                    "data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-120",
+                    // reduced motion: the fade only
+                    "motion-safe:data-starting-style:scale-96 motion-safe:data-ending-style:scale-96 motion-reduce:transition-opacity",
+                    "motion-safe:data-[side=right]:data-starting-style:-translate-x-1.5 motion-safe:data-[side=left]:data-starting-style:translate-x-1.5 motion-safe:data-[side=bottom]:data-starting-style:-translate-y-1.5 motion-safe:data-[side=top]:data-starting-style:translate-y-1.5",
                   )}
                 >
-                  {s && (
-                    <HoverBody
-                      key={s.id}
-                      sample={s}
-                      n={at + 1}
-                      kind={kind}
-                      ratio={ratio}
-                      patch={patch}
-                      closed={closed}
-                      onFull={() => full(s.id)}
-                    />
-                  )}
+                  <Pop.Viewport
+                    className={cx(
+                      "relative size-full overflow-clip",
+                      // the last tile's card fades under the next one's; outlasts the glide, which stops with it
+                      "[&>[data-current]]:p-3 [&>[data-previous]]:p-3 [&>[data-previous]]:inset-x-0 [&>[data-previous]]:top-0",
+                      "[&>[data-current]]:transition-opacity [&>[data-previous]]:transition-opacity [&>*]:duration-200 [&>*]:ease-(--ui-ease)",
+                      "[&>[data-current][data-starting-style]]:opacity-0 [&>[data-previous][data-ending-style]]:opacity-0",
+                    )}
+                  >
+                    {s && (
+                      <HoverBody
+                        key={s.id}
+                        sample={s}
+                        n={at + 1}
+                        kind={kind}
+                        ratio={ratio}
+                        patch={patch}
+                        closed={closed}
+                        onFull={() => full(s.id)}
+                      />
+                    )}
+                  </Pop.Viewport>
                 </Pop.Popup>
               </Pop.Positioner>
             </Pop.Portal>
@@ -527,15 +547,6 @@ const SWAP =
 
 /** A clip's place in the batch: the full view opens there. */
 type Place = { id: number; t: number; play: boolean };
-
-/** The seek line under a started clip: how far in, and its slider values, set without a render. */
-function drawLine(v: HTMLVideoElement | null, line: HTMLElement | null, bar: HTMLElement | null) {
-  if (!v || !line || !v.duration || !Number.isFinite(v.duration)) return;
-  line.style.transform = `scaleX(${v.currentTime / v.duration})`;
-  bar?.setAttribute("aria-valuemax", String(Math.round(v.duration)));
-  bar?.setAttribute("aria-valuenow", String(Math.round(v.currentTime)));
-  bar?.setAttribute("aria-valuetext", `${videoClock(v.currentTime)} of ${videoClock(v.duration)}`);
-}
 
 /**
  * One poster tile. A clip plays in place from the button on its still; the button sits beside the
@@ -567,41 +578,35 @@ function Tile({
 }) {
   const clip = kind === "video" && !!s.mediaUrl;
   const video = useRef<HTMLVideoElement>(null);
-  const line = useRef<HTMLSpanElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
+  const cur = useRef<HTMLSpanElement>(null);
+  const total = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const v = video.current;
     if (!v) return;
     videos.set(s.id, v);
     return () => void videos.delete(s.id);
   }, [videos, s.id]);
-  const { cut, lead } = useTogether(s.id, video, s.source?.spans ?? null);
+  const { cut, lead, quiet, setQuiet } = useTogether(s.id, video, s.source?.spans ?? null);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   // pressed, no frame yet: a slow file
   const [waiting, setWaiting] = useState(false);
-  // the line under the clip moves per frame, without a render
+  // the clock under the clip: written on the clip's events, never a render
   useEffect(() => {
-    if (!playing) return;
-    let f = 0;
-    const tick = () => {
-      drawLine(video.current, line.current, bar.current);
-      f = requestAnimationFrame(tick);
+    const v = video.current;
+    if (!v || !started) return;
+    const paint = () => {
+      if (cur.current) cur.current.textContent = videoClock(v.currentTime);
+      if (total.current) total.current.textContent = ` / ${videoClock(v.duration)}`;
     };
-    f = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(f);
-  }, [playing]);
-  const mark = () => drawLine(video.current, line.current, bar.current);
-  // the bar mounts on the first play: give it the clip's length now
-  useEffect(() => {
-    if (started) drawLine(video.current, line.current, bar.current);
+    const evs = ["timeupdate", "seeked", "loadedmetadata", "durationchange"];
+    for (const ev of evs) v.addEventListener(ev, paint);
+    paint();
+    return () => {
+      for (const ev of evs) v.removeEventListener(ev, paint);
+    };
   }, [started]);
-  const { drag, props: seekProps } = useSeek(video, bar, () => {
-    // his seek leads now, before its "seeked" lands: the leader's next align would undo it
-    lead();
-    mark();
-  });
   const toggle = () => {
     const v = video.current;
     if (!v) return;
@@ -610,7 +615,7 @@ function Tile({
   };
   const label = `#${n}${s.name ? ` ${s.name}` : ""}`;
   return (
-    <li className="relative min-w-0">
+    <li className="group/tile relative min-w-0">
       <Pop.Trigger
         handle={card}
         payload={s.id}
@@ -662,9 +667,6 @@ function Tile({
               }}
               onWaiting={() => setWaiting(true)}
               onPlaying={() => setWaiting(false)}
-              // a lane tap or the leader moves a paused clip
-              onSeeked={mark}
-              onLoadedMetadata={mark}
               onError={() => {
                 setFailed(true);
                 setPlaying(false);
@@ -702,71 +704,89 @@ function Tile({
               Can't play here
             </span>
           ) : (
-            <button
-              type="button"
-              aria-label={playing ? `Pause ${label}` : `Play ${label}`}
-              aria-busy={playing && waiting}
-              className="group pointer-events-auto absolute bottom-2 left-2 z-10 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
-              onClick={toggle}
+            <span
+              className={cx(
+                "absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-2 pb-2",
+                started &&
+                  "bg-linear-to-t from-black/70 via-black/30 to-transparent pt-8 transition-opacity duration-160 ease-(--ui-ease) motion-reduce:transition-none",
+                // playing: out of the way until the pointer comes back (a phone has no hover)
+                started &&
+                  playing &&
+                  !waiting &&
+                  "opacity-0 group-hover/tile:opacity-100 focus-within:opacity-100 has-[[data-drag]]:opacity-100 pointer-coarse:opacity-100",
+              )}
               // the pointer aims at the clip, not the card: the card goes
               onPointerEnter={() => card.close()}
             >
-              <span className={PLAY_MARK_DENSE}>
-                <Icon
-                  name="play"
-                  size={15}
-                  className={cx(SWAP, "translate-x-px", playing && "opacity-0")}
+              {started && (
+                <SeekTrack
+                  video={video}
+                  tone="over"
+                  label={`Seek ${label}`}
+                  className="pointer-events-auto"
+                  // his seek leads now, before its "seeked" lands: the leader's next align would undo it
+                  onSeek={lead}
                 />
-                <Icon
-                  name="pause"
-                  size={15}
-                  className={cx(SWAP, (!playing || waiting) && "opacity-0")}
-                />
-                {/* the file is on its way */}
-                <span
-                  aria-hidden="true"
-                  className={cx(
-                    SWAP,
-                    "size-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white",
-                    !(playing && waiting) && "opacity-0",
-                  )}
-                />
-              </span>
-            </button>
-          )}
-          {started && !failed && (
-            // after Play (tab order; Play on top). Thin at rest, thick under the pointer: YouTube's feed
-            <div
-              ref={bar}
-              role="slider"
-              tabIndex={0}
-              aria-label={`Seek ${label}`}
-              aria-valuemin={0}
-              aria-valuemax={0}
-              aria-valuenow={0}
-              aria-valuetext="0:00"
-              className="group/seek pointer-events-auto absolute inset-x-0 bottom-0 flex h-3 cursor-pointer touch-pan-y items-end outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-(--ui-focus) pointer-coarse:h-6"
-              // the pointer aims at the clip, not the card: the card goes
-              onPointerEnter={() => card.close()}
-              {...seekProps}
-            >
+              )}
               <span
                 className={cx(
-                  // 3 px at rest, 6 under the pointer: a transform, not a height (no layout per frame)
-                  "block h-1.5 w-full origin-bottom bg-black/35 transition-transform duration-120 ease-(--ui-ease) motion-reduce:transition-none",
-                  // one scale class at a time: two would race on CSS order
-                  drag
-                    ? "scale-y-100"
-                    : "scale-y-50 group-hover/seek:scale-y-100 group-focus-visible/seek:scale-y-100",
+                  "@container flex min-w-0 items-center gap-1.5",
+                  // the row's gaps are the clip's, never a click through to open full
+                  started && "pointer-events-auto",
                 )}
               >
-                <span
-                  ref={line}
-                  className="block h-full origin-left bg-white"
-                  style={{ transform: "scaleX(0)" }}
-                />
+                <button
+                  type="button"
+                  aria-label={playing ? `Pause ${label}` : `Play ${label}`}
+                  aria-busy={playing && waiting}
+                  className="group pointer-events-auto relative z-10 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none"
+                  onClick={toggle}
+                  onPointerEnter={() => card.close()}
+                >
+                  <span className={PLAY_MARK_DENSE}>
+                    <Icon
+                      name="play"
+                      size={15}
+                      className={cx(SWAP, "translate-x-px", playing && "opacity-0")}
+                    />
+                    <Icon
+                      name="pause"
+                      size={15}
+                      className={cx(SWAP, (!playing || waiting) && "opacity-0")}
+                    />
+                    {/* the file is on its way */}
+                    <span
+                      aria-hidden="true"
+                      className={cx(
+                        SWAP,
+                        "size-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white",
+                        !(playing && waiting) && "opacity-0",
+                      )}
+                    />
+                  </span>
+                </button>
+                {started && (
+                  <>
+                    <span className="min-w-0 flex-1 text-[11px] font-medium whitespace-nowrap text-white tabular-nums">
+                      <span ref={cur}>0:00</span>
+                      {/* a narrow still: the time in only */}
+                      <span
+                        ref={total}
+                        className="hidden @min-[8.5rem]:pointer-fine:inline @min-[11rem]:inline"
+                      />
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={quiet ? "Sound on" : "Mute"}
+                      className="-mr-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white transition-colors duration-120 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white pointer-coarse:size-11"
+                      onClick={() => setQuiet(!quiet)}
+                    >
+                      <Icon name={quiet ? "muted" : "sound"} size={16} />
+                    </button>
+                  </>
+                )}
               </span>
-            </div>
+            </span>
           )}
         </span>
       )}
