@@ -261,7 +261,7 @@ function VideoBody({
   startAt: { t: number; play: boolean } | null | undefined;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const { cut } = useTogether(sample.id, ref, sample.source?.spans ?? null);
+  const { cut, quiet, setQuiet } = useTogether(sample.id, ref, sample.source?.spans ?? null);
   const [start, setStart] = useState<number | null>(null);
   const [t, setT] = useState(0);
   const now = () => ref.current?.currentTime ?? 0;
@@ -296,6 +296,8 @@ function VideoBody({
       locked={boxing}
       onTime={setT}
       startAt={startAt}
+      quiet={quiet}
+      onQuiet={setQuiet}
       frame={
         <>
           {cut && (

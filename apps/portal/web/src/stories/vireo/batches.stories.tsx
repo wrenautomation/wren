@@ -382,6 +382,33 @@ export const PlaySound = pageAt(STYLES, {
   },
 });
 
+/** The one switch reaches the full view and back: muted in the grid, the full view opens muted. */
+export const PlaySoundFull = pageAt(STYLES, {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    const [first] = await tiles(page);
+    if (!first) throw new Error("no tile");
+    await userEvent.click(p.getByRole("button", { name: /^Play #1 / }));
+    await userEvent.click(await p.findByRole("button", { name: "Mute" }, LATE));
+    await userEvent.click(first);
+    await p.findByText("#1 of 13");
+    const full = () => page.querySelector<HTMLVideoElement>("[data-staged] video");
+    await waitFor(() => expect(full()?.muted).toBe(true));
+    const on = await p.findByRole("button", { name: "Sound on" });
+    await userEvent.click(on);
+    await waitFor(() => expect(full()?.muted).toBe(false));
+    await userEvent.click(p.getByRole("button", { name: "Mute" }));
+    await userEvent.keyboard("{Escape}");
+    await tiles(page);
+    await userEvent.click(p.getByRole("button", { name: /^Play #2 / }));
+    await p.findByRole("button", { name: /^Pause #2 / }, LATE);
+    expect(page.querySelectorAll("video")[1]?.muted).toBe(true);
+    expect(p.getByRole("button", { name: "Sound on" })).toBeTruthy();
+  },
+});
+
 /** Cuts of one footage: Same moment shows each cut's lanes. */
 export const PlaySameMoment = pageAt("/variants/batches?b=promo-cut:3", {
   me: ADMIN,

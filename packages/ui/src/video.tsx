@@ -354,6 +354,8 @@ export function Video({
   ref,
   onTime,
   startAt,
+  quiet,
+  onQuiet,
 }: {
   src: string;
   poster?: string | null | undefined;
@@ -369,6 +371,9 @@ export function Video({
   onTime?: (t: number) => void;
   /** Where to open: a clip carried in from elsewhere, playing on if it was (a refused play lands paused). Read once. */
   startAt?: { t: number; play: boolean } | null | undefined;
+  /** Sound off, held by the caller (a batch's one switch). Left out: the clip's own. */
+  quiet?: boolean | undefined;
+  onQuiet?: ((quiet: boolean) => void) | undefined;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -378,7 +383,8 @@ export function Video({
   const [started, setStarted] = useState(false);
   const [t, setT] = useState(0);
   const [dur, setDur] = useState(0);
-  const [muted, setMuted] = useState(false);
+  const [own, setOwn] = useState(false);
+  const muted = onQuiet ? !!quiet : own;
   const [full, setFull] = useState(false);
   const start = useRef(startAt);
   // the clip's own w/h: no bars; 16:9 until metadata
@@ -434,7 +440,7 @@ export function Video({
             setStarted(true);
           }}
           onPause={() => setPlaying(false)}
-          onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+          onVolumeChange={(e) => setOwn(e.currentTarget.muted)}
           onLoadedMetadata={(e) => {
             const v = e.currentTarget;
             setDur(v.duration);
@@ -443,6 +449,8 @@ export function Video({
             start.current = null;
             if (from) {
               v.currentTime = Math.min(from.t, v.duration);
+              // the caller's switch holds before the first sound
+              if (onQuiet) v.muted = !!quiet;
               if (from.play) void v.play().catch(() => {});
             }
           }}
@@ -481,7 +489,8 @@ export function Video({
           type="button"
           className={VIDEO_BUTTON}
           onClick={() => {
-            if (video.current) video.current.muted = !video.current.muted;
+            if (onQuiet) onQuiet(!muted);
+            else if (video.current) video.current.muted = !video.current.muted;
           }}
           {...tipProps(muted ? "Sound on" : "Mute", { as: "name" })}
         >

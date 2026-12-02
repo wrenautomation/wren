@@ -289,16 +289,19 @@ function Board({
   }, [staged]);
   if (staged != null && samples.some((s) => s.id === staged))
     return (
-      <SampleFull
-        kind={kind}
-        samples={samples}
-        id={staged}
-        patch={patch}
-        closed={closed}
-        crumb={crumb}
-        subject={subject}
-        from={from?.id === staged ? from : null}
-      />
+      // the batch's one sound switch reaches the full view
+      <TogetherProvider value={group}>
+        <SampleFull
+          kind={kind}
+          samples={samples}
+          id={staged}
+          patch={patch}
+          closed={closed}
+          crumb={crumb}
+          subject={subject}
+          from={from?.id === staged ? from : null}
+        />
+      </TogetherProvider>
     );
   return (
     <div className="flex flex-col gap-3">
