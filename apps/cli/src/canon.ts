@@ -14,6 +14,7 @@ import { basename, extname, join, resolve } from "node:path";
 import { loadWorking, type SourceFile, write } from "@william_jin/knowledge";
 import { claudeCode } from "@william_jin/models/command";
 import { PoliteFetcher, userAgent } from "@william_jin/read/fetch";
+import type { Fetched } from "@william_jin/read/video";
 import { ingressOf, type Settings } from "@wren/config";
 import { playbookStandard, scopeOf, writeSopFiles } from "@wren/content-standard";
 import { PLATFORMS, type Platform } from "@wren/core/autobrowse";
@@ -113,15 +114,66 @@ export interface AddOpts {
 
 const YOUTUBE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//;
 
-/** autobrowse's CLI in its checkout: the Drive token lives in its .env, not ours. */
+/** autobrowse's CLI in its checkout: tokens and sign-ins live in its .env, not ours. */
+export function autobrowseGet(
+  dir: string,
+  site: string,
+  path: string,
+  o: { account?: string; body?: unknown } = {},
+): unknown {
+  const args = ["-s", "autobrowse", "site", "call", site, "GET", path];
+  if (o.account) args.push("--account", o.account);
+  if (o.body !== undefined) args.push("--body", JSON.stringify(o.body));
+  const r = spawnSync("pnpm", args, { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0)
+    throw new Error(`autobrowse ${site} ${path}: ${(r.stderr || r.stdout).trim()}`);
+  return JSON.parse(r.stdout) as unknown;
+}
+
 export function autobrowseDrive(dir: string, account: string): DriveGet {
-  return async (path, body) => {
-    const args = ["-s", "autobrowse", "site", "call", "drive", "GET", path, "--account", account];
-    args.push("--body", JSON.stringify(body));
-    const r = spawnSync("pnpm", args, { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-    if (r.status !== 0)
-      throw new Error(`autobrowse drive ${path}: ${(r.stderr || r.stdout).trim()}`);
-    return JSON.parse(r.stdout) as unknown;
+  return async (path, body) => autobrowseGet(dir, "drive", path, { account, body });
+}
+
+/** yt-dlp's answer when Instagram hides a live reel from a signed-out read */
+const IG_HIDDEN = /empty media response/i;
+const IG_CODE = /instagram\.com\/(?:[^/]+\/)?(?:reels?|p|tv)\/([\w-]+)/i;
+
+/** autobrowse `instagram GET /web/p/{code}`, signed in */
+interface IgSignedIn {
+  found?: false;
+  username: string | null;
+  caption: string;
+  likes: number | null;
+  comments: number | null;
+  views: number | null;
+  timestamp: string | null;
+  media?: { kind: string; url: string }[];
+  item?: { display_uri?: string; video_duration?: number };
+}
+
+/** A hidden reel's file link and fields from the signed-in post page; null when it is gone. */
+export function igSignedIn(dir: string, url: string): Fetched | null {
+  const code = IG_CODE.exec(url)?.[1];
+  if (!code) return null;
+  const p = autobrowseGet(dir, "instagram", `/web/p/${code}`) as IgSignedIn;
+  const video = p.found === false ? undefined : p.media?.find((m) => m.kind === "video");
+  if (!video) return null;
+  const day = p.timestamp?.slice(0, 10).replaceAll("-", "");
+  return {
+    mediaUrl: video.url,
+    meta: {
+      id: code,
+      title: `Video by ${p.username ?? code}`,
+      webpage_url: url,
+      description: p.caption,
+      ...(p.username ? { channel: p.username, uploader: p.username } : {}),
+      ...(day ? { upload_date: day } : {}),
+      ...(p.item?.video_duration ? { duration: p.item.video_duration } : {}),
+      ...(p.item?.display_uri ? { thumbnail: p.item.display_uri } : {}),
+      like_count: p.likes,
+      comment_count: p.comments,
+      view_count: p.views,
+    },
   };
 }
 
@@ -237,12 +289,14 @@ export function registerCanon(
           })
         : null;
       if (post) filesOf.set(post.source.name, post.files);
+      const watchOpts = { eye, ...rest, ...(store ? { store } : {}) };
       const video = post
         ? null
-        : await videoSource(what, settings.ytDlp, priority, {
-            eye,
-            ...rest,
-            ...(store ? { store } : {}),
+        : await videoSource(what, settings.ytDlp, priority, watchOpts).catch(async (e: unknown) => {
+            if (!IG_HIDDEN.test(String(e))) throw e;
+            const signedIn = igSignedIn(resolve(rootDir, settings.autobrowseDir), what);
+            if (!signedIn) throw e;
+            return videoSource(what, settings.ytDlp, priority, { ...watchOpts, ...signedIn });
           });
       // yt-dlp names X `twitter`; Canon's X records are `x-<id>`
       if (video?.name.startsWith("twitter-")) {
