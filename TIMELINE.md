@@ -173,6 +173,8 @@ Each choice as problem → card, oldest first, by area. Indented: a later card t
   → [Central job queue: `rt.invocations` is the queue, schedules and pauses on it](decisions/2026-11-27-orchestrator-on-rt.md)
 - **2026-11-30** Mac jobs started Chromes and `claude` runs with no shared limit on a 16 GB Mac.
   → [Host agent: claims runs only under the Mac's Chrome, claude, memory caps](decisions/2026-11-30-host-agent.md)
+  - **2026-12-03** extends: Some careers runs stop on what no script solves. A Claude session must drive the page while William watches, but the host agent retries anything it can claim.
+    → [Queue partition: headed Claude sessions pull runs no host pool claims](decisions/2026-12-03-headed-partition.md)
   - **2026-12-03** extends: The queue had no way to stop or shrink it to free the Mac, short of stopping the launchd job.
     → [Control file: the hub sets the host's pause and memory cap](decisions/2026-12-03-host-controls.md)
 - **2026-11-30** careers runs on wren's runtime but must stay apart in code, data and credentials.

@@ -19,6 +19,7 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-10-16-loop-watchdog.md → [](2026-10-16-loop-watchdog.md)
 - designs/2026-11-27-central-queue.md → [](2026-11-27-orchestrator-on-rt.md) [](2026-11-28-cdc-outbox-fanout.md)
 - designs/2026-11-30-shared-job-runtime.md → [](2026-11-30-runtime-namespaces.md) [](2026-11-30-host-agent.md)
+- designs/2026-12-03-headed-take.md → [](2026-12-03-headed-partition.md)
 - designs/2026-11-01-loop-calls.md → [](2026-11-01-row-trigger-wakes.md)
 - designs/2026-10-11-push-not-poll.md → [](2026-11-01-row-trigger-wakes.md) [](2026-10-11-push-wakes-poll-nets.md)
   - The loop template: a how-to in `docs/restate-durability.md` (superseded 11-09; now `how-it-works/durable-turns.md`).
