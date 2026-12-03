@@ -1,6 +1,6 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Load } from "./admission.js";
 import { type Call, childEnv, type Door, failureOf, maxAttempts, startAgent } from "./agent.js";
@@ -153,6 +153,7 @@ describe("host agent", () => {
       JOB_EVERY: "daily 10:00",
       JOB_NEXT: "2026-12-01T10:00:00.000Z",
       AUTOBROWSE_JOB: "job:dump/inv_1",
+      AUTOBROWSE_TOPIC: basename(dir),
     });
     expect(JSON.stringify(got.env)).not.toContain(TOKEN);
     expect(JSON.parse(got.input)).toEqual(input);

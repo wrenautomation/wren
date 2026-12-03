@@ -11,7 +11,7 @@
  */
 import { type ChildProcess, spawn as nodeSpawn } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { admit, cpuLimits, cpuPaused, type Load, type Running, tagOf } from "./admission.js";
 import { type HostConfig, type JobSpec, type Pool, readSpecs } from "./config.js";
 import { type HostFeed, hostFeed, writeFeed } from "./feed.js";
@@ -279,6 +279,8 @@ export function startAgent(d: AgentDeps): Agent {
       spec,
       {
         AUTOBROWSE_JOB: tagOf(job, call.id),
+        // the hub's topic filter: the pool's repo (careers, wren, …)
+        AUTOBROWSE_TOPIC: basename(pool.root),
         JOB: job,
         JOB_RUN: call.id,
         JOB_SLOT: String(me.slot),
