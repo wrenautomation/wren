@@ -5,7 +5,7 @@ New session: read in this order, stop when you have enough.
 1. `docs/operations.md`: where everything runs (hosts table), how to reach prod, every loop's controls.
 2. `README.md`: the CLI by area.
 3. `map/CLAUDE.md` before editing code: what each table, type and loop is, and what a change hits.
-4. `ARCHITECTURE.md`: why it is built this way, one line per question, each linking a card in `decisions/`.
+4. `ARCHITECTURE.md`: why it is built this way, one line per question, each linking a card in `decisions/`. A new hard-to-change choice gets a card in the same commit (skill `canon:architecture-record`); `git push` names stale cards.
 5. `designs/` for the full reasoning (dated, with decision logs). `deploy/README.md` to rebuild infra.
 
 Prod: `node scripts/prod-sql.mjs "<sql>"` (read only), `node scripts/ingress.mjs <Service/key/handler> [json]`,

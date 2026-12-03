@@ -4,6 +4,9 @@
 # elsewhere in the checkout never block it, so push without --no-verify.
 # Fix with `pnpm biome check --write <file>`.
 set -e
+# Architecture record: name cards whose covered code changed. Warns, never blocks (owner, 12-03).
+R="$HOME/Documents/wren_automation/canon/topics/architecture-record/checks/record.mjs"
+[ -f "$R" ] && [ -d decisions ] && node "$R" . --stale </dev/null >&2 || true
 # Base: what the remote has (git hands it on stdin). The push worktree is detached with no
 # upstream, so HEAD~1 checked only the last of several commits (10-26).
 zero=0000000000000000000000000000000000000000
