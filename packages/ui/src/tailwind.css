@@ -1309,4 +1309,18 @@ nav :is([aria-current="page"], [aria-current="true"]):not(:disabled, [aria-disab
       transparent
     );
   }
+  /* same fade, vertical lists */
+  .ui-scroll-fade-y {
+    animation:
+      ui-fade-l linear both,
+      ui-fade-r linear both;
+    animation-timeline: scroll(self block), scroll(self block);
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--scroll-fade-l),
+      #000 calc(100% - var(--scroll-fade-r)),
+      transparent
+    );
+  }
 }

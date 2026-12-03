@@ -221,6 +221,8 @@ export interface AgentThreadProps {
 /** `AgentMessage` → assistant-ui's message: approvals ride the tool part, the foot rides metadata. */
 export function threadMessage(m: AgentMessage): ThreadMessageLike {
   const files = m.parts.flatMap((p) => (p.type === "file" ? [p.file] : []));
+  // a user turn's cards ride metadata: drawn under the bubble, not inside it
+  const said = m.parts.flatMap((p) => (p.type === "view" ? [p] : []));
   return {
     id: m.id,
     role: m.role,
@@ -236,9 +238,11 @@ export function threadMessage(m: AgentMessage): ThreadMessageLike {
           })),
         }
       : {}),
-    ...(m.role === "user" && m.page ? { metadata: { custom: { page: m.page } } } : {}),
+    ...(m.role === "user" && (m.page || said.length)
+      ? { metadata: { custom: { ...(m.page ? { page: m.page } : {}), views: said } } }
+      : {}),
     content: m.parts.flatMap((p) =>
-      p.type === "file"
+      p.type === "file" || (p.type === "view" && m.role === "user")
         ? []
         : p.type === "view"
           ? { type: "data" as const, name: p.name, id: p.id, data: p.data }
@@ -297,7 +301,7 @@ export function threadMessage(m: AgentMessage): ThreadMessageLike {
 
 const ASK_TOOL = "AskUserQuestion";
 
-function choicesOf(p: Extract<AgentPart, { type: "tool" }>): ChoicesData {
+export function choicesOf(p: Extract<AgentPart, { type: "tool" }>): ChoicesData {
   const qs = Array.isArray(p.input.questions) ? (p.input.questions as AgentQuestion[]) : [];
   const answers = p.answers ?? answersOf(p.result);
   return {
@@ -667,6 +671,8 @@ function Welcome({
   );
 }
 
+type UserView = Extract<AgentPart, { type: "view" }>;
+
 /** Artifact 15 F3 `.msg`, mirrored to the right: the person's own turn. */
 function UserTurn() {
   const words = useAuiState((s) => s.message.content.some((c) => c.type === "text" && !!c.text));
@@ -677,6 +683,10 @@ function UserTurn() {
     s.message.content.map((c) => (c.type === "text" ? c.text : "")).join("\n"),
   );
   const urls = useMemo(() => linksIn(said), [said]);
+  const cards = useAuiState(
+    (s) => (s.message.metadata.custom as { views?: UserView[] } | undefined)?.views,
+  );
+  const views = useContext(Views);
   return (
     <MessagePrimitive.Root className="ui-rise grid min-w-0 justify-items-end gap-1.5">
       <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5 empty:hidden">
@@ -687,6 +697,14 @@ function UserTurn() {
           <MessagePrimitive.Parts />
         </div>
       ) : null}
+      {cards?.map((c) => {
+        const View = views[c.name];
+        return View ? (
+          <div key={c.id} className="max-w-[85%]">
+            <View data={c.data} />
+          </div>
+        ) : null;
+      })}
       {urls.map((u) => (
         <LinkCard key={u.href} url={u} />
       ))}
@@ -794,7 +812,7 @@ function ReplyTurn() {
           Text: Reply,
           Reasoning: Thinking,
           tools: { Fallback: ToolPart },
-          data: { by_name: { ...views, choices: Choices, compact: Compacted } },
+          data: { by_name: { choices: Choices, compact: Compacted, ...views } },
         }}
       />
       <Working />

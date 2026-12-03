@@ -15,6 +15,7 @@ export {
 } from "./explorer.js";
 export { LOOP_EDGES, RIBBON_EDGES, RIBBON_NODES, wideGraph } from "./graph.js";
 export { answer, fails, pending } from "./load.js";
+export { EMPTY_FRAME, FLOWS, type Flow, type FlowFrame, PEEK_CHOICE } from "./peeks.js";
 export { pageOf } from "./records.js";
 export { REEL_READ, RUN_ASKS } from "./research.js";
 export {

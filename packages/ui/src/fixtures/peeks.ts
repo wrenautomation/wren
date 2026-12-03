@@ -1,0 +1,640 @@
+/**
+ * Turn peek flows: one job played twice, as turns go today and with peeks, on a fixed clock.
+ * Synthetic data only. The stories in `agent-peeks.stories.tsx` play them; films come from those.
+ */
+import type { PeekChoiceData, PeekName, PeekPlanData } from "../agent-peeks.js";
+import type { AgentMessage, AgentPart } from "../agent-thread.js";
+
+export interface FlowFrame {
+  messages: AgentMessage[];
+  running: boolean;
+  /** Words in the box, not sent. */
+  typed: string;
+  reading?: string | undefined;
+  /** A name the code lacks; `picked` once chosen, sent with the words. */
+  missing?: PeekName | undefined;
+}
+
+export type FlowOp = (f: FlowFrame) => FlowFrame;
+
+export interface FlowBeat {
+  /** ms from the start. */
+  at: number;
+  do?: FlowOp;
+  /** Typed into the box, a key at a time, over `ms`. */
+  type?: string;
+  ms?: number;
+  /** The cursor moves here, then clicks. */
+  click?: (root: HTMLElement) => Element | null;
+  /** The cursor clicks this field, types the words and presses Enter. */
+  fill?: { field: (root: HTMLElement) => HTMLInputElement | null; text: string };
+}
+
+export interface FlowSide {
+  beats: FlowBeat[];
+  /** The side's cost, shown when the flow ends. */
+  tally: readonly { text: string; tone: "bad" | "good" | "neutral" }[];
+}
+
+export interface Flow {
+  title: string;
+  /** One line over both sides, by time. */
+  captions: readonly { at: number; text: string }[];
+  today: FlowSide;
+  peeks: FlowSide;
+  /** What the agent redid once a switch or a fill landed, by call id. */
+  redo: Readonly<Record<string, string>>;
+  /** ms to the end. */
+  length: number;
+}
+
+export const EMPTY_FRAME: FlowFrame = {
+  messages: [],
+  running: false,
+  typed: "",
+};
+
+let n = 0;
+const last = (f: FlowFrame) => f.messages.length - 1;
+
+/** The box's words go out, with a name picked before Enter; an empty reply starts. */
+export const send: FlowOp = (f) => {
+  n += 1;
+  const pick = f.missing?.picked
+    ? [{ type: "view" as const, id: `n${n}`, name: "peek.name", data: f.missing }]
+    : [];
+  return {
+    ...f,
+    messages: [
+      ...f.messages,
+      { id: `u${n}`, role: "user", parts: [{ type: "text", text: f.typed }, ...pick] },
+      { id: `a${n}`, role: "assistant", parts: [], state: "live" },
+    ],
+    running: true,
+    typed: "",
+    reading: undefined,
+    missing: undefined,
+  };
+};
+
+export const add =
+  (...parts: AgentPart[]): FlowOp =>
+  (f) => ({
+    ...f,
+    messages: f.messages.map((m, i) =>
+      i === last(f) ? { ...m, parts: [...m.parts, ...parts] } : m,
+    ),
+  });
+
+export const done: FlowOp = (f) => ({
+  ...f,
+  running: false,
+  messages: f.messages.map((m, i) =>
+    i === last(f) ? { ...m, state: "done", foot: { ms: 0, model: "claude-sonnet-5-5" } } : m,
+  ),
+});
+
+/** A tool call that already returned. */
+export const ran = (
+  id: string,
+  command: string,
+  description: string,
+  result = "ok",
+  ms = 2_400,
+): AgentPart => ({
+  type: "tool",
+  id,
+  name: "Bash",
+  input: { command, description },
+  result,
+  startedAt: 1,
+  completedAt: 1 + ms,
+});
+
+export const edit = (id: string, file: string): AgentPart => ({
+  type: "tool",
+  id,
+  name: "Edit",
+  input: { file_path: file, old_string: "", new_string: "" },
+  result: "ok",
+  startedAt: 1,
+  completedAt: 1_100,
+});
+
+export const say = (text: string): AgentPart => ({ type: "text", text });
+
+export const choice = (d: PeekChoiceData): AgentPart => ({
+  type: "view",
+  id: d.id,
+  name: "peek.choice",
+  data: d,
+});
+
+export const plan = (id: string, d: PeekPlanData): AgentPart => ({
+  type: "view",
+  id,
+  name: "peek.plan",
+  data: d,
+});
+
+/** AskUserQuestion: the one question the agent waits on. */
+export const wait = (
+  id: string,
+  question: string,
+  options: readonly { label: string; description?: string }[],
+): AgentPart => ({
+  type: "tool",
+  id,
+  name: "AskUserQuestion",
+  input: { questions: [{ header: "Needed first", question, multiSelect: false, options }] },
+  ask: {},
+});
+
+export const reads =
+  (reading?: string, missing?: PeekName): FlowOp =>
+  (f) => ({ ...f, reading, missing });
+
+/** Ops in order. */
+export const all =
+  (...ops: FlowOp[]): FlowOp =>
+  (f) =>
+    ops.reduce((x, op) => op(x), f);
+
+const byText = (text: string) => (root: HTMLElement) =>
+  [...root.querySelectorAll("button")].findLast((b) => b.textContent?.includes(text)) ?? null;
+
+const option = (peek: string, label: string) => (root: HTMLElement) =>
+  [...root.querySelectorAll(`[data-peek="${peek}"] button`)].find((b) =>
+    b.textContent?.includes(label),
+  ) ?? null;
+
+const field = (peek: string) => (root: HTMLElement) =>
+  root.querySelector<HTMLInputElement>(`[data-peek="${peek}"] input`);
+
+/** 1. Dev: a person knows who the file is for; the agent cannot. */
+const EXPORT: Flow = {
+  title: "Export the people list",
+  length: 30_000,
+  captions: [
+    { at: 0, text: "A dev job. Only the person knows who opens the file." },
+    {
+      at: 6_500,
+      text: "Today: the agent guesses and builds. With peeks: it asks the one thing it can't guess.",
+    },
+    { at: 14_000, text: "A call you switch lands at the agent's next step, in the same turn." },
+    { at: 21_000, text: "A blank you fill goes in too. Nothing waits for a new turn." },
+    { at: 26_500, text: "Today: a second turn redoes the export. With peeks: one turn." },
+  ],
+  redo: {
+    fmt: "Swapped the CSV writer for .xlsx: 1 file, 1 test.",
+    drop: "Dropped the column from the export and its test.",
+  },
+  today: {
+    tally: [
+      { text: "2 turns", tone: "bad" },
+      { text: "Export built twice", tone: "bad" },
+    ],
+    beats: [
+      { at: 400, type: "Add an export button to the people list.", ms: 1_600 },
+      { at: 2_300, do: send },
+      { at: 3_300, do: add(ran("t1", "rg -l PeopleList apps/", "Find the list")) },
+      { at: 4_800, do: add(edit("t2", "apps/portal/web/src/people/export.ts")) },
+      { at: 6_500, do: add(ran("t3", "pnpm vitest run export", "Test the export", "4 passed")) },
+      { at: 8_000, do: all(add(say("Done. **Export** writes every column to a CSV.")), done) },
+      {
+        at: 11_000,
+        type: "It's for clients in Excel. And leave out the internal notes.",
+        ms: 2_200,
+      },
+      { at: 13_600, do: send },
+      { at: 15_000, do: add(edit("t4", "apps/portal/web/src/people/export.ts")) },
+      { at: 17_500, do: add(edit("t5", "apps/portal/web/src/people/export.test.ts")) },
+      { at: 20_000, do: add(ran("t6", "pnpm vitest run export", "Test the export", "4 passed")) },
+      { at: 22_000, do: all(add(say("Now .xlsx, without the notes column.")), done) },
+    ],
+  },
+  peeks: {
+    tally: [
+      { text: "1 turn", tone: "good" },
+      { text: "Built once", tone: "good" },
+    ],
+    beats: [
+      { at: 400, type: "Add an export button to the people list.", ms: 1_600 },
+      {
+        at: 1_400,
+        do: reads("Adds a download of the people list. Keeps the list as it is."),
+      },
+      { at: 2_300, do: send },
+      {
+        at: 3_300,
+        do: add(
+          plan("p1", {
+            goal: "A button on the people list that downloads the rows you see.",
+            items: [
+              {
+                kind: "choice",
+                id: "fmt",
+                question: "File type",
+                options: [{ label: "CSV" }, { label: "Excel (.xlsx)" }],
+                value: "CSV",
+                state: "picked",
+                why: "Opens anywhere. Switch it if people open it in Excel.",
+              },
+              {
+                kind: "blank",
+                id: "drop",
+                question: "Columns to leave out",
+                hint: "Say if any column is internal",
+                note: "I export every column until you say.",
+              },
+            ],
+          }),
+          wait("w1", "Who opens the file?", [
+            { label: "Clients, in a spreadsheet", description: "Plain headers, no ids." },
+            { label: "Our import job", description: "Ids and raw values." },
+          ]),
+        ),
+      },
+      { at: 6_200, click: byText("Clients, in a spreadsheet") },
+      {
+        at: 7_600,
+        do: all(add(ran("t1", "rg -l PeopleList apps/", "Find the list"))),
+      },
+      { at: 9_200, do: add(edit("t2", "apps/portal/web/src/people/export.ts")) },
+      { at: 11_800, click: option("fmt", "Excel") },
+      { at: 15_000, do: add(ran("t3", "pnpm vitest run export", "Test the export", "4 passed")) },
+      { at: 17_600, fill: { field: field("drop"), text: "Internal notes" } },
+      {
+        at: 23_500,
+        do: all(
+          add(say("Done. **Export** downloads an .xlsx for clients, without internal notes.")),
+          done,
+        ),
+      },
+    ],
+  },
+};
+
+/** 2. Dev: a name that is not in the code. */
+const NAME: Flow = {
+  title: "A name that is not in the code",
+  length: 24_000,
+  captions: [
+    { at: 0, text: "A dev job with a name the code doesn't have." },
+    {
+      at: 4_200,
+      text: "With peeks, the name check runs as you type. No model, just the code's index.",
+    },
+    { at: 9_000, text: "Today: the agent builds a second copy of a thing that exists." },
+    { at: 17_000, text: "With peeks: settled before Enter. One turn, the right part." },
+  ],
+  redo: {},
+  today: {
+    tally: [
+      { text: "2 turns", tone: "bad" },
+      { text: "1 table thrown away", tone: "bad" },
+    ],
+    beats: [
+      { at: 400, type: "Show the `AuditTrail` on each account page.", ms: 2_000 },
+      { at: 3_000, do: send },
+      {
+        at: 4_200,
+        do: add(
+          ran("t1", "rg -il 'audit.?trail' apps packages", "Look for an audit trail", "no matches"),
+        ),
+      },
+      { at: 6_000, do: add(edit("t2", "apps/worker/src/schema/audit-trail.ts")) },
+      { at: 7_800, do: add(edit("t3", "apps/portal/web/src/accounts/audit-trail.tsx")) },
+      {
+        at: 9_400,
+        do: all(add(say("Added an **audit_trail** table and a panel on the account page.")), done),
+      },
+      { at: 12_000, type: "We already log that in the activity log. Use it.", ms: 2_000 },
+      { at: 14_600, do: send },
+      {
+        at: 16_000,
+        do: add(ran("t4", "git checkout -- apps/worker/src/schema", "Drop the new table")),
+      },
+      { at: 18_000, do: add(edit("t5", "apps/portal/web/src/accounts/activity.tsx")) },
+      {
+        at: 20_000,
+        do: all(add(say("Removed the table. The panel reads the activity log.")), done),
+      },
+    ],
+  },
+  peeks: {
+    tally: [
+      { text: "1 turn", tone: "good" },
+      { text: "Settled before Enter", tone: "good" },
+    ],
+    beats: [
+      { at: 400, type: "Show the `AuditTrail` on each account page.", ms: 2_000 },
+      {
+        at: 2_600,
+        do: reads(undefined, {
+          typed: "AuditTrail",
+          near: [
+            { name: "ActivityLog", where: "packages/ui/src/activity.tsx" },
+            { name: "activity_events", where: "a table in the worker" },
+          ],
+        }),
+      },
+      { at: 4_600, click: byText("ActivityLog") },
+      {
+        at: 5_600,
+        do: reads("Shows each account's ActivityLog on its page. No new table."),
+      },
+      { at: 8_400, do: send },
+      {
+        at: 9_600,
+        do: add(ran("t1", "rg -l ActivityLog apps packages", "Find the log", "3 files")),
+      },
+      { at: 11_000, do: add(edit("t2", "apps/portal/web/src/accounts/activity.tsx")) },
+      {
+        at: 12_400,
+        do: all(
+          add(
+            choice({
+              id: "rows",
+              question: "Rows shown",
+              options: [{ label: "Last 20" }, { label: "Last 50" }, { label: "All, paged" }],
+              value: "Last 20",
+              state: "picked",
+              why: "Matches the people list.",
+            }),
+          ),
+        ),
+      },
+      { at: 14_000, do: add(ran("t3", "pnpm vitest run activity", "Test the panel", "6 passed")) },
+      {
+        at: 16_000,
+        do: all(add(say("The account page shows its **ActivityLog**, last 20 rows.")), done),
+      },
+    ],
+  },
+};
+
+/** 3. Wren: a batch of links; the agent proposes keep or drop for each. */
+const REVIEW: Flow = {
+  title: "Reviewing a batch of links",
+  length: 26_000,
+  captions: [
+    { at: 0, text: "A review job. The agent reads each link and proposes keep or drop." },
+    {
+      at: 7_000,
+      text: "Today: a list of verdicts, then questions at the end. You answer in a paragraph.",
+    },
+    {
+      at: 13_000,
+      text: "With peeks: each verdict is a call you switch with one click, while it reads on.",
+    },
+    { at: 21_000, text: "One turn. Each call stays in the log where it was made." },
+  ],
+  redo: {
+    l2: "Kept it and tagged it: reference.",
+  },
+  today: {
+    tally: [
+      { text: "2 turns", tone: "bad" },
+      { text: "4 questions to answer", tone: "bad" },
+    ],
+    beats: [
+      { at: 400, type: "Three new links. Thoughts?", ms: 1_200 },
+      { at: 2_000, do: send },
+      { at: 3_200, do: add(ran("t1", "wren source add <3 links>", "File the links", "3 filed")) },
+      {
+        at: 5_000,
+        do: add(
+          ran("t2", "knowledge find 'onboarding questions'", "Look for the same idea", "2 hits"),
+        ),
+      },
+      {
+        at: 7_400,
+        do: all(
+          add(
+            say(
+              "Verdicts: keep, drop, keep.\n\n**Your calls:** 1. agree? 2. tag the guide as a reference? 3. the second one repeats a rule we hold. Drop it? 4. which topic for the third?",
+            ),
+          ),
+          done,
+        ),
+      },
+      {
+        at: 11_000,
+        type: "Agree, but keep the second as a reference. Third goes in content.",
+        ms: 2_600,
+      },
+      { at: 14_200, do: send },
+      {
+        at: 15_400,
+        do: add(ran("t3", "knowledge edit <2nd> --tag reference", "Keep as reference")),
+      },
+      { at: 17_200, do: add(ran("t4", "knowledge edit <3rd> --topic content", "Set the topic")) },
+      { at: 19_000, do: all(add(say("Done.")), done) },
+    ],
+  },
+  peeks: {
+    tally: [
+      { text: "1 turn", tone: "good" },
+      { text: "1 click", tone: "good" },
+    ],
+    beats: [
+      { at: 400, type: "Three new links. Thoughts?", ms: 1_200 },
+      { at: 2_000, do: send },
+      { at: 3_200, do: add(ran("t1", "wren source add <3 links>", "File the links", "3 filed")) },
+      {
+        at: 4_800,
+        do: all(
+          add(
+            choice({
+              id: "l1",
+              question: "Onboarding teardown (video)",
+              options: [{ label: "Keep" }, { label: "Drop" }],
+              value: "Keep",
+              state: "picked",
+              why: "New: three screens we don't cover yet.",
+            }),
+          ),
+        ),
+      },
+      {
+        at: 6_200,
+        do: add(
+          ran("t2", "knowledge find 'onboarding questions'", "Look for the same idea", "2 hits"),
+        ),
+      },
+      {
+        at: 7_600,
+        do: all(
+          add(
+            choice({
+              id: "l2",
+              question: "Ad formats guide (page)",
+              options: [{ label: "Keep" }, { label: "Drop" }],
+              value: "Drop",
+              state: "picked",
+              why: "Repeats a rule we hold.",
+            }),
+          ),
+        ),
+      },
+      { at: 10_200, click: option("l2", "Keep") },
+      {
+        at: 12_400,
+        do: all(
+          add(
+            choice({
+              id: "l3",
+              question: "Topic for the hooks thread",
+              options: [{ label: "Content" }, { label: "Sales" }],
+              value: "Content",
+              state: "picked",
+              why: "It's about openers in posts.",
+            }),
+          ),
+        ),
+      },
+      {
+        at: 15_600,
+        do: add(ran("t3", "knowledge edit <2nd> --tag reference", "Keep as reference")),
+      },
+      {
+        at: 18_400,
+        do: all(add(say("Filed all three. Two kept, one kept as a reference.")), done),
+      },
+    ],
+  },
+};
+
+/** 4. Wren: a client's email batch; the send is always your yes. */
+const EMAILS: Flow = {
+  title: "A client email batch",
+  length: 28_000,
+  captions: [
+    { at: 0, text: "A client job: win back past patients. The clinic is an example." },
+    {
+      at: 4_600,
+      text: "Who gets mail is costly to get wrong, so the agent waits on it. The offer it leaves blank.",
+    },
+    { at: 13_000, text: "A subject style you switch rewrites the subjects only, mid-turn." },
+    { at: 21_000, text: "The send is never a default. It waits for your yes in both." },
+  ],
+  redo: {
+    subj: "Rewrote 34 subjects. Bodies unchanged.",
+    offer: "Put the offer in all 34 drafts.",
+  },
+  today: {
+    tally: [
+      { text: "2 turns", tone: "bad" },
+      { text: "40 drafts written twice", tone: "bad" },
+    ],
+    beats: [
+      { at: 400, type: "Draft win-back emails for patients not seen in 18 months.", ms: 2_000 },
+      { at: 3_000, do: send },
+      {
+        at: 4_200,
+        do: add(
+          ran("t1", "wren crm run --client example-dental", "Find past patients", "40 people"),
+        ),
+      },
+      {
+        at: 6_400,
+        do: add(
+          ran("t2", "wren crm emails --client example-dental", "Draft the emails", "40 drafts"),
+        ),
+      },
+      {
+        at: 8_600,
+        do: all(add(say("40 drafts ready. Offer: free whitening with a cleaning.")), done),
+      },
+      { at: 11_000, type: "The offer is the $99 cleaning. Skip anyone with a balance.", ms: 2_400 },
+      { at: 14_000, do: send },
+      {
+        at: 15_400,
+        do: add(
+          ran("t3", "wren crm redraft --all --skip balance", "Redraft every email", "34 drafts"),
+        ),
+      },
+      { at: 18_400, do: all(add(say("34 drafts, $99 cleaning, balances skipped.")), done) },
+    ],
+  },
+  peeks: {
+    tally: [
+      { text: "1 turn", tone: "good" },
+      { text: "Drafted once", tone: "good" },
+    ],
+    beats: [
+      { at: 400, type: "Draft win-back emails for patients not seen in 18 months.", ms: 2_000 },
+      { at: 1_800, do: reads("Drafts emails to past patients. Sends nothing.") },
+      { at: 3_000, do: send },
+      {
+        at: 4_200,
+        do: add(
+          plan("p1", {
+            goal: "Win-back emails for patients last seen 18+ months ago: 40 people.",
+            items: [
+              {
+                kind: "blank",
+                id: "offer",
+                question: "The offer",
+                hint: "For example, a cleaning at a set price",
+                note: "I draft around it and put it in when you say.",
+              },
+              {
+                kind: "choice",
+                id: "subj",
+                question: "Subject line",
+                options: [{ label: "A question" }, { label: "A plain reminder" }],
+                value: "A question",
+                state: "picked",
+                why: "Questions got the most replies in past batches.",
+              },
+            ],
+          }),
+          wait("w1", "Skip patients with an open balance?", [
+            { label: "Skip them", description: "34 left." },
+            { label: "Include them" },
+          ]),
+        ),
+      },
+      { at: 6_800, click: byText("Skip them") },
+      {
+        at: 8_000,
+        do: all(
+          add(
+            ran(
+              "t1",
+              "wren crm run --client example-dental --skip balance",
+              "Find past patients",
+              "34 people",
+            ),
+          ),
+        ),
+      },
+      { at: 9_200, fill: { field: field("offer"), text: "$99 cleaning" } },
+      {
+        at: 11_400,
+        do: add(
+          ran("t2", "wren crm emails --client example-dental", "Draft the emails", "34 drafts"),
+        ),
+      },
+      { at: 13_400, click: option("subj", "A plain reminder") },
+      {
+        at: 18_400,
+        do: all(add(say("34 drafts ready. The send waits for your yes in **To approve**.")), done),
+      },
+    ],
+  },
+};
+
+export const FLOWS = { EXPORT, NAME, REVIEW, EMAILS } as const;
+
+/** Every state of a choice, for the parts sheet. */
+export const PEEK_CHOICE: PeekChoiceData = {
+  id: "sort",
+  question: "Sort",
+  options: [{ label: "Newest" }, { label: "Name" }, { label: "Last reply" }],
+  value: "Newest",
+  state: "picked",
+  why: "Matches the inbox.",
+};
