@@ -93,7 +93,8 @@ const GRANTS = {
     mac: { namespaces: [], pulls: ["CommandRun", "namespace:careers"] },
   },
 } as const;
-const LOCKED: readonly string[] = ["CommandRun"];
+// keyed by site profile: one agent task per profile at a time (autobrowse designs/2026-12-01-agent-task.md)
+const LOCKED: readonly string[] = ["CommandRun", "CareersAgentTask"];
 /** How often the box looks for due schedule ticks (`rt.schedules`). */
 const SCHEDULE_EVERY_MS = 30_000;
 
