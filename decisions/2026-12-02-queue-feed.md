@@ -6,7 +6,7 @@ area: Runtime
 replaces: []
 replaced_by: []
 covers: [packages/runtime/src/host/admission.ts, packages/runtime/src/host/agent.ts]
-verified: 16a383c72
+verified: 49e9804c2
 sources: [designs/2026-12-02-queue-feed.md]
 ---
 ## Problem
@@ -22,8 +22,8 @@ A slow `autobrowse load` probe on a busy Mac stalled the careers queue for 40 mi
 
 ## Choice
 
-Admission control with hysteresis: pause browser and Claude pool claims above 2.0 load per core; resume below 1.6. Small Node pools still claim. `admit()` stays pure and reports a `why`. Built 12-02, not installed. Hold reasons and the queue go to feed files the hub reads: not built.
+[Admission control](../how-it-works/admission-control.md) with hysteresis: pause browser and Claude pool claims above 2.0 load per core; resume below 1.6. Small Node pools still claim, also when the probe fails. `admit()` stays pure and reports a `why`. Hold reasons and the queue go to feed files the hub reads.
 
 ## When to switch
 
-Slow starts below the limit: a `load` fast path in the shim.
+Probes still time out with the `load --json` fast path in place (autobrowse 9d156ed): move the probe in-process.

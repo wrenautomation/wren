@@ -320,4 +320,4 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-11-16-text-roles.md: no card: a feature on existing parts.
 - designs/2026-11-26-approve-cards.md: no card: a feature on existing parts.
 - designs/2026-11-26-batches-actions.md: no card: a feature on existing parts.
-- designs/2026-12-02-queue-feed.md → [](2026-12-02-queue-feed.md)
+- designs/2026-12-02-queue-feed.md → [](2026-12-02-queue-feed.md) [](2026-12-03-host-controls.md)

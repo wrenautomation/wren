@@ -134,6 +134,14 @@ The queue shows up sparsely in the split-view timelapse (`careers/tools/timelaps
 - Card text: "Queue 1,897 · next: Stripe, Ramp, Datadog · 9 board wait". No personal data.
 - A film with no `queue` gets no card.
 
+### 6. William's controls: pause and memory cap
+
+`~/.local/state/host-agent/controls.json`, `{pause: "soft" | "hard" | null, memMb: number | null}`. The hub writes it; the agent reads it each turn and watches it (2 s), so a change aborts the claim long-poll (the door releases rows of a caller that left). Not in the feeds folder: the hub reads every file there as a feed.
+
+- **Pause beats every gate.** Soft: every pool capped to 0, runs finish. Hard: also stops each run (`ended: paused`) and sends `/rt/release` (pending now, no failure counted). No probe while paused.
+- **Memory cap is a semaphore in MB.** A run costs the larger of its measured RSS (its process tree plus Chromes tagged with its run) and an estimate (150 MB + 700 per Chrome + 500 per claude), so a burst from 0 MB cannot overshoot before the Chromes open. Over the cap: no claims, runs finish. RSS counts Chrome's shared pages per process, so it reads high: the cap is conservative.
+- `host.json` echoes `pause`, `memMb` and `usedMb`; the hub draws from the feed alone.
+
 ## Risks
 
 - **Host-agent install kills runs.** The 12-01 reinstall killed two runs mid-fill. Install only with zero active runs (check `runs` in the agent log or the hub).
@@ -154,3 +162,4 @@ One implementer at a time, each in its own worktree.
 - 2026-12-02: goldfish review: 45 findings (critic 15, reader 15, zoom-out 8 + verdicts), 30 applied, 15 rejected or merged. Changes: hub = `hub_mac.rs` + `hub.html` with a stat in `tick`; probe child dropped for a CPU check before the CLI probe, with resume threshold and pause for Chrome and Claude pools only; one file per producer, no coalescing; queue defined as the scan's `rows`; `until` only for the Ashby gap; no npm release. Added the timelapse queue card (William). Open: none.
 - 2026-12-02: William: the hub stays up while the host is paused (b). Folder stat once a second, files read only on change ("make sure it's cheap"; the call was left to Claude).
 - 2026-12-02: hold words in plain English (William: "waits for Go" is unacceptable); `labels` map and item `url` added for the hub (WA-1520); `JOB_REF` env names the posting on its apply run.
+- 2026-12-03: William asked for a global pause (soft and hard) and a memory cap set in the hub (§6). Control file beside the agent state, pause over every gate, the cap soft only (no stopping the newest run), hard pause releases runs instead of letting the lease lapse. A failed probe now stops only Chrome and claude pools (6418e592f); the probe takes the `load --json` fast path (autobrowse 9d156ed).

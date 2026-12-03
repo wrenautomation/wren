@@ -34,5 +34,6 @@ Competing consumers on one Postgres queue, split into lanes (bulkheads) by where
 - [Lambda lane priority: rows a caller waits on take all slots](../decisions/2026-11-09-caller-waits-first.md)
 - [Pull workers: the desk long-polls the door to claim calls](../decisions/2026-11-09-desk-pulls-from-door.md)
 - [Own durable runtime: Postgres journal, dispatcher pushes turns to Lambda](../decisions/2026-11-09-own-runtime.md)
+- [Admission control: the host agent's semaphores, load checks and pause over a pull queue](admission-control.md) (note)
 - [Durable turns: journal replay per turn, side effects only inside ctx.run](durable-turns.md) (note)
 <!-- /used-by -->
