@@ -15,7 +15,11 @@ Automations need durable steps, retries, timers and one writer per key.
 
 ## Options
 
-Not recorded.
+- A: Restate (picked): one binary or Restate Cloud's free plan; Virtual Objects give one writer per key; it pushes each call to the worker or to Lambda.
+- B: Temporal: a server cluster to run (frontend, history, matching, plus a database) or Temporal Cloud, billed per action. Workers are long-lived pollers; Lambda workers came only in a 2026 preview. No keyed single-writer object: a workflow per key plus signals.
+- C: a Postgres job queue (pg-boss, Graphile Worker): retries, but no journal replay, so finished steps run again.
+
+Backfilled 12-02 from the spec's constraints (Lambda worker, one writer per key, free tier); the 09-17 notes kept no comparison.
 
 ## Choice
 
