@@ -1,15 +1,23 @@
 /**
- * Turn peeks (virtuoso/designs/2026-12-03-turn-peeks.md): the agent's calls inside a turn. Every
- * open call sits in one panel over the box (`PeekDock`): a choice it made and goes on with, a
- * blank it leaves for you, the one question it waits on, and, before Enter, the reading of your
- * words and a name the code lacks. A read-only copy of each call stays in the log where it was
- * made (`PEEK_VIEWS`), in the same card. A send, spend, delete or publish stays `ConfirmCard`.
+ * Turn peeks (virtuoso/designs/2026-12-03-turn-peeks.md): the agent's calls inside a turn. What
+ * still needs you sits over the box (`PeekDock`): the one question it waits on, a blank it leaves
+ * for you, and, before Enter, the reading of your words and a name the code lacks. A decided call
+ * lives in the log where it was made (`PEEK_VIEWS`): the agent's pick at once, yours on the pick,
+ * flown there from the dock. While the turn runs, a log card still switches. A send, spend,
+ * delete or publish stays `ConfirmCard`.
  */
 import type { DataMessagePartProps } from "@assistant-ui/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { createContext, type ReactNode, useContext, useRef, useState } from "react";
 import { Answer, Choices, Say } from "./agent-cards.js";
-import { type AgentMessage, type ChoicesData, choicesOf } from "./agent-thread.js";
+import {
+  type AgentMessage,
+  type ChoicesData,
+  choicesOf,
+  InThread,
+  LiveTurn,
+  useLastMessage,
+} from "./agent-thread.js";
 import { Ring } from "./busy.js";
 import { Button } from "./controls.js";
 import { cx } from "./format.js";
@@ -109,19 +117,85 @@ function StateWord({ state }: { state: PeekState }) {
 }
 
 const SHELL =
-  "grid gap-2.5 rounded-[12px] bg-(--ui-paper) px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--ui-hair),0_1px_2px_rgb(0_0_0/.04)]";
+  "grid gap-1.5 rounded-[12px] bg-(--ui-paper) px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--ui-hair),0_1px_2px_rgb(0_0_0/.04)]";
 
 const CHIP =
-  "inline-flex min-h-7 max-w-full items-center rounded-full px-2.5 py-1 text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150";
+  "inline-flex min-h-7 max-w-full items-center rounded-full px-2.5 py-0.5 text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150";
 
-function Head({ text, children }: { text: string; children: ReactNode }) {
+/**
+ * One line: the call, its options or field, its state at the end. Narrow: the call and its state
+ * on the first line, the options under them.
+ */
+function Line({ text, end, children }: { text: string; end: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <span className="min-w-0 text-[13.5px] font-semibold wrap-anywhere text-(--ui-ink)">
-        {text}
-      </span>
-      {children}
+    <div className="@container/line min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <span className="min-w-0 text-[13.5px] font-semibold wrap-anywhere text-(--ui-ink)">
+          {text}
+        </span>
+        <span className="order-3 flex min-w-0 basis-full @md/line:order-2 @md/line:flex-1 @md/line:basis-auto">
+          {children}
+        </span>
+        <span className="order-2 ms-auto flex @md/line:order-3">{end}</span>
+      </div>
     </div>
+  );
+}
+
+const SUB = "text-[12.5px]/[1.4] text-(--ui-ink-3)";
+
+/**
+ * A call's card in the dock and its copy in the log share one `layoutId`: an answered call flies
+ * from the dock to its place in the log. Off (a story, an ended turn): a plain card.
+ */
+function Fly({
+  id,
+  on,
+  className,
+  children,
+}: {
+  id: string;
+  on: boolean;
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  const still = useReducedMotion() ?? false;
+  // one element type on and off: the turn's end must not remount (and replay) the card
+  return (
+    <motion.div
+      // dock row and log card differ in size: move, never scale the text
+      {...(on ? { layoutId: `peek:${id}`, layout: "position" as const } : {})}
+      layoutCrossfade={false} // one solid copy in flight; a crossfade doubles the text
+      transition={still ? { duration: 0 } : { duration: 0.32, ease: EASE }}
+      // opaque and on top in flight: no text over the rows it passes
+      className={cx(on && "relative z-10 bg-(--ui-paper)", className)}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** The live flag, and whether the card mounted live: a card born live flew in, so it never rises. */
+function useLive() {
+  const live = useContext(LiveTurn);
+  const [born] = useState(live);
+  return { live, born };
+}
+
+/**
+ * A log slot that opens on its height while a call flies into it, so the rows below slide down.
+ * `gap`: the parent grid's gap in px, cancelled at height 0. No clip: the card shows in flight.
+ */
+function Room({ on, gap, children }: { on: boolean; gap: number; children: ReactNode }) {
+  const still = useReducedMotion() ?? false;
+  return (
+    <motion.div
+      initial={on ? { height: 0, marginTop: -gap } : false}
+      animate={{ height: "auto", marginTop: 0 }}
+      transition={still ? { duration: 0 } : { duration: 0.32, ease: EASE }}
+    >
+      {children}
+    </motion.div>
   );
 }
 
@@ -143,7 +217,7 @@ function Chips({
   return (
     <fieldset
       disabled={!onPick}
-      className="m-0 flex min-w-0 flex-wrap gap-1.5 border-0 p-0"
+      className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
       aria-label={label}
     >
       {options.map((o) => {
@@ -173,35 +247,32 @@ function Chips({
 }
 
 const Redo = ({ text }: { text: string }) => (
-  <span className="flex items-start gap-1.5 text-[12.5px]/[1.45] text-(--ui-good-ink) [animation:ui-fade_.2s_both]">
+  <span className="flex items-start gap-1.5 text-[12.5px]/[1.4] text-(--ui-good-ink) [animation:ui-fade_.2s_both]">
     <Icon name="check" size={12} className="mt-0.5 flex-none" />
     {text}
   </span>
 );
 
-/** A call the agent made and went on with. Live (the dock): another option switches it. */
+/** A call the agent made and went on with. Live (its turn runs): another option switches it. */
 function ChoiceBody({ d, live }: { d: PeekChoiceData; live: boolean }) {
   const { onSwitch } = useContext(Handlers);
   const say = useContext(Say);
   const over = d.state === "late" || d.state === "missed";
   return (
-    <div data-peek={live ? d.id : undefined} className="grid min-w-0 gap-2">
-      <Head text={d.question}>
-        <StateWord state={d.state} />
-      </Head>
-      <Chips
-        label={d.question}
-        options={d.options}
-        value={d.value}
-        yours={d.state !== "picked"}
-        onPick={live && !over && onSwitch ? (v) => onSwitch(d.id, v) : null}
-      />
-      {d.why && d.state === "picked" ? (
-        <span className="text-[12.5px]/[1.45] text-(--ui-ink-3)">{d.why}</span>
-      ) : null}
+    <div data-peek={live ? d.id : undefined} className="grid min-w-0 gap-1.5">
+      <Line text={d.question} end={<StateWord state={d.state} />}>
+        <Chips
+          label={d.question}
+          options={d.options}
+          value={d.value}
+          yours={d.state !== "picked"}
+          onPick={live && !over && onSwitch ? (v) => onSwitch(d.id, v) : null}
+        />
+      </Line>
+      {d.why && d.state === "picked" ? <span className={SUB}>{d.why}</span> : null}
       {d.redo && d.state === "applied" ? <Redo text={d.redo} /> : null}
       {over ? (
-        <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-(--ui-ink-3)">
+        <span className={cx(SUB, "flex flex-wrap items-center gap-2")}>
           {d.state === "late"
             ? "The work it touched already went out."
             : "The turn ended before the agent took it."}
@@ -229,44 +300,46 @@ function BlankBody({ d, live }: { d: PeekBlankData; live: boolean }) {
       ref={card}
       tabIndex={-1}
       data-peek={live ? d.id : undefined}
-      className="grid min-w-0 gap-2 outline-none"
+      className="grid min-w-0 gap-1.5 outline-none"
     >
-      <Head text={d.question}>
+      <Line
+        text={d.question}
+        end={
+          filled ? (
+            <StateWord state="set" />
+          ) : (
+            <span className="inline-flex flex-none items-center gap-1.5 text-[12px] font-medium text-(--ui-ink-3)">
+              <Icon name="minus" size={12} />
+              Blank, the agent goes on
+            </span>
+          )
+        }
+      >
         {filled ? (
-          <StateWord state="set" />
-        ) : (
-          <span className="inline-flex flex-none items-center gap-1.5 text-[12px] font-medium text-(--ui-ink-3)">
-            <Icon name="minus" size={12} />
-            Blank, the agent goes on
+          <span
+            key="v"
+            className="min-w-0 text-[13.5px] wrap-anywhere text-(--ui-ink) [animation:ui-fade_.18s_both]"
+          >
+            {d.value}
           </span>
+        ) : (
+          <input
+            // edit-ok: one blank, sent to the live turn on Enter
+            aria-label={d.question}
+            placeholder={d.hint ?? "Type when you know"}
+            value={text}
+            disabled={!live || !onFill}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || !text.trim()) return;
+              card.current?.focus({ preventScroll: true }); // input unmounts; no scroll jump
+              onFill?.(d.id, text.trim());
+            }}
+            className="h-8 min-w-[min(12rem,100%)] flex-1 rounded-[9px] border-0 bg-(--ui-fill) px-2.5 text-[13.5px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus:shadow-[inset_0_0_0_1.5px_var(--ui-focus)]"
+          />
         )}
-      </Head>
-      {filled ? (
-        <span
-          key="v"
-          className="text-[13.5px] wrap-anywhere text-(--ui-ink) [animation:ui-fade_.18s_both]"
-        >
-          {d.value}
-        </span>
-      ) : (
-        <input
-          // edit-ok: one blank, sent to the live turn on Enter
-          aria-label={d.question}
-          placeholder={d.hint ?? "Type when you know"}
-          value={text}
-          disabled={!live || !onFill}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" || !text.trim()) return;
-            card.current?.focus(); // focus stays on the card; the input unmounts
-            onFill?.(d.id, text.trim());
-          }}
-          className="h-9 min-w-0 rounded-[10px] border-0 bg-(--ui-fill) px-3 text-[13.5px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus:shadow-[inset_0_0_0_1.5px_var(--ui-focus)]"
-        />
-      )}
-      {d.note && !filled ? (
-        <span className="text-[12.5px]/[1.45] text-(--ui-ink-3)">{d.note}</span>
-      ) : null}
+      </Line>
+      {d.note && !filled ? <span className={SUB}>{d.note}</span> : null}
       {d.redo && filled ? <Redo text={d.redo} /> : null}
     </div>
   );
@@ -287,24 +360,28 @@ function WaitBody({ c, live }: { c: ChoicesData; live: boolean }) {
   if (!q) return null;
   const value = c.answers?.[q.question];
   return (
-    <div data-peek={live ? c.id : undefined} className="grid min-w-0 gap-2">
-      <Head text={q.question}>
-        {value === undefined ? (
-          <span className="inline-flex flex-none items-center gap-1.5 text-[12px] font-medium text-(--ui-live) [animation:ui-fade_.18s_both]">
-            <Ring />
-            Waits on you
-          </span>
-        ) : (
-          <StateWord state="set" />
-        )}
-      </Head>
-      <Chips
-        label={q.question}
-        options={q.options.map((o) => ({ label: o.label, hint: o.description }))}
-        value={value}
-        yours
-        onPick={live && c.open ? (v) => answer(c.id, true, { [q.question]: v }) : null}
-      />
+    <div data-peek={live ? c.id : undefined} className="grid min-w-0">
+      <Line
+        text={q.question}
+        end={
+          value === undefined ? (
+            <span className="inline-flex flex-none items-center gap-1.5 text-[12px] font-medium text-(--ui-live) [animation:ui-fade_.18s_both]">
+              <Ring />
+              Waits on you
+            </span>
+          ) : (
+            <StateWord state="set" />
+          )
+        }
+      >
+        <Chips
+          label={q.question}
+          options={q.options.map((o) => ({ label: o.label, hint: o.description }))}
+          value={value}
+          yours
+          onPick={live && c.open ? (v) => answer(c.id, true, { [q.question]: v }) : null}
+        />
+      </Line>
     </div>
   );
 }
@@ -365,47 +442,64 @@ function ReadingLine({ text }: { text: string }) {
   );
 }
 
-// Log copies: read-only, at the point each call was made, once it has a value.
+// Log copies, at the point each call was made, once it has a value. While the turn runs, a choice
+// still switches here; it never sits in the dock.
 
 function PeekChoice({ data }: { data: unknown }) {
+  const live = useContext(LiveTurn);
+  const d = data as PeekChoiceData;
   return (
-    <div className={cx("ui-rise", SHELL)}>
-      <ChoiceBody d={data as PeekChoiceData} live={false} />
-    </div>
+    <Fly id={d.id} on={live} className={cx("ui-rise", SHELL)}>
+      <ChoiceBody d={d} live={live} />
+    </Fly>
   );
 }
 
 function PeekBlank({ data }: { data: unknown }) {
+  const { live, born } = useLive();
   const d = data as PeekBlankData;
   if (d.value === undefined) return null;
   return (
-    <div className={cx("ui-rise", SHELL)}>
-      <BlankBody d={d} live={false} />
-    </div>
+    <Room on={live} gap={8}>
+      <Fly id={d.id} on={live} className={cx(!born && "ui-rise", SHELL)}>
+        <BlankBody d={d} live={false} />
+      </Fly>
+    </Room>
   );
 }
 
 /** The agent's first step on work past a few steps: the goal, then each call once it has a value. */
 function PeekPlan({ data }: { data: unknown }) {
+  const { live, born } = useLive();
   const d = data as PeekPlanData;
   return (
-    <section aria-label="Before I start" className={cx("ui-rise", SHELL, "gap-3 py-3.5")}>
-      <div className="grid gap-1">
+    <section
+      aria-label="Before I start"
+      // live: above later rows, so a blank flying in passes over them (ui-rise isolates it)
+      className={cx("ui-rise", SHELL, "gap-2.5", live && "relative z-10")}
+    >
+      <div className="grid gap-0.5">
         <span className="text-[12px] font-semibold text-(--ui-ink-3)">Before I start</span>
         <span className="text-[14px]/[1.45] text-(--ui-ink)">{d.goal}</span>
       </div>
       {d.items.map((it) =>
         it.kind === "blank" && it.value === undefined ? null : (
-          <div
-            key={it.id}
-            className="border-t border-(--ui-hair) pt-3 [animation:ui-fade_.2s_both]"
-          >
-            {it.kind === "choice" ? (
-              <ChoiceBody d={it} live={false} />
-            ) : (
-              <BlankBody d={it} live={false} />
-            )}
-          </div>
+          <Room key={it.id} on={live && it.kind === "blank"} gap={10}>
+            <Fly
+              id={it.id}
+              on={live && it.kind === "blank"}
+              className={cx(
+                "border-t border-(--ui-hair) pt-2.5",
+                !(born && it.kind === "blank") && "[animation:ui-fade_.2s_both]",
+              )}
+            >
+              {it.kind === "choice" ? (
+                <ChoiceBody d={it} live={live} />
+              ) : (
+                <BlankBody d={it} live={false} />
+              )}
+            </Fly>
+          </Room>
         ),
       )}
     </section>
@@ -414,14 +508,17 @@ function PeekPlan({ data }: { data: unknown }) {
 
 /** AskUserQuestion in the log: a simple one once answered (open, it is in the dock); else stock. */
 function PeekWait(props: { data: unknown }) {
+  const { live, born } = useLive();
   const c = props.data as ChoicesData;
   if (!c.questions.length) return null;
   if (!simpleWait(c)) return <Choices {...(props as DataMessagePartProps<ChoicesData>)} />;
   if (!c.answers) return null;
   return (
-    <div className={cx("ui-rise", SHELL)}>
-      <WaitBody c={c} live={false} />
-    </div>
+    <Room on={live} gap={8}>
+      <Fly id={c.id} on={live} className={cx(!born && "ui-rise", SHELL)}>
+        <WaitBody c={c} live={false} />
+      </Fly>
+    </Room>
   );
 }
 
@@ -443,49 +540,66 @@ export const PEEK_VIEWS = {
   choices: PeekWait,
 } as const;
 
-type DockCall =
-  | { kind: "choice"; d: PeekChoiceData }
-  | { kind: "blank"; d: PeekBlankData }
-  | { kind: "wait"; c: ChoicesData };
+type DockCall = { kind: "blank"; d: PeekBlankData } | { kind: "wait"; c: ChoicesData };
 
-/** The live turn's calls: a simple open wait first (the agent is stopped on it), then in order. */
+/**
+ * What the live turn still needs from you: a simple open wait first (the agent is stopped on it),
+ * then each empty blank. A choice is decided once made: it goes to the log, never here.
+ */
 function callsOf(m: AgentMessage | undefined): DockCall[] {
   if (m?.role !== "assistant" || m.state !== "live") return [];
   const waits: DockCall[] = [];
-  const rest: DockCall[] = [];
+  const blanks: DockCall[] = [];
+  const blank = (d: PeekBlankData) => {
+    if (d.value === undefined) blanks.push({ kind: "blank", d });
+  };
   for (const p of m.parts) {
     if (p.type === "tool" && p.name === "AskUserQuestion") {
       const c = choicesOf(p);
       if (c.open && simpleWait(c)) waits.push({ kind: "wait", c });
-    } else if (p.type === "view" && p.name === "peek.choice") {
-      rest.push({ kind: "choice", d: p.data as PeekChoiceData });
     } else if (p.type === "view" && p.name === "peek.blank") {
-      rest.push({ kind: "blank", d: p.data as PeekBlankData });
+      blank(p.data as PeekBlankData);
     } else if (p.type === "view" && p.name === "peek.plan") {
-      for (const it of (p.data as PeekPlanData).items)
-        rest.push(it.kind === "choice" ? { kind: "choice", d: it } : { kind: "blank", d: it });
+      for (const it of (p.data as PeekPlanData).items) if (it.kind === "blank") blank(it);
     }
   }
-  return [...waits, ...rest];
+  return [...waits, ...blanks];
 }
 
 /**
- * Over the box: every open call, live. Before Enter, the reading and a missing name; while a turn
- * runs, its wait, choices and blanks. It closes when the turn ends; the log keeps the copies.
+ * Over the box: what still needs you. Before Enter, the reading and a missing name; while a turn
+ * runs, its wait and its empty blanks. A pick or a fill sends the call to the log at once. It
+ * closes when nothing is left or the turn ends.
  */
-export function PeekDock({
-  messages,
-  reading,
-  name,
-  onPickName,
-}: {
-  messages: readonly AgentMessage[];
+type DockProps = {
+  /** Out of a thread only (a story); in `AgentThread`'s `above`, the dock reads the thread. */
+  messages?: readonly AgentMessage[] | undefined;
   reading?: string | undefined;
   name?: PeekName | undefined;
   onPickName?: ((typed: string, picked: string) => void) | undefined;
-}) {
+};
+
+export function PeekDock(p: DockProps) {
+  return useContext(InThread) ? (
+    <ThreadDock {...p} />
+  ) : (
+    <DockRows {...p} last={p.messages?.at(-1)} />
+  );
+}
+
+// the thread's store, not the host's prop: an answered call leaves the dock in the commit its log copy mounts in
+function ThreadDock(p: DockProps) {
+  return <DockRows {...p} last={useLastMessage()} />;
+}
+
+function DockRows({
+  last,
+  reading,
+  name,
+  onPickName,
+}: DockProps & { last: AgentMessage | undefined }) {
   const still = useReducedMotion() ?? false;
-  const calls = callsOf(messages.at(-1));
+  const calls = callsOf(last);
   const rows: { key: string; node: ReactNode }[] = [];
   if (reading) rows.push({ key: "reading", node: <ReadingLine text={reading} /> });
   if (name)
@@ -495,15 +609,18 @@ export function PeekDock({
         <NameCard n={name} onPick={onPickName ? (x) => onPickName(name.typed, x) : undefined} />
       ),
     });
-  for (const c of calls)
-    rows.push(
-      c.kind === "wait"
-        ? { key: c.c.id, node: <WaitBody c={c.c} live /> }
-        : c.kind === "choice"
-          ? { key: c.d.id, node: <ChoiceBody d={c.d} live /> }
-          : { key: c.d.id, node: <BlankBody d={c.d} live /> },
-    );
-  const title = calls.length ? "This turn's calls" : "Before you send";
+  for (const c of calls) {
+    const id = c.kind === "wait" ? c.c.id : c.d.id;
+    rows.push({
+      key: id,
+      node: (
+        <Fly id={id} on>
+          {c.kind === "wait" ? <WaitBody c={c.c} live /> : <BlankBody d={c.d} live />}
+        </Fly>
+      ),
+    });
+  }
+  const title = calls.length ? "Waits on you" : "Before you send";
   return (
     <AnimatePresence initial={false}>
       {rows.length ? (
@@ -517,13 +634,7 @@ export function PeekDock({
           className="overflow-hidden"
         >
           <div className="grid rounded-[12px] bg-(--ui-paper) shadow-[inset_0_0_0_1px_var(--ui-hair),0_1px_2px_rgb(0_0_0/.04)]">
-            <span
-              key={title}
-              className="flex items-center gap-1.5 px-3.5 pt-2.5 text-[12px] text-(--ui-ink-3) [animation:ui-fade_.18s_both]"
-            >
-              <Icon name="choices" size={12} />
-              {title}
-            </span>
+            {/* no title row: each row's state word says what it waits on */}
             <div className="ui-scroll-fade-y max-h-[min(40dvh,320px)] overflow-y-auto overscroll-contain">
               <AnimatePresence initial={false}>
                 {rows.map((r) => (
@@ -550,7 +661,7 @@ function Slide({ children, still }: { children: ReactNode; still: boolean }) {
       transition={still ? { duration: 0 } : { duration: 0.24, ease: EASE }}
       className="overflow-hidden [&+&]:border-t [&+&]:border-(--ui-hair)"
     >
-      <div className="px-3.5 py-3">{children}</div>
+      <div className="px-3 py-2">{children}</div>
     </motion.div>
   );
 }

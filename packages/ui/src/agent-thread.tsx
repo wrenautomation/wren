@@ -14,6 +14,7 @@ import {
   AttachmentPrimitive,
   ComposerPrimitive,
   createMessageQueue,
+  getExternalStoreMessages,
   MessagePrimitive,
   type ReasoningMessagePartComponent,
   type TextMessagePartComponent,
@@ -549,86 +550,88 @@ export function AgentThread(p: AgentThreadProps) {
   });
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <Answer.Provider value={p.onAnswer}>
-        <Views.Provider value={p.views ?? NO_VIEWS}>
-          <Say.Provider value={(text) => p.onSend(text, [])}>
-            <Preview.Provider value={p.preview}>
-              <FileRead.Provider value={p.readFile}>
-                <ReplyFoot.Provider value={p.replyFoot}>
-                  <ThreadPrimitive.Root
-                    data-agent-thread=""
-                    className={cx("@container/thread flex h-full min-h-0 flex-col", p.className)}
-                  >
-                    <ThreadPrimitive.Viewport
-                      aria-busy={p.stale || undefined}
-                      className="relative flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+      <InThread.Provider value>
+        <Answer.Provider value={p.onAnswer}>
+          <Views.Provider value={p.views ?? NO_VIEWS}>
+            <Say.Provider value={(text) => p.onSend(text, [])}>
+              <Preview.Provider value={p.preview}>
+                <FileRead.Provider value={p.readFile}>
+                  <ReplyFoot.Provider value={p.replyFoot}>
+                    <ThreadPrimitive.Root
+                      data-agent-thread=""
+                      className={cx("@container/thread flex h-full min-h-0 flex-col", p.className)}
                     >
-                      <div
-                        className={cx(
-                          COLUMN,
-                          "grid gap-6 pt-5 pb-5 transition-opacity duration-200",
-                          p.stale && "opacity-50",
-                        )}
+                      <ThreadPrimitive.Viewport
+                        aria-busy={p.stale || undefined}
+                        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
                       >
-                        <ThreadPrimitive.Messages>
-                          {({ message }) =>
-                            message.role === "user" ? <UserTurn /> : <ReplyTurn />
-                          }
-                        </ThreadPrimitive.Messages>
-                        {p.starting ? <Starting /> : null}
-                        {p.error ? (
-                          <Alert onRetry={p.error.retry} className="ui-rise mb-0">
-                            {p.error.text}
-                          </Alert>
-                        ) : null}
-                      </div>
-                      <ThreadPrimitive.Empty>
-                        {/* closed: no prompts to send; the box says why */}
-                        {p.welcome && !p.closed ? <Welcome {...p.welcome} /> : null}
-                      </ThreadPrimitive.Empty>
-                      <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mt-auto bg-[linear-gradient(transparent,var(--ui-paper)_28px)] pt-7 pb-1">
-                        <div className={cx(COLUMN, "relative")}>
-                          <ThreadPrimitive.ScrollToBottom
-                            className="absolute -top-11 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink-2) shadow-[inset_0_0_0_1px_var(--ui-hair),var(--ui-raise)] transition-opacity duration-200 hover:text-(--ui-ink) disabled:pointer-events-none disabled:opacity-0"
-                            aria-label="Scroll to the newest"
-                          >
-                            <Icon name="down" size={15} />
-                          </ThreadPrimitive.ScrollToBottom>
-                          {p.above}
-                          {queue?.waits.length ? (
-                            <div className="mb-2">
-                              <QueuedTurns
-                                turns={queue.waits}
-                                onEdit={(id, text) => queue.adapter.edit(id, retyped(text))}
-                                onRemove={(id) => queue.adapter.remove(id)}
-                              />
-                            </div>
-                          ) : null}
-                          <Composer
-                            closed={p.closed}
-                            placeholder={p.placeholder}
-                            tools={p.tools}
-                            files={!!p.files && !p.closed}
-                            seen={p.seen}
-                            queue={!!queue}
-                            commands={p.commands}
-                            draft={p.draft}
-                          />
-                          {p.note ? (
-                            <p className="mx-0 mt-2 mb-0 text-center text-[12px] text-(--ui-ink-3)">
-                              {p.note}
-                            </p>
+                        <div
+                          className={cx(
+                            COLUMN,
+                            "grid gap-6 pt-5 pb-5 transition-opacity duration-200",
+                            p.stale && "opacity-50",
+                          )}
+                        >
+                          <ThreadPrimitive.Messages>
+                            {({ message }) =>
+                              message.role === "user" ? <UserTurn /> : <ReplyTurn />
+                            }
+                          </ThreadPrimitive.Messages>
+                          {p.starting ? <Starting /> : null}
+                          {p.error ? (
+                            <Alert onRetry={p.error.retry} className="ui-rise mb-0">
+                              {p.error.text}
+                            </Alert>
                           ) : null}
                         </div>
-                      </ThreadPrimitive.ViewportFooter>
-                    </ThreadPrimitive.Viewport>
-                  </ThreadPrimitive.Root>
-                </ReplyFoot.Provider>
-              </FileRead.Provider>
-            </Preview.Provider>
-          </Say.Provider>
-        </Views.Provider>
-      </Answer.Provider>
+                        <ThreadPrimitive.Empty>
+                          {/* closed: no prompts to send; the box says why */}
+                          {p.welcome && !p.closed ? <Welcome {...p.welcome} /> : null}
+                        </ThreadPrimitive.Empty>
+                        <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mt-auto bg-[linear-gradient(transparent,var(--ui-paper)_28px)] pt-7 pb-1">
+                          <div className={cx(COLUMN, "relative")}>
+                            <ThreadPrimitive.ScrollToBottom
+                              className="absolute -top-11 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink-2) shadow-[inset_0_0_0_1px_var(--ui-hair),var(--ui-raise)] transition-opacity duration-200 hover:text-(--ui-ink) disabled:pointer-events-none disabled:opacity-0"
+                              aria-label="Scroll to the newest"
+                            >
+                              <Icon name="down" size={15} />
+                            </ThreadPrimitive.ScrollToBottom>
+                            {p.above}
+                            {queue?.waits.length ? (
+                              <div className="mb-2">
+                                <QueuedTurns
+                                  turns={queue.waits}
+                                  onEdit={(id, text) => queue.adapter.edit(id, retyped(text))}
+                                  onRemove={(id) => queue.adapter.remove(id)}
+                                />
+                              </div>
+                            ) : null}
+                            <Composer
+                              closed={p.closed}
+                              placeholder={p.placeholder}
+                              tools={p.tools}
+                              files={!!p.files && !p.closed}
+                              seen={p.seen}
+                              queue={!!queue}
+                              commands={p.commands}
+                              draft={p.draft}
+                            />
+                            {p.note ? (
+                              <p className="mx-0 mt-2 mb-0 text-center text-[12px] text-(--ui-ink-3)">
+                                {p.note}
+                              </p>
+                            ) : null}
+                          </div>
+                        </ThreadPrimitive.ViewportFooter>
+                      </ThreadPrimitive.Viewport>
+                    </ThreadPrimitive.Root>
+                  </ReplyFoot.Provider>
+                </FileRead.Provider>
+              </Preview.Provider>
+            </Say.Provider>
+          </Views.Provider>
+        </Answer.Provider>
+      </InThread.Provider>
     </AssistantRuntimeProvider>
   );
 }
@@ -801,20 +804,40 @@ const Views = createContext<AgentViews>(NO_VIEWS);
 
 const ReplyFoot = createContext<AgentThreadProps["replyFoot"]>(undefined);
 
+/** A view inside a reply that still runs: true. Out of a thread (a story): false. */
+export const LiveTurn = createContext(false);
+
+/** True inside `AgentThread`: `useLastMessage` reads its store. */
+export const InThread = createContext(false);
+
+/**
+ * The thread's last message as the host gave it, read from the thread's store: a part above the
+ * box changes in the same commit as the log (a shared `layoutId` needs both ends in one commit).
+ */
+export function useLastMessage(): AgentMessage | undefined {
+  return useAuiState((s) => {
+    const m = s.thread.messages.at(-1);
+    return m ? getExternalStoreMessages<AgentMessage>(m).at(-1) : undefined;
+  });
+}
+
 function ReplyTurn() {
   const views = useContext(Views);
   const foot = useContext(ReplyFoot);
   const id = useAuiState((s) => s.message.id);
+  const live = useAuiState((s) => s.message.status?.type === "running");
   return (
     <MessagePrimitive.Root className="ui-rise group/reply grid min-w-0 gap-2">
-      <MessagePrimitive.Parts
-        components={{
-          Text: Reply,
-          Reasoning: Thinking,
-          tools: { Fallback: ToolPart },
-          data: { by_name: { choices: Choices, compact: Compacted, ...views } },
-        }}
-      />
+      <LiveTurn.Provider value={live}>
+        <MessagePrimitive.Parts
+          components={{
+            Text: Reply,
+            Reasoning: Thinking,
+            tools: { Fallback: ToolPart },
+            data: { by_name: { choices: Choices, compact: Compacted, ...views } },
+          }}
+        />
+      </LiveTurn.Provider>
       <Working />
       <Ended />
       <Foot />

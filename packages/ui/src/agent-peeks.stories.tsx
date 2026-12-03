@@ -2,7 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { PEEK_VIEWS, type PeekBlankData, PeekDock, PeekProvider } from "./agent-peeks.js";
-import { type AgentMessage, AgentThread, type ChoicesData } from "./agent-thread.js";
+import {
+  type AgentMessage,
+  AgentThread,
+  type ChoicesData,
+  choicesOf,
+  LiveTurn,
+} from "./agent-thread.js";
 import { Button } from "./controls.js";
 import { EMPTY_FRAME, FLOWS, type Flow, type FlowFrame, PEEK_CHOICE } from "./fixtures/index.js";
 import { cx } from "./format.js";
@@ -364,11 +370,30 @@ const turn = (...parts: AgentMessage["parts"]): AgentMessage[] => [
 const view = <T extends { id: string }>(name: string, data: T) =>
   ({ type: "view", id: data.id, name, data }) as const;
 
-/** The dock alone, with the page's switch and fill wired: a switch lands after a beat. */
-function DockAlone({ start }: { start: AgentMessage[] }) {
+/** The log's copies of one live turn's calls. */
+function LogOf({ m }: { m: AgentMessage | undefined }) {
+  const parts = m?.parts ?? [];
+  return (
+    <LiveTurn.Provider value={m?.state === "live"}>
+      {parts.map((p) => {
+        if (p.type === "tool" && p.name === "AskUserQuestion")
+          return <PEEK_VIEWS.choices key={p.id} data={choicesOf(p)} />;
+        if (p.type !== "view") return null;
+        const View = PEEK_VIEWS[p.name as keyof typeof PEEK_VIEWS];
+        return View ? <View key={p.id} data={p.data} /> : null;
+      })}
+    </LiveTurn.Provider>
+  );
+}
+
+/**
+ * One live turn, small: the log copies over the dock, with the page's switch and fill wired. A
+ * switch lands after a beat.
+ */
+function MiniTurn({ start }: { start: AgentMessage[] }) {
   const [ms, setMs] = useState(start);
   return (
-    <div className="max-w-[560px]">
+    <div className="grid max-w-[560px] gap-3">
       <PeekProvider
         onSwitch={(id, value) => {
           setMs((x) => patchPeek(x, id, { value, state: "pending" }));
@@ -384,6 +409,7 @@ function DockAlone({ start }: { start: AgentMessage[] }) {
           setMs((x) => patchPeek(x, id, { value: text, redo: "Put the offer in all 34 drafts." }))
         }
       >
+        <LogOf m={ms.at(-1)} />
         <PeekDock messages={ms} />
       </PeekProvider>
     </div>
@@ -397,9 +423,9 @@ const OFFER: PeekBlankData = {
   note: "I draft around it and put it in when you say.",
 };
 
-/** Chosen for you: the agent's pick and why; another option switches it, it lands, it says what it redid. */
+/** Chosen for you: the agent's pick goes to the log at once; while the turn runs, another option there switches it, it lands, it says what it redid. */
 export const Choice: Story = {
-  render: () => <DockAlone start={turn(view("peek.choice", PEEK_CHOICE))} />,
+  render: () => <MiniTurn start={turn(view("peek.choice", PEEK_CHOICE))} />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByText("Chosen for you")).toBeTruthy();
@@ -411,13 +437,14 @@ export const Choice: Story = {
   },
 };
 
-/** A blank the agent works around; Enter fills it into the live turn. */
+/** A blank the agent works around waits in the dock; Enter fills it into the live turn and sends it to the log. */
 export const Blank: Story = {
-  render: () => <DockAlone start={turn(view("peek.blank", OFFER))} />,
+  render: () => <MiniTurn start={turn(view("peek.blank", OFFER))} />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await userEvent.type(c.getByRole("textbox", { name: "The offer" }), "$99 cleaning{Enter}");
     await waitFor(() => expect(c.getByText("Put the offer in all 34 drafts.")).toBeTruthy());
+    await waitFor(() => expect(c.queryByRole("region", { name: "Waits on you" })).toBeNull());
   },
 };
 
@@ -441,10 +468,10 @@ const WAIT: AgentMessage["parts"][number] = {
   ask: {},
 };
 
-/** This turn's calls: the wait first, then a call landing, one applied, a blank; the list scrolls past 40% of the view. */
+/** What waits on you: the wait first, then a blank. The agent's calls sit in the log above: one landing, one applied. */
 export const Dock: Story = {
   render: () => (
-    <DockAlone
+    <MiniTurn
       start={turn(
         WAIT,
         view("peek.choice", {

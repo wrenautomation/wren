@@ -11,8 +11,10 @@ export interface FlowFrame {
   /** Words in the box, not sent. */
   typed: string;
   reading?: string | undefined;
-  /** A name the code lacks; `picked` once chosen, sent with the words. */
+  /** A name the code lacks; `picked` once chosen. */
   missing?: PeekName | undefined;
+  /** A picked name after its card closed; sent with the words. */
+  named?: PeekName | undefined;
 }
 
 export type FlowOp = (f: FlowFrame) => FlowFrame;
@@ -60,9 +62,8 @@ const last = (f: FlowFrame) => f.messages.length - 1;
 /** The box's words go out, with a name picked before Enter; an empty reply starts. */
 export const send: FlowOp = (f) => {
   n += 1;
-  const pick = f.missing?.picked
-    ? [{ type: "view" as const, id: `n${n}`, name: "peek.name", data: f.missing }]
-    : [];
+  const name = f.missing?.picked ? f.missing : f.named;
+  const pick = name ? [{ type: "view" as const, id: `n${n}`, name: "peek.name", data: name }] : [];
   return {
     ...f,
     messages: [
@@ -74,6 +75,7 @@ export const send: FlowOp = (f) => {
     typed: "",
     reading: undefined,
     missing: undefined,
+    named: undefined,
   };
 };
 
@@ -152,7 +154,7 @@ export const wait = (
 
 export const reads =
   (reading?: string, missing?: PeekName): FlowOp =>
-  (f) => ({ ...f, reading, missing });
+  (f) => ({ ...f, reading, missing, named: f.missing?.picked ? f.missing : f.named });
 
 /** Ops in order. */
 export const all =
