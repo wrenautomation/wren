@@ -162,6 +162,8 @@ export function registerSourcePieces(
               from: "owner",
               call,
               path,
+              // Verdict.ref is required; the producer handle here is the CLI
+              ref: `source-call:${path}`,
               at: new Date().toISOString(),
               cites: [source],
               provider: { kind: "human", who: o.from },
