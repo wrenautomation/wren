@@ -19,10 +19,13 @@ Some careers work needs a live page and judgment: a mail next step with no scrip
 
 ## What goes in
 
-Runs that stopped for good, queued by a sweep that retries a failed send (as `read-mail.mjs:68-75`):
-- task mails at `task: stopped` (this also covers a mail whose portal has no flow: `task-mail.mjs:72` stops it);
-- apply postings at `needs-human`.
-Idem `headed:<mail id>` or `headed:<posting key>:<rev>`. A `review` task mail (sender not verified) stays out.
+The headed queue holds only work where William must chat with and steer the session (William, 12-03). A run that needs only exploration (a portal or site with no flow) goes to the unattended queue as an agent task (`CareersAgentTask`, autobrowse `designs/2026-12-01-agent-task.md`). It runs headless in a host pool, and William does not watch it.
+
+Two tiers, both queued by the sweep, which retries a failed send (as `read-mail.mjs:68-75`):
+1. A first stop goes to `CareersAgentTask`: a task mail at `task: stopped` (this includes a mail whose portal has no flow, `task-mail.mjs:72`), or an apply posting at `needs-human`. Idem `agent:<mail id>` or `agent:<posting key>:<rev>`.
+2. An agent task that ends `needs-human` (its `cmd human` ask got no answer, or only William can go on) goes to `CareersHeaded`. Idem `headed:<mail id>` or `headed:<posting key>:<rev>`.
+
+A `review` task mail (sender not verified) stays out of both.
 
 Assessments stay as today: the Workday task flow ends them as `assessment` and never opens them, so routing never sends one. No code check is added for them.
 
@@ -38,6 +41,15 @@ Assessments stay as today: the Workday task flow ends them as `assessment` and n
 2. careers: move the task finisher into a module; a headed apply finisher; `jobs/headed-finish.mjs`.
 3. careers: the sweep that queues stopped runs.
 4. Hub: the headed queue count in "need you".
+5. The agent tier (below).
+
+## The agent tier
+
+- **wren.** A pool in `deploy/mac/host-agent.json`: `CareersAgentTask`, size 1, `uses: {chrome: 1, claude: 1}`. `LOCKED` gains it (`apps/worker/src/rt.ts:96`). A namespace row in `careers`.
+- **careers spec.** `CareersAgentTask` in `jobs.json` runs `node jobs/agent-task.mjs`, timeout 60 min. The script builds the task, runs `autobrowse task --site <site>` as a child, reads its result and writes the end through the same finishers as the headed tier. careers owns its writes, so wren needs no result or `JOB_KEY` change.
+- **Site.** The site profile is the job site (`ripplematch`, `workday-hpe`), so a sign-up made once stays in that profile.
+- **Answers.** The task's Claude session may run `node <careers>/tools/answer.mjs --bank` and a draft command for a question the bank lacks (the `draft.mjs ask` path that `task-mail.mjs` uses). autobrowse `task` gains `tools.commands`: Bash prefixes added to `--allowedTools` and named in the prompt. It never types a value from its own judgment.
+- **Ends.** `done` only after it reads a success page. `needs-human` → the headed tier. `failed` → stopped, with the why. The output holds the site's field notes (labels, kinds, options, sign-in path, success page) under `$STATE/agent/<site>/`, as input for a later compile (`careers/designs/2026-12-01-flow-compile.md`).
 
 ## Options considered
 
@@ -56,3 +68,4 @@ The Fable review of A (2026-12-03) found the race, the dead-holder retry and the
 - 2026-12-03: Fable review of A: 5 Blockers, 8 Majors. A replaced. careers f324c7a (`answer.mjs`) kept as the answer tool.
 - 2026-12-03: Fable short review of the partition: 3 Blockers (no release op, no namespace row, `finishApply` fence), 6 Majors; all applied. Rule 1 (mail next steps) folded into stopped runs.
 - 2026-12-03: William: a separate partition that headed workers poll, no dedicated pool; Claude submits, William watches; a stopped run goes to the headed queue, a take locks it, `release` returns it; no code guard for assessments, lean code.
+- 2026-12-03: William: the headed queue only holds work he must chat with and steer; a run that needs only exploration goes to the unattended queue as an agent task (CarGurus RippleMatch: "i don't want to police it"). Two tiers: agent task first, headed after its `needs-human`.
