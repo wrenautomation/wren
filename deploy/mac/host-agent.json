@@ -75,6 +75,16 @@
       "uses": {
         "chrome": 1
       }
+    },
+    {
+      "service": "CareersAgentTask",
+      "size": 1,
+      "root": "../../../careers",
+      "specs": "jobs.json",
+      "uses": {
+        "chrome": 1,
+        "claude": 1
+      }
     }
   ],
   "logs": "~/Library/Logs/wren/jobs",
