@@ -104,8 +104,6 @@ The mechanisms the cards name, explained step by step.
 
 <!-- timeline: made by record.mjs --write; do not edit -->
 
-Every choice as problem → card: [TIMELINE.md](TIMELINE.md).
-
 ### Outside
 
 - 2026-10-06 [Cloudflare Worker + Durable Object: one LLM gateway over free keys](decisions/2026-10-06-free-key-gateway.md) → 2026-10-27 [AI SDK: prod calls Claude direct; the gateway keeps free models](decisions/2026-10-27-claude-direct.md) (current)
