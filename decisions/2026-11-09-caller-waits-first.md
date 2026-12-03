@@ -17,7 +17,7 @@ Portal calls shared 6 Lambda slots with loop bursts: 41 to 208 throttles a day.
 
 - A: one wider lane: a burst still queues portal calls.
 - B: two fixed lanes: idle slots wasted.
-- C: `caller_waits` column; bulkhead: waited rows up to 5, the rest up to 3 (picked).
+- C: `caller_waits` column; [bulkhead lane](../how-it-works/dispatcher-lanes.md): waited rows up to 5, the rest up to 3 (picked).
 - D: consoles on the box: against "use free Lambda".
 
 ## Choice

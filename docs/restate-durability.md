@@ -1,5 +1,7 @@
 # How wren's email pipeline survives on Restate
 
+> Superseded 2026-11-09: Restate is gone. The own runtime keeps its SDK shape: [card](../decisions/2026-11-09-own-runtime.md), [how turns replay](../how-it-works/durable-turns.md). Kept as history.
+
 2026-09-19. What Restate gives the pipeline, the loop pattern every scheduler
 uses, and a walkthrough of "sleep until Monday, then send".
 

@@ -23,7 +23,7 @@ One store for workflow state and data, compute inside the free Lambda tier, fewe
 
 ## Choice
 
-`@wren/runtime` keeps Restate's SDK shape (`service`, `object`, `ctx.run`, awakeables), so the move was an import swap. Tables `rt.invocations`, `rt.journal`, `rt.state`. A turn replays the journal; a kind or name mismatch pauses the run. Writes flush in one fenced transaction per step. Claim `SKIP LOCKED` with a lease; one exclusive run per object key. Restate's retry defaults. Proved by a conformance suite run on both runtimes, crash points at every boundary, a determinism lint. Restate and Redis gone 11-09.
+`@wren/runtime` keeps Restate's SDK shape (`service`, `object`, `ctx.run`, awakeables), so the move was an import swap. Tables `rt.invocations`, `rt.journal`, `rt.state`. A turn [replays the journal](../how-it-works/durable-turns.md); a kind or name mismatch pauses the run. Writes flush in one fenced transaction per step. Claim `SKIP LOCKED` with a [lease and a fence](../how-it-works/leases-and-fencing.md); one exclusive run per object key. Restate's [retry defaults](../how-it-works/retries-and-dead-letters.md). Three [lanes](../how-it-works/dispatcher-lanes.md) claim turns. Proved by a conformance suite run on both runtimes, crash points at every boundary, a determinism lint. Restate and Redis gone 11-09.
 
 ## When to switch
 

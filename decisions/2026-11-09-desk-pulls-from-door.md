@@ -22,7 +22,7 @@ Restate pushed desk calls to the Mac through a tunnel; the Restate server had to
 
 ## Choice
 
-`POST /rt/register|claim|renew|finish`; claim long-polls 25 s on `NOTIFY rt_wake`. No per-step journal on the desk: a rerun starts the handler again; the send journal keeps writes once. Calls wait in Postgres while the Mac sleeps. No inbound port, no new package or credential.
+`POST /rt/register|claim|renew|finish`; claim [long-polls](../how-it-works/dispatcher-lanes.md) 25 s on `NOTIFY rt_wake`. No per-step journal on the desk: a rerun starts the handler again; the send journal keeps writes once. Calls wait in Postgres while the Mac sleeps. No inbound port, no new package or credential.
 
 ## When to switch
 

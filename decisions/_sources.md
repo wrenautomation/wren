@@ -21,7 +21,7 @@ Each design doc, with its cards or the reason it has none.
 - designs/2026-11-30-shared-job-runtime.md → [](2026-11-30-runtime-namespaces.md) [](2026-11-30-host-agent.md)
 - designs/2026-11-01-loop-calls.md → [](2026-11-01-row-trigger-wakes.md)
 - designs/2026-10-11-push-not-poll.md → [](2026-11-01-row-trigger-wakes.md) [](2026-10-11-push-wakes-poll-nets.md)
-  - The loop template: a how-to in `docs/restate-durability.md`.
+  - The loop template: a how-to in `docs/restate-durability.md` (superseded 11-09; now `how-it-works/durable-turns.md`).
 - designs/2026-11-09-render-lambda.md → [](2026-11-09-render-lambda.md)
 - designs/2026-11-10-work-box.md → [](2026-11-10-work-box-runners.md)
 - designs/2026-10-11-cache.md → [](2026-10-11-redis-cache.md)

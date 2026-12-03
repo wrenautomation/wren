@@ -22,7 +22,7 @@ Lambda's own Postgres trips through PgBouncer added ~30 ms to every turn.
 
 ## Choice
 
-Codec `wire.ts`. Lambda goes to Postgres only for `ctx.run` results and lease renewals. A payload over 5 MB, or an old build, falls back to the Lambda-side load.
+Codec `wire.ts`. The box loads the [turn](../how-it-works/durable-turns.md) and writes its outcome. Lambda goes to Postgres only for `ctx.run` results and lease renewals. A payload over 5 MB, or an old build, falls back to the Lambda-side load.
 
 ## When to switch
 
