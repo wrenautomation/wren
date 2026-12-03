@@ -69,3 +69,18 @@ The Fable review of A (2026-12-03) found the race, the dead-holder retry and the
 - 2026-12-03: Fable short review of the partition: 3 Blockers (no release op, no namespace row, `finishApply` fence), 6 Majors; all applied. Rule 1 (mail next steps) folded into stopped runs.
 - 2026-12-03: William: a separate partition that headed workers poll, no dedicated pool; Claude submits, William watches; a stopped run goes to the headed queue, a take locks it, `release` returns it; no code guard for assessments, lean code.
 - 2026-12-03: William: the headed queue only holds work he must chat with and steer; a run that needs only exploration goes to the unattended queue as an agent task (CarGurus RippleMatch: "i don't want to police it"). Two tiers: agent task first, headed after its `needs-human`.
+- 2026-12-03: Built. wren 3a789b6f3 (`/rt/release`), 3b93d8e (`LOCKED` gains `CareersAgentTask`), 7285df0ae (the host pool); prod `rt.services` rows for both services in `careers`. autobrowse cd2dfdd (`take`, `task` `tools.commands`). careers ac08b56. Changes from the doc, each with its why:
+  - The apply finisher fences on `sent = <tier>:<key>:<rev>`, not on `rev`: `answer.mjs` bumps `rev` mid-take.
+  - `sent` ends: `headed stopped`, `agent stopped` (the headed tier takes it), `agent failed` (no tier takes it). A task stop's why starts `headed:`, `agent:` or `agent failed:`, so the sweep reads the tier from `mail_events.action`.
+  - `take finish` sends done and stopped to the door as a value, not a failure: the careers script already wrote the end.
+  - Headed profiles live in `$STATE/profiles-headed`: never an apply slot's.
+  - `applications.via` stays `pipeline`: one row per posting, whichever tier sent it.
+  - The agent tier runs the checkout CLI (`AUTOBROWSE_BIN`, default `~/.local/bin/autobrowse`): `tools.commands` is not in the npm pin.
+  - Sign-up is not built. autobrowse has no mail token for the school address, and Workday uses `$STATE/workday-password`. Rule: no stored login → `needs-human`. `verify-link` and `tools.signup` dropped.
+  - Tier 1 holds on the existing switches: task mails on `CAREERS_TASKS`, postings on `CAREERS_SUBMIT` and `CAREERS_APPLY`. Tier 2 always sends: William picks the take.
+  - Agent `needs-human` and budget both go to the headed tier; agent `failed` is William's.
+  - The take's explore site is `input.site`, else `input.ats`.
+  - Agent budget 40 min plus a 10 min human wait.
+  - The hub chip `needHeaded` comes first in "need you".
+  - Not wired: `sweepStopped` in `read-mail.mjs`. That is the go-live. Its first pass would queue about 265 `needs-human` postings and about 9 stopped mails.
+  - Open: an agent or headed run that goes dead (strikes out) shows nowhere.
