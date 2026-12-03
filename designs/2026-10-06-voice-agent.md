@@ -72,6 +72,15 @@ media, if the numbers ask for it.
 - Quiet hours and suppressions from the phone channel apply to every outbound call.
 - Nothing dials out without his yes per agent.
 
+Checks before live calls (Canon source web-reddit-com-r-ai-agents-s-rulztkdcpb, 12-03; not built yet):
+
+- Reg F, for a debt-type call: at most 7 calls to one person in 7 days, and none for 7 days
+  after a live talk.
+- `mayDial` runs the check before the dial, never after.
+- "Stop calling me" (or any opt-out) sets the do-not-call flag and ends the workflow.
+- Track per agent: connects, transfers, opt-outs, cost per outcome.
+- End the turn with a turn-taking model, not plain VAD silence.
+
 ## Portal
 
 A Voice app with these pages:
