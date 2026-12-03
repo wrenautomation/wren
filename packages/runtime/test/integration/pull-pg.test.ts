@@ -171,6 +171,19 @@ describe("pulled services", () => {
     });
   });
 
+  it("release puts a call back at once, no failure; a stale attempt gets 409", async () => {
+    await post("/desk/call/send", { site: "rel" });
+    const [c] = await take();
+    expect((await rt("release", { id: c?.id, attempt: c?.attempt })).status).toBe(200);
+    expect(
+      await sql`SELECT status, failures FROM rt.invocations WHERE id = ${c?.id as string}`,
+    ).toEqual([{ status: "pending", failures: 0 }]);
+    expect((await rt("release", { id: c?.id, attempt: c?.attempt })).status).toBe(409);
+    const [again] = await take();
+    expect(again).toMatchObject({ id: c?.id, attempt: 2 });
+    await rt("finish", { id: again?.id, attempt: 2, value: b64("ok") });
+  });
+
   it("caps limit a claim per service; a cap of 0 claims none", async () => {
     for (let i = 0; i < 3; i++)
       expect((await post("/desk/status/send", { site: `cap-${i}` })).status).toBe(202);

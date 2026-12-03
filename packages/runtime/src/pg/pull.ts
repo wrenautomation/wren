@@ -7,10 +7,11 @@
  *     caps: {service: n}, at most n calls of that service (a host's pool slots); 0 skips it
  *     a call a person paused (`refuse`) ends there, terminally; a `locked` service's rows take their key's lock
  *   POST /rt/renew    {id, attempt}               → {cancel}   409: lost the lease
+ *   POST /rt/release  {id, attempt}               → {}   back to pending now, no failure counted; 409: lost the lease
  *   POST /rt/finish   {id, attempt, value? | error + terminal?, retry?, class?, fingerprint?, retryAfterMs?}
  *     class: known (= terminal) | glitch (no strike) | unknown (default); retry.deadAfter: subject strikes
  *     a call whose subject is dead ends at claim, terminally, as a refused one
- *   renew, finish: a run of a service the caller may not pull → 403 (the caller drops it, as a 409)
+ *   renew, release, finish: a run of a service the caller may not pull → 403 (the caller drops it, as a 409)
  * Values and inputs are base64: the bytes as the caller sent them.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -227,6 +228,15 @@ export async function pullRoute(
     const [r] = await o.sql<{ cancel: boolean }[]>`
       SELECT cancel FROM rt.invocations WHERE id = ${id}`;
     send(res, 200, JSON.stringify({ cancel: r?.cancel === true }));
+    return true;
+  }
+  if (op === "release") {
+    // a headed take let go (designs/2026-12-03-headed-take.md): no strike, next claim gets it
+    if (!(await release(o.sql, id, attempt, 0))) {
+      send(res, 409, JSON.stringify({ message: "lease lost" }));
+      return true;
+    }
+    send(res, 200, "{}");
     return true;
   }
   if (op === "finish") {
