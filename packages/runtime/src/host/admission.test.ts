@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admit, cpuPaused, type Load, tagOf } from "./admission.js";
+import { admit, cpuPaused, estMb, type Load, tagOf } from "./admission.js";
 import type { HostConfig } from "./config.js";
 
 const config: HostConfig = {
@@ -126,6 +126,25 @@ describe("admission", () => {
       CareersMail: 1,
     });
     expect(failed.why).toBe("load probe failed");
+  });
+
+  it("a pause caps every pool to 0, under the CPU gate too", () => {
+    for (const cpu of [undefined, { load1: 38, cores: 10, paused: true }]) {
+      const a = admit(config, [], load([]), 0, cpu, { pause: "soft", memMb: null });
+      expect(Object.values(a.caps).every((k) => k === 0)).toBe(true);
+      expect(a).toMatchObject({ paused: true, why: "paused by you: runs finish" });
+    }
+  });
+
+  it("memory cap: each run costs the larger of measured and estimated MB", () => {
+    const one = { ...config, pools: config.pools.filter((p) => p.service === "CareersApply") };
+    const est = estMb(one.pools[0]?.uses ?? {});
+    const ctl = (memMb: number) => ({ pause: null, memMb });
+    expect(admit(one, [], load([]), 0, undefined, ctl(est * 2)).caps.CareersApply).toBe(2);
+    const big = { id: "a", service: "CareersApply", job: "apply", uses: {}, mb: est * 2 };
+    const full = admit(one, [big], load([]), 0, undefined, ctl(est * 2));
+    expect(full.caps.CareersApply).toBe(0);
+    expect(full).toMatchObject({ paused: true, why: `queue memory ${est * 2} of ${est * 2} MB` });
   });
 
   it("the memory floor reads as paused; full does not", () => {

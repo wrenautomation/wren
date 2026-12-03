@@ -23,6 +23,10 @@ export interface HostFeed {
   status: { state: "running" | "paused"; why: string | null };
   /** Run count per service; services with no run are left out. */
   runs: Record<string, number>;
+  /** William's controls (controls.ts) and the queue's MB against the cap; absent before the first turn. */
+  pause?: "soft" | "hard" | null;
+  memMb?: number | null;
+  usedMb?: number;
 }
 
 export function hostFeed(
@@ -30,6 +34,7 @@ export function hostFeed(
   why: string | null,
   running: Pick<Running, "service">[],
   now = new Date(),
+  ctl?: { pause: "soft" | "hard" | null; memMb: number | null; usedMb: number },
 ): HostFeed {
   const runs: Record<string, number> = {};
   for (const r of running) runs[r.service] = (runs[r.service] ?? 0) + 1;
@@ -41,6 +46,7 @@ export function hostFeed(
     everySec: HOST_EVERY_SEC,
     status: { state, why },
     runs,
+    ...(ctl ?? {}),
   };
 }
 

@@ -312,6 +312,81 @@ describe("host agent", () => {
     expect(lines).toContain("resumed");
   });
 
+  it("hard pause: the run stops and goes back unrun; nothing more is claimed; resume claims again", async () => {
+    const s = setup({ slow: { argv: ["sleep", "30"] } });
+    let pause: "soft" | "hard" | null = null;
+    const calls: Call[] = [
+      {
+        id: "inv_p",
+        attempt: 1,
+        service: "CommandRun",
+        handler: "run",
+        input: b64({ job: "slow" }),
+      },
+    ];
+    const { door, seen } = fakeDoor(calls);
+    const agent = startAgent({
+      ...s,
+      door,
+      token: TOKEN,
+      idleMs: 20,
+      killGraceMs: 200,
+      controls: () => ({ pause, memMb: null }),
+      say: () => {},
+    });
+    await until(() => agent.running().length === 1);
+    pause = "hard";
+    await until(() => seen.some((x) => x.path === "/rt/release"));
+    expect(seen.find((x) => x.path === "/rt/release")?.body).toEqual({ id: "inv_p", attempt: 1 });
+    expect(seen.some((x) => x.path === "/rt/finish")).toBe(false);
+    const host = () => JSON.parse(readFileSync(join(s.feeds, "host.json"), "utf8"));
+    await until(() => host().status.why === "paused by you: runs stopped");
+    expect(host()).toMatchObject({ pause: "hard", status: { state: "paused" } });
+    const n = seen.filter((x) => x.path === "/rt/claim").length;
+    await new Promise((r) => setTimeout(r, 150));
+    expect(seen.filter((x) => x.path === "/rt/claim").length).toBe(n);
+    pause = null;
+    await until(() => seen.filter((x) => x.path === "/rt/claim").length > n);
+    agent.stop();
+    await agent.done;
+  });
+
+  it("memory cap: the queue's MB is measured from its runs' trees and caps the next claim", async () => {
+    const s = setup({ slow: { argv: ["sleep", "30"] } });
+    s.config.pools[0] = { ...(s.config.pools[0] as HostConfig["pools"][number]), size: 3 };
+    const calls: Call[] = [
+      {
+        id: "inv_m",
+        attempt: 1,
+        service: "CommandRun",
+        handler: "run",
+        input: b64({ job: "slow" }),
+      },
+    ];
+    const { door, seen } = fakeDoor(calls);
+    const agent = startAgent({
+      ...s,
+      door,
+      token: TOKEN,
+      idleMs: 20,
+      killGraceMs: 200,
+      // measured under the estimate: the estimate counts
+      rss: async () => [],
+      controls: () => ({ pause: null, memMb: 2_000 }),
+      say: () => {},
+    });
+    await until(() => agent.running().length === 1);
+    // one run: 850 MB estimated (chrome 1), 1,150 MB free: one more Chrome run fits
+    await until(() => {
+      const c = seen.filter((x) => x.path === "/rt/claim").at(-1);
+      return (c?.body.caps as Record<string, number>)?.CommandRun === 1;
+    });
+    const host = JSON.parse(readFileSync(join(s.feeds, "host.json"), "utf8"));
+    expect(host).toMatchObject({ memMb: 2_000, usedMb: 850 });
+    agent.stop();
+    await agent.done;
+  });
+
   it("a failed probe: only uses {} pools claim, host.json says why", async () => {
     const s = setup({}, () => {
       throw new Error("timeout");

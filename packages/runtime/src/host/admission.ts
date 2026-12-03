@@ -4,8 +4,11 @@
  * declared use only (William's own sessions are not jobs). Pure: the agent passes the probes in.
  * CPU gate first (designs/2026-12-02-queue-feed.md §1): over the load limit, no probe, Chrome and
  * claude pools capped to 0, `uses: {}` pools still claim (no memory check).
+ * William's controls (controls.ts) beat both: a pause caps every pool to 0; the memory cap is one
+ * more semaphore, in MB, each run charged the larger of its measured tree and its estimate.
  */
 import type { HostConfig, Uses } from "./config.js";
+import type { Controls } from "./controls.js";
 
 /** `autobrowse load --json`. */
 export interface Load {
@@ -21,7 +24,16 @@ export interface Running {
   /** null until the spec is read. */
   job: string | null;
   uses: Uses;
+  /** Measured MB of its process tree and its tagged Chromes; absent when not measured. */
+  mb?: number;
 }
+
+/** A run's MB before it is measured: a young run's Chromes are not open yet (rough RSS). */
+export const estMb = (u: Uses) => 150 + 700 * (u.chrome ?? 0) + 500 * (u.claude ?? 0);
+
+/** The queue's MB against the cap. */
+export const queueMb = (running: Running[]) =>
+  running.reduce((n, r) => n + Math.max(r.mb ?? 0, estMb(r.uses)), 0);
 
 /** `AUTOBROWSE_JOB` of a run: autobrowse tags each Chrome it launches with it. */
 export const tagOf = (job: string, id: string) => `job:${job}/${id}`;
@@ -71,14 +83,26 @@ export function admit(
   load: Load | null,
   turn: number,
   cpu?: Cpu,
+  ctl?: Controls,
 ): Admit {
+  if (ctl?.pause)
+    return {
+      caps: Object.fromEntries(c.pools.map((p) => [p.service, 0])),
+      why: ctl.pause === "hard" ? "paused by you: runs stopped" : "paused by you: runs finish",
+      paused: true,
+      chromeFree: 0,
+      claudeFree: 0,
+      away: false,
+    };
+  const mem = ctl?.memMb ? { cap: ctl.memMb, free: ctl.memMb - queueMb(running) } : null;
   if (cpu?.paused)
     return admitPaused(
       c,
       running,
       `Mac busy: load ${Math.round(cpu.load1)} (limit ${Math.round(cpuLimits(c.budget, cpu.cores).pause)})`,
+      mem,
     );
-  if (!load) return admitPaused(c, running, "load probe failed");
+  if (!load) return admitPaused(c, running, "load probe failed", mem);
   const live = load.browsers.length;
   const reserved = running.reduce((n, r) => {
     const own = r.job
@@ -93,6 +117,7 @@ export function admit(
   const { level, freePct } = load.memory;
   if (level === "critical" || (freePct !== null && freePct < c.budget.freePct))
     return { caps: {}, why: `memory ${level}, ${freePct ?? "?"}% free`, paused: true, ...base };
+  let memFree = mem?.free ?? Number.POSITIVE_INFINITY;
   const caps: Record<string, number> = {};
   const n = c.pools.length;
   // rotate who goes first, so one pool never starves the rest
@@ -105,12 +130,19 @@ export function admit(
     const slots = size - running.filter((r) => r.service === p.service).length;
     const k = Math.max(
       0,
-      Math.min(slots, howMany(chromeFree, p.uses.chrome), howMany(claudeFree, p.uses.claude)),
+      Math.min(
+        slots,
+        howMany(chromeFree, p.uses.chrome),
+        howMany(claudeFree, p.uses.claude),
+        howMany(memFree, estMb(p.uses)),
+      ),
     );
     caps[p.service] = k;
     chromeFree -= k * (p.uses.chrome ?? 0);
     claudeFree -= k * (p.uses.claude ?? 0);
+    memFree -= k * estMb(p.uses);
   }
+  if (mem && mem.free < estMb({})) return { caps, why: memWhy(mem), paused: true, ...base };
   const any = Object.values(caps).some((k) => k > 0);
   const room = (n: number, what: string) =>
     n < 0 ? `${-n} ${what} over budget` : `${n} ${what} free`;
@@ -124,17 +156,28 @@ export function admit(
   };
 }
 
+const memWhy = (m: { cap: number; free: number }) =>
+  `queue memory ${m.cap - m.free} of ${m.cap} MB`;
+
 /** No probe: Chromes unknown, so Chrome and claude pools get 0; `uses: {}` pools take their free slots. */
-function admitPaused(c: HostConfig, running: Running[], why: string): Admit {
+function admitPaused(
+  c: HostConfig,
+  running: Running[],
+  why: string,
+  mem: { cap: number; free: number } | null,
+): Admit {
   const caps: Record<string, number> = {};
+  let memFree = mem?.free ?? Number.POSITIVE_INFINITY;
   for (const p of c.pools) {
     const heavy = (p.uses.chrome ?? 0) > 0 || (p.uses.claude ?? 0) > 0;
     const slots = p.size - running.filter((r) => r.service === p.service).length;
-    caps[p.service] = heavy ? 0 : Math.max(0, slots);
+    const k = heavy ? 0 : Math.max(0, Math.min(slots, Math.floor(memFree / estMb(p.uses))));
+    caps[p.service] = k;
+    memFree -= k * estMb(p.uses);
   }
   return {
     caps,
-    why,
+    why: mem && mem.free < estMb({}) ? `${why}; ${memWhy(mem)}` : why,
     paused: true,
     chromeFree: 0,
     claudeFree: c.budget.claude - running.reduce((n, r) => n + (r.uses.claude ?? 0), 0),

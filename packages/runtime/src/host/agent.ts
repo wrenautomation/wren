@@ -10,10 +10,19 @@
  * Probes, the door and spawn come in as arguments: the bin wires them, tests fake them.
  */
 import { type ChildProcess, spawn as nodeSpawn } from "node:child_process";
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, unwatchFile, watchFile } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { admit, cpuLimits, cpuPaused, type Load, type Running, tagOf } from "./admission.js";
+import {
+  admit,
+  cpuLimits,
+  cpuPaused,
+  type Load,
+  queueMb,
+  type Running,
+  tagOf,
+} from "./admission.js";
 import { type HostConfig, type JobSpec, type Pool, readSpecs } from "./config.js";
+import { type Controls, listRss, type Rss, readControls, treeMb } from "./controls.js";
 import { type HostFeed, hostFeed, writeFeed } from "./feed.js";
 import { type Left, listProcs, type Proc, reapLeft, writeState } from "./reap.js";
 
@@ -46,6 +55,10 @@ export interface AgentDeps {
   env?: NodeJS.ProcessEnv;
   specs?: (pool: Pool) => Record<string, JobSpec>;
   spawn?: typeof nodeSpawn;
+  /** controls.json beside `config.state` (controls.ts); tests fake it. */
+  controls?: () => Controls;
+  /** `ps` pid, ppid, rss: for the memory cap. */
+  rss?: () => Promise<Rss[]>;
   procs?: () => Promise<Proc[]>;
   say?: (m: string, o?: Record<string, unknown>) => void;
   renewMs?: number;
@@ -150,7 +163,15 @@ export function startAgent(d: AgentDeps): Agent {
   mkdirSync(dirname(c.state), { recursive: true });
 
   const runs = new Map<string, Running & { slot: number; child?: ChildProcess; left?: Left }>();
-  const stops = new Map<string, () => void>();
+  const stops = new Map<string, (why: "agent stops" | "paused") => void>();
+  const ctlPath = join(dirname(c.state), "controls.json");
+  const controls = d.controls ?? (() => readControls(ctlPath));
+  // a pause lands mid-poll: wake the loop, drop the claim (the door gives its rows back)
+  let claimNow: AbortController | null = null;
+  watchFile(ctlPath, { interval: 2_000 }, () => {
+    claimNow?.abort();
+    wake();
+  });
   let stopping = false;
   const claimAbort = new AbortController();
   let wake: () => void = () => {};
@@ -272,7 +293,7 @@ export function startAgent(d: AgentDeps): Agent {
     );
     const t0 = Date.now();
     let tail = "";
-    let ended: null | "lost" | "cancel" | "timeout" | "agent stops" = null;
+    let ended: null | "lost" | "cancel" | "timeout" | "agent stops" | "paused" = null;
     const [cmd = "", ...args] = spec.argv;
     const env = childEnv(
       d.env ?? process.env,
@@ -316,7 +337,7 @@ export function startAgent(d: AgentDeps): Agent {
       say("stopping", { job, id: call.id, why });
       if (child.pid) killGroup(child.pid);
     };
-    stops.set(call.id, () => stop("agent stops"));
+    stops.set(call.id, stop);
     if (stopping) stop("agent stops");
     say("start", { job, id: call.id, attempt: call.attempt, slot: me.slot, pid: child.pid });
     if (child.pid) {
@@ -353,6 +374,11 @@ export function startAgent(d: AgentDeps): Agent {
     write(`== exit ${code ?? signal} in ${Math.round(ms / 1000)} s${ended ? ` (${ended})` : ""}\n`);
     say("end", { job, id: call.id, code, signal, ms, ended });
     if (ended === "lost" || ended === "agent stops") return; // the row is another claim's now
+    if (ended === "paused") {
+      // back to pending, no failure counted
+      await d.door("/rt/release", { id: call.id, attempt: call.attempt }).catch(() => {});
+      return;
+    }
     if (ended === "cancel")
       return finish(call, { error: { message: "cancelled", code: 409 }, terminal: true });
     if (code === 0 && !ended)
@@ -365,9 +391,13 @@ export function startAgent(d: AgentDeps): Agent {
 
   /** Each turn: a failed write is logged once per error, never stops claims. */
   let feedErr = "";
-  const feed = (state: HostFeed["status"]["state"], why: string | null) => {
+  const feed = (state: HostFeed["status"]["state"], why: string | null, ctl?: Controls) => {
     try {
-      writeFeed(d.feeds, hostFeed(state, why, [...runs.values()]));
+      const all = [...runs.values()];
+      writeFeed(
+        d.feeds,
+        hostFeed(state, why, all, new Date(), ctl && { ...ctl, usedMb: queueMb(all) }),
+      );
       feedErr = "";
     } catch (e) {
       if (String(e) !== feedErr) say("feed write failed", { err: String(e) });
@@ -400,7 +430,12 @@ export function startAgent(d: AgentDeps): Agent {
     let lastWhy = "";
     let wasAway = false;
     let paused = false;
+    let held: Controls["pause"] = null;
     while (!stopping) {
+      const ctl = controls();
+      if (ctl.pause !== held) say(ctl.pause ? `paused by you: ${ctl.pause}` : "resumed by you");
+      held = ctl.pause;
+      if (ctl.pause === "hard") for (const s of stops.values()) s("paused");
       const { load1, cores } = d.cpu();
       const was: boolean = paused;
       paused = cpuPaused(c.budget, load1, cores, paused);
@@ -410,15 +445,25 @@ export function startAgent(d: AgentDeps): Agent {
           ...cpuLimits(c.budget, cores),
         });
       let load: Load | null = null;
-      if (!paused)
+      if (!paused && !ctl.pause)
         try {
           load = await d.load();
         } catch (e) {
           // Chromes unknown: only `uses: {}` pools claim, as under the CPU gate
           say("load probe failed: light pools only", { err: String(e) });
         }
-      const a = admit(c, [...runs.values()], load, turn++, { load1, cores, paused });
-      feed(a.paused ? "paused" : "running", a.why ?? null);
+      if (ctl.memMb && runs.size) {
+        const rss = await (d.rss ?? listRss)().catch(() => null);
+        for (const r of runs.values()) {
+          const pid = r.child?.pid;
+          if (!rss || !pid) continue;
+          const tag = r.job ? tagOf(r.job, r.id) : null;
+          const chromes = (load?.browsers ?? []).filter((b) => b.job === tag).map((b) => b.pid);
+          r.mb = treeMb(rss, [pid, ...chromes]);
+        }
+      }
+      const a = admit(c, [...runs.values()], load, turn++, { load1, cores, paused }, ctl);
+      feed(a.paused ? "paused" : "running", a.why ?? null, ctl);
       if (load) {
         if (a.away !== wasAway)
           say(a.away ? "idle budget on" : "idle budget off", { idleSec: load.idleSec });
@@ -441,6 +486,8 @@ export function startAgent(d: AgentDeps): Agent {
           [...runs.values()].filter((r) => r.service === p.service).length < p.size,
       );
       let calls: Call[] = [];
+      const ac = new AbortController();
+      claimNow = ac;
       try {
         const r = await d.door(
           "/rt/claim",
@@ -450,12 +497,13 @@ export function startAgent(d: AgentDeps): Agent {
             max: Object.values(caps).reduce((n, k) => n + k, 0),
             waitMs: starved ? (d.shortWaitMs ?? 5_000) : (d.waitMs ?? 25_000),
           },
-          claimAbort.signal,
+          AbortSignal.any([claimAbort.signal, ac.signal]),
         );
         if (r.status !== 200) throw new Error(`claim ${r.status}`);
         calls = (r.json.calls as Call[] | undefined) ?? [];
       } catch (e) {
         if (stopping) break;
+        if (ac.signal.aborted) continue; // controls changed mid-poll
         say("claim failed", { err: String(e) });
         await woken(5_000);
         continue;
@@ -485,9 +533,10 @@ export function startAgent(d: AgentDeps): Agent {
     stop() {
       if (stopping) return;
       stopping = true;
+      unwatchFile(ctlPath);
       claimAbort.abort();
       wake();
-      for (const s of stops.values()) s();
+      for (const s of stops.values()) s("agent stops");
     },
     running: () =>
       [...runs.values()].map(({ id, service, job, uses }) => ({ id, service, job, uses })),
