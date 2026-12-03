@@ -115,7 +115,7 @@ export interface AddOpts {
 const YOUTUBE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//;
 
 /** autobrowse's CLI in its checkout: tokens and sign-ins live in its .env, not ours. */
-export function autobrowseGet(
+function autobrowseGet(
   dir: string,
   site: string,
   path: string,
@@ -152,7 +152,7 @@ interface IgSignedIn {
 }
 
 /** A hidden reel's file link and fields from the signed-in post page; null when it is gone. */
-export function igSignedIn(dir: string, url: string): Fetched | null {
+function igSignedIn(dir: string, url: string): Fetched | null {
   const code = IG_CODE.exec(url)?.[1];
   if (!code) return null;
   const p = autobrowseGet(dir, "instagram", `/web/p/${code}`) as IgSignedIn;
