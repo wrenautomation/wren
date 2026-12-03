@@ -150,7 +150,7 @@ export function StoryBox(props: { demo?: boolean; only: Platform | null; made: (
           {list.length ? (
             <select
               aria-label="Or share a clip"
-              className="h-8 max-w-full rounded-(--ui-radius) border border-(--ui-hair) bg-(--ui-bg) px-2 text-[13px]"
+              className="h-8 max-w-full rounded-(--ui-radius) border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px]"
               value={clip ?? ""}
               disabled={props.demo}
               onChange={(e) => {

@@ -417,11 +417,13 @@ describe("PRESETS", () => {
 describe("TOKENS match tailwind.css", () => {
   const css = readFileSync(new URL("./tailwind.css", import.meta.url), "utf8");
   /** The parts read tokens in Tailwind classes: `bg-(--ui-accent)`. */
-  const classes = readdirSync(new URL("./", import.meta.url), { recursive: true })
-    .map(String)
-    .filter((f) => f.endsWith(".tsx"))
-    .map((f) => readFileSync(new URL(`./${f}`, import.meta.url), "utf8"))
-    .join("\n");
+  // the portal reads tokens too (the batch hover card): a scan of this package alone called them unused (WA-1545)
+  const source = (dir: string) =>
+    readdirSync(new URL(dir, import.meta.url), { recursive: true })
+      .map(String)
+      .filter((f) => /\.tsx?$/.test(f) && !f.includes("node_modules"))
+      .map((f) => readFileSync(new URL(`${dir}${f}`, import.meta.url), "utf8"));
+  const classes = [...source("./"), ...source("../../../apps/portal/web/src/")].join("\n");
 
   it("tailwind.css or a class reads every token", () => {
     const read = (token: string) =>
@@ -442,6 +444,18 @@ describe("TOKENS match tailwind.css", () => {
     expect(declared.size).toBeGreaterThan(0);
     const known = new Set<string>(TOKENS);
     expect([...declared].filter((d) => d === undefined || !known.has(d))).toEqual([]);
+  });
+
+  it("every token a part reads is declared", () => {
+    const text = `${css}\n${classes}`;
+    // set in place: `[--ui-gap:8px]`, `"--ui-x": …`
+    const set = [...text.matchAll(/["'[]--ui-([a-z0-9-]+)["':]/g)].map((m) => m[1]);
+    const known = new Set<string | undefined>([...TOKENS, ...set]);
+    // a whole name only: `var(--ui-line-${n})` is built at run time
+    const read = [...text.matchAll(/(?:var\(\s*|\()--ui-([a-z0-9-]*[a-z0-9])(?=[),])/g)].map(
+      (m) => m[1],
+    );
+    expect([...new Set(read)].filter((r) => !known.has(r))).toEqual([]);
   });
 });
 
