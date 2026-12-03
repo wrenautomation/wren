@@ -15,7 +15,11 @@ Get a stored login onto the phone (or to an outsider) with no server able to rea
 
 ## Options
 
-Not recorded.
+- A: client-side encryption, key in the URL `#fragment`, ciphertext in Workers KV, burn after read on POST (picked): zero-knowledge, no server ever holds the key.
+- B: a password-manager share (Bitwarden Send, self-hostable as Vaultwarden): the same fragment model, vetted, but a vault account per sender and a second app to run.
+- C: an encrypted messenger: nothing to build, but the secret stays in chat history on both ends.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

@@ -15,7 +15,11 @@ A loop waited forever on a paused child call, holding its key lock; nothing noti
 
 ## Options
 
-Not recorded.
+- A: bounded waits plus one reviver every 10 min that classes each loop alive or dead from its state and open calls (picked).
+- B: a heartbeat lease per loop; a missed beat restarts it: the standard, but each loop must beat, and a loop parked in a wait can keep beating.
+- C: a supervisor that restarts a loop when it exits (OTP style): catches a crash, not a hang with no exit, which was this failure.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

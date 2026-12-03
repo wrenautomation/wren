@@ -15,7 +15,11 @@ The Restate Cloud free tier was ~60x too small; paid plans start at $75+/month.
 
 ## Options
 
-Not recorded.
+- A: one self-hosted Restate node on the Postgres box (picked): +$12/month, no per-action bill.
+- B: a Restate Cloud paid plan: $75+/month, still metered per action.
+- C: an own runtime on Postgres: no extra process, but a runtime to build (it replaced this on 11-09).
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

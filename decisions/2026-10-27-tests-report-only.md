@@ -15,7 +15,11 @@ Tests must not slow the redesign.
 
 ## Options
 
-Not recorded.
+- A: only lint, guards and schema hold the deploy; tests report (picked): the redesign ships fast.
+- B: all tests hold the deploy: no rot, but every UI change waits on tests the redesign breaks on purpose.
+- C: tests hold per package: strict where code is stable, loose under redesign, but a list of which package is which to keep.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

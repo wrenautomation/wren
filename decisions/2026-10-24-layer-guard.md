@@ -15,7 +15,11 @@ Duplication and drift: one change needed many edits, and layers were checked by 
 
 ## Options
 
-Not recorded.
+- A: lint-enforced boundaries: a guard script for package layers (imports point down, no cycles), `noRestrictedImports` for wrappers, a file-size cap (picked).
+- B: dependency-cruiser or Nx module-boundary rules: the vetted tools for this, but a second config beside biome for rules one short script states.
+- C: review by eye: no tooling, and the drift that started this.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

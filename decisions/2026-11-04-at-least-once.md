@@ -15,7 +15,11 @@ Every send and every inbound event must arrive; a parked unsure send needed a pe
 
 ## Options
 
-Not recorded.
+- A: at-least-once (picked): one resend of an unsure send, idempotency keys where the receiver takes one, a 7-day webhook dedup window, KV store-and-forward. Cost: a rare duplicate.
+- B: at-most-once: park an unsure send for a person (the card this replaced): never a duplicate, but sends stall until someone clears them.
+- C: exactly-once through a transactional outbox: holds end to end only when the receiver dedupes; most DM and post APIs take no key, so it reduces to A.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

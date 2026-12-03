@@ -15,7 +15,11 @@ One store for every secret a client owns: vendor keys, mailbox refresh tokens.
 
 ## Options
 
-Not recorded.
+- A: envelope encryption in Postgres, sealed to an X25519 key only the worker holds (picked): the sign-in Lambda seals and can never open; each client's secrets sit in its own database with audit rows.
+- B: AWS Secrets Manager or SSM, one entry per secret: managed KMS, but $0.40 a secret a month (Secrets Manager) and an IAM path per client to keep.
+- C: HashiCorp Vault (transit or KV): the standard self-hosted vault, but a server to run, unseal and back up.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

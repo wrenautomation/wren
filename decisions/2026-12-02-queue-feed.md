@@ -6,7 +6,7 @@ area: Runtime
 replaces: []
 replaced_by: []
 covers: [packages/runtime/src/host/admission.ts, packages/runtime/src/host/agent.ts]
-verified: 7afacfa8b
+verified: 16a383c72
 sources: [designs/2026-12-02-queue-feed.md]
 ---
 ## Problem

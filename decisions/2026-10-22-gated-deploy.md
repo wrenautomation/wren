@@ -15,7 +15,11 @@ A green push to `main` must reach prod with no half-live state.
 
 ## Options
 
-Not recorded.
+- A: a gated pipeline: uploads beside the gates, then migrations, a blue-green slot on the box, a new Lambda version, Workers last (picked): no half-live state.
+- B: canary or rolling deploy with traffic shifting: smaller blast radius, but needs a load balancer and two live versions on one database.
+- C: deploy each piece on its own as it builds: fast, but a window where the Worker, Lambda and schema disagree.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

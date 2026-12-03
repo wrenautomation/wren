@@ -15,7 +15,11 @@ The Accounts page must list Wren's API keys (kept in autobrowse) beside each cli
 
 ## Options
 
-Not recorded.
+- A: an hourly read-model mirror into `vault_keys`, no secrets in it (picked): the page reads Postgres only.
+- B: call autobrowse on page load: always fresh, but the page waits on a Mac that may sleep.
+- C: move the keys into wren: one store, but autobrowse signs in to vendors with them, and they would leave the Mac's vault.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

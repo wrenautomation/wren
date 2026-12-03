@@ -15,7 +15,11 @@ Clients saved their own Exa, YouTube, X, model and Telnyx keys, but every call s
 
 ## Options
 
-Not recorded.
+- A: resolve per call: the client's own key (BYOK) or Wren's managed one; own with no key refuses, never falls back (picked).
+- B: one Wren key per vendor, billed back by usage: simpler, but every client's quota, data terms and cost sit on Wren's account.
+- C: an API gateway holding per-client keys (LiteLLM, Portkey): routing and spend logs built in, but a proxy in every call, and most of these vendors are not LLMs.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

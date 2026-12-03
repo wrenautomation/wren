@@ -15,7 +15,11 @@ Know who changed which row, when and from where, and see a later edit of the log
 
 ## Options
 
-Not recorded.
+- A: Postgres row triggers into `audit_events`, hash-chained (picked): every write path is caught, raw SQL too; an edit of the log breaks the chain.
+- B: audit calls in app code: more context per event, but a missed call or a raw SQL write leaves no trace.
+- C: CDC from the WAL (Debezium) or pgaudit into a separate log: no trigger cost on writes, but a second system to run, and no actor unless the app sets one.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

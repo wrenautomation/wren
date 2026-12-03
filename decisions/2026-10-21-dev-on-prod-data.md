@@ -15,7 +15,11 @@ UI bugs show on messy prod data, not on fixtures.
 
 ## Options
 
-Not recorded.
+- A: the real Worker in Vite against prod reads, writes fail closed (picked): UI bugs show on real, messy data.
+- B: fixtures and seeded data: safe, but clean data hides the bugs that real records show.
+- C: a nightly anonymized copy of prod: real shapes with no live link, but a pipeline to keep, and it is a day old.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

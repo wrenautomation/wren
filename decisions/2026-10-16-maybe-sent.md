@@ -15,7 +15,11 @@ A send whose outcome is unknown must not pause the runtime or reach a person twi
 
 ## Options
 
-Not recorded.
+- A: a `send_attempts` ledger; an unsure send parks for a person (picked): never twice.
+- B: resend once, with receiver keys where offered: no person, a rare duplicate (it replaced this on 11-04).
+- C: ask the vendor for the outcome before a resend: exact where a lookup exists (an email Message-ID), absent for most DMs and posts.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

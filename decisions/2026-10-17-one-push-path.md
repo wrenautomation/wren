@@ -15,7 +15,11 @@ Several sessions share one checkout and all push to `main`.
 
 ## Options
 
-Not recorded.
+- A: one serialized push script: a lock, merge (never rebase) if `main` moved, push, wait on CI and the deploy (picked): shas hold, and one RESULT line says if it shipped.
+- B: a merge queue (GitHub merge queue, Mergify) on pull requests: the standard, but a PR per change from one shared checkout, and only on org-owned repos.
+- C: each session pushes with plain `git push`: no tooling, but races, rejected pushes and nobody waiting on the deploy.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

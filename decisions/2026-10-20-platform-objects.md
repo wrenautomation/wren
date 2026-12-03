@@ -15,7 +15,11 @@ The same Reddit reply was stored twice under two spellings of its id.
 
 ## Options
 
-Not recorded.
+- A: one canonical row plus an alias table; role tables use a composite FK with `ON UPDATE CASCADE` (picked): a non-canonical id fails at insert, so a duplicate cannot be stored.
+- B: normalize ids in app code before each write: no schema change, but every new write path must remember, and the duplicate came from one that did not.
+- C: a unique index on a normalized expression: catches case and whitespace, not distinct spellings (`t3_` prefix vs bare id, URL vs id).
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

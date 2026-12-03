@@ -15,7 +15,11 @@ Flags, experiments and surveys, at $0 on the stack we have.
 
 ## Options
 
-Not recorded.
+- A: own `flags` table in Postgres: ordered rules, hashed percent, kill switch, edge copy for the lander (picked): $0, one store, History and Undo from the CLI.
+- B: a self-hosted flag server (Unleash, Flagsmith, GrowthBook): SDKs and an admin UI built, but another service and database to run beside Postgres.
+- C: a hosted service (LaunchDarkly, PostHog flags): no ops, but a monthly bill and flags off our stack.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

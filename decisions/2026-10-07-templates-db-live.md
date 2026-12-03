@@ -15,7 +15,11 @@ Three template systems; edits from the portal and from Claude had no one store.
 
 ## Options
 
-Not recorded.
+- A: Postgres rows are live, files only seed defaults (picked): portal and agent edits share one store with versions, audit and optimistic concurrency.
+- B: files in git are the truth, an edit is a commit: diffs and review for free, but a portal edit needs a git write path and a deploy to go live.
+- C: a headless CMS (Strapi, Payload): an editor built in, but a second store and service, and per-version stats still live in Postgres.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 

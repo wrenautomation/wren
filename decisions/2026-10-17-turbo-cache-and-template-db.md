@@ -15,7 +15,11 @@ Integration took 12–25 min, mostly work it had already done.
 
 ## Options
 
-Not recorded.
+- A: Turbo's self-hosted remote cache plus a migrated Postgres template that each test file clones (picked): reruns skip done work; a clone takes milliseconds.
+- B: a hosted cache (Vercel Remote Cache, Nx Cloud): the same skip, but build outputs sit with a vendor.
+- C: a Testcontainers database per file: full isolation, but a container start and a migration per file, which was the 12–25 min.
+
+Backfilled 12-03 from the card's own constraints; the design docs kept no comparison.
 
 ## Choice
 
