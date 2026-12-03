@@ -129,13 +129,12 @@
     var(--ui-needs) 9%,
     transparent
   ); /* under what waits on you */
-  /* A terminal block: dark in both looks, so commands read apart from words */
-  /* by day a soft charcoal, not black on white; at night a well just under the paper */
-  --ui-term: light-dark(#3b3942, #121116);
-  --ui-term-ink: #ecebe6;
-  --ui-term-dim: #b5b3ab; /* 5.4:1 by day, 9:1 at night */
-  --ui-term-prompt: #f0a074; /* the $ */
-  --ui-term-bad: #ff8f86;
+  /* A terminal block: by day a grey well (--ui-fill, opaque), at night a well under the paper; mono sets it apart */
+  --ui-term: light-dark(color-mix(in srgb, var(--ui-ink) 5%, var(--ui-paper)), #121116);
+  --ui-term-ink: light-dark(var(--ui-ink), #ecebe6);
+  --ui-term-dim: light-dark(var(--ui-ink-2), #b5b3ab); /* 10:1 by day, 9:1 at night */
+  --ui-term-prompt: light-dark(#b3501d, #f0a074); /* the $: 4.6:1 by day */
+  --ui-term-bad: light-dark(var(--ui-bad), #ff8f86);
   --ui-scrim: color-mix(in srgb, var(--ui-shade) 16%, transparent);
   /* Under a graph's dot grid: paper with a little lavender, light or night alike. */
   --ui-graph: color-mix(in srgb, var(--ui-accent) 11%, var(--ui-paper));
