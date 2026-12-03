@@ -117,7 +117,15 @@ describe("admission", () => {
     const run = admit(config, [], load([]), 0, { ...cpu, load1: 18, paused: false });
     expect(run).toMatchObject({ paused: false, caps: { CareersApply: 2 } });
     expect(run.why).toBeUndefined();
-    expect(() => admit(config, [], null, 0, { ...cpu, paused: false })).toThrow();
+    // probe failed: light pools only
+    const failed = admit(config, [], null, 0, { ...cpu, paused: false });
+    expect(failed.caps).toEqual({
+      CommandRun: 0,
+      CareersApply: 0,
+      CareersDraft: 0,
+      CareersMail: 1,
+    });
+    expect(failed.why).toBe("load probe failed");
   });
 
   it("the memory floor reads as paused; full does not", () => {

@@ -414,10 +414,8 @@ export function startAgent(d: AgentDeps): Agent {
         try {
           load = await d.load();
         } catch (e) {
-          say("load probe failed: no claim", { err: String(e) });
-          feed("paused", "load probe failed");
-          await woken(d.idleMs ?? 10_000);
-          continue;
+          // Chromes unknown: only `uses: {}` pools claim, as under the CPU gate
+          say("load probe failed: light pools only", { err: String(e) });
         }
       const a = admit(c, [...runs.values()], load, turn++, { load1, cores, paused });
       feed(a.paused ? "paused" : "running", a.why ?? null);

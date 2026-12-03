@@ -312,10 +312,11 @@ describe("host agent", () => {
     expect(lines).toContain("resumed");
   });
 
-  it("a failed probe claims nothing and host.json says why", async () => {
+  it("a failed probe: only uses {} pools claim, host.json says why", async () => {
     const s = setup({}, () => {
       throw new Error("timeout");
     });
+    s.config.pools.push({ service: "CareersScan", size: 1, root: dir, specs: "s.json", uses: {} });
     const { door, seen } = fakeDoor([]);
     const agent = startAgent({ ...s, door, token: TOKEN, idleMs: 20, say: () => {} });
     await until(() => {
@@ -325,8 +326,11 @@ describe("host agent", () => {
         return false;
       }
     });
+    await until(() => seen.some((x) => x.path === "/rt/claim"));
     agent.stop();
     await agent.done;
-    expect(seen.some((x) => x.path === "/rt/claim")).toBe(false);
+    expect(seen.find((x) => x.path === "/rt/claim")?.body).toMatchObject({
+      services: ["CareersScan"],
+    });
   });
 });

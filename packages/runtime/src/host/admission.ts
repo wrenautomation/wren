@@ -64,7 +64,7 @@ export interface Admit {
   away: boolean;
 }
 
-/** `load` is null only while `cpu.paused` (no probe then). */
+/** `load` is null while `cpu.paused` (no probe then) or when the probe failed. */
 export function admit(
   c: HostConfig,
   running: Running[],
@@ -72,8 +72,13 @@ export function admit(
   turn: number,
   cpu?: Cpu,
 ): Admit {
-  if (cpu?.paused) return admitPaused(c, running, cpu);
-  if (!load) throw new Error("admit: no load probe and not paused");
+  if (cpu?.paused)
+    return admitPaused(
+      c,
+      running,
+      `Mac busy: load ${Math.round(cpu.load1)} (limit ${Math.round(cpuLimits(c.budget, cpu.cores).pause)})`,
+    );
+  if (!load) return admitPaused(c, running, "load probe failed");
   const live = load.browsers.length;
   const reserved = running.reduce((n, r) => {
     const own = r.job
@@ -120,17 +125,16 @@ export function admit(
 }
 
 /** No probe: Chromes unknown, so Chrome and claude pools get 0; `uses: {}` pools take their free slots. */
-function admitPaused(c: HostConfig, running: Running[], cpu: Cpu): Admit {
+function admitPaused(c: HostConfig, running: Running[], why: string): Admit {
   const caps: Record<string, number> = {};
   for (const p of c.pools) {
     const heavy = (p.uses.chrome ?? 0) > 0 || (p.uses.claude ?? 0) > 0;
     const slots = p.size - running.filter((r) => r.service === p.service).length;
     caps[p.service] = heavy ? 0 : Math.max(0, slots);
   }
-  const { pause } = cpuLimits(c.budget, cpu.cores);
   return {
     caps,
-    why: `Mac busy: load ${Math.round(cpu.load1)} (limit ${Math.round(pause)})`,
+    why,
     paused: true,
     chromeFree: 0,
     claudeFree: c.budget.claude - running.reduce((n, r) => n + (r.uses.claude ?? 0), 0),
