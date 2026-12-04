@@ -232,7 +232,7 @@ export function CanonPreview({ w, view }: { w: Whole; view: ExplorerView }) {
       const s = w.data as SetWhole;
       return (
         <div className="flex flex-col gap-5">
-          <SetLinks home={w.path} s={s} view={view} />
+          <SetLinks home={w.path} s={s} />
           <Markdown text={withoutTitle(body)} cites={s.cites} open={citeHref(w, s.cites, view)} />
         </div>
       );

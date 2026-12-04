@@ -6,7 +6,7 @@ import { CANON_ROWS } from "../../../mocks/data/canon.js";
 import { CANON_HOME } from "../../../mocks/data/canon-library.js";
 import { ADMIN } from "../../../mocks/data/me.js";
 import { pageAt, tidy } from "../../../mocks/page.js";
-import { explorerHref } from "../../../modules/explorer/href.js";
+import { explorerHref, wholeHref } from "../../../modules/explorer/href.js";
 
 const meta: Meta = { title: "Wren/Explorer/Canon" };
 export default meta;
@@ -64,21 +64,41 @@ export const Topic = tidy(
   }),
 );
 
-/** A set's Links graph: sources → lines → the set → the guides that load it; each node a link. */
+/** A set's links in the preview: the chain in one line and the way to its graph. */
 export const SetLinks = tidy(
   pageAt(at("canon/topics/video-editing/sets/video-editing-captions"), {
     ...ONE,
     check: async (page) => {
       const view = within(page);
       const links = await view.findByRole("region", { name: "Links" }, WAIT);
-      // the graph chunk and its layout land after the body
-      await waitFor(
-        () => expect(page.querySelector('[data-id="guide:content-principles"]')).not.toBeNull(),
-        WAIT,
+      await expect(
+        within(links).getByText("1 source → 1 line → this set → 2 guides"),
+      ).toBeVisible();
+      await expect(
+        within(links).getByRole("link", { name: "Open the links graph" }),
+      ).toHaveAttribute(
+        "href",
+        wholeHref("canon/topics/video-editing/sets/video-editing-captions"),
       );
-      await expect(links).toBeVisible();
-      await expect(within(links).getByText("Content principles")).toBeVisible();
-      await expect(within(links).getByText("VCA-1")).toBeVisible();
+    },
+  }),
+);
+
+/** A set's Links graph whole: sources → lines → the set → the guides that load it. */
+export const SetLinksGraph = tidy(
+  pageAt(wholeHref("canon/topics/video-editing/sets/video-editing-cuts"), {
+    ...ONE,
+    check: async (page) => {
+      const view = within(page);
+      await expect(
+        await view.findByRole("heading", { name: "Video editing: Cuts" }, WAIT),
+      ).toBeVisible();
+      // the graph chunk loads after the page (slow in dev Storybook)
+      await waitFor(
+        () => expect(page.querySelector('[data-id="guide:video-editing"]')).not.toBeNull(),
+        { timeout: 20000 },
+      );
+      await expect(view.getByText("VC-1")).toBeVisible();
     },
   }),
 );
