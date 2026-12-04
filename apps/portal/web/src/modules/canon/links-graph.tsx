@@ -33,8 +33,8 @@ const more = (id: string, n: number, what: string): GraphNode => ({
   dim: true,
 });
 
-/** The set's chain as nodes and wires; pure, so a test needs no browser. */
-export function setGraph(home: string, s: SetWhole, view: ExplorerView) {
+/** The set's chain as nodes and wires. */
+function setGraph(home: string, s: SetWhole, view: ExplorerView) {
   const to = (path: string) => explorerHref(path, view);
   const [root = "canon"] = segments(home);
   // lines with the most sources first: they carry the chain
@@ -159,6 +159,8 @@ export function SetLinksWhole({
         label={`${s.title}: sources, lines and guides`}
         direction="auto"
         selected="set"
+        // too wide: the set in view, not the first source
+        show={["set"]}
         tools={g.nodes.length > CAP}
         name={s.id}
       />
