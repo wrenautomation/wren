@@ -391,12 +391,17 @@ export function startAgent(d: AgentDeps): Agent {
 
   /** Each turn: a failed write is logged once per error, never stops claims. */
   let feedErr = "";
-  const feed = (state: HostFeed["status"]["state"], why: string | null, ctl?: Controls) => {
+  const feed = (
+    state: HostFeed["status"]["state"],
+    why: string | null,
+    ctl?: Controls,
+    cpu?: { load: number; loadLimit: number },
+  ) => {
     try {
       const all = [...runs.values()];
       writeFeed(
         d.feeds,
-        hostFeed(state, why, all, new Date(), ctl && { ...ctl, usedMb: queueMb(all) }),
+        hostFeed(state, why, all, new Date(), ctl && { ...ctl, usedMb: queueMb(all) }, cpu),
       );
       feedErr = "";
     } catch (e) {
@@ -463,7 +468,10 @@ export function startAgent(d: AgentDeps): Agent {
         }
       }
       const a = admit(c, [...runs.values()], load, turn++, { load1, cores, paused }, ctl);
-      feed(a.paused ? "paused" : "running", a.why ?? null, ctl);
+      feed(a.paused ? "paused" : "running", a.why ?? null, ctl, {
+        load: Math.round(load1 * 10) / 10,
+        loadLimit: Math.round(cpuLimits(c.budget, cores).pause),
+      });
       if (load) {
         if (a.away !== wasAway)
           say(a.away ? "idle budget on" : "idle budget off", { idleSec: load.idleSec });

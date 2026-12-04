@@ -140,7 +140,7 @@ The queue shows up sparsely in the split-view timelapse (`careers/tools/timelaps
 
 - **Pause beats every gate.** Soft: every pool capped to 0, runs finish. Hard: also stops each run (`ended: paused`) and sends `/rt/release` (pending now, no failure counted). No probe while paused.
 - **Memory cap is a semaphore in MB.** A run costs the larger of its measured RSS (its process tree plus Chromes tagged with its run) and an estimate (150 MB + 700 per Chrome + 500 per claude), so a burst from 0 MB cannot overshoot before the Chromes open. Over the cap: no claims, runs finish. RSS counts Chrome's shared pages per process, so it reads high: the cap is conservative.
-- `host.json` echoes `pause`, `memMb` and `usedMb`; the hub draws from the feed alone.
+- `host.json` echoes `pause`, `memMb` and `usedMb`, plus `load` (1-minute load average) and `loadLimit` (the CPU gate's pause line); the hub draws from the feed alone.
 
 ## Risks
 

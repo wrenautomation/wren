@@ -27,6 +27,9 @@ export interface HostFeed {
   pause?: "soft" | "hard" | null;
   memMb?: number | null;
   usedMb?: number;
+  /** 1-minute load average and the CPU gate's pause line (admission.ts cpuLimits). */
+  load?: number;
+  loadLimit?: number;
 }
 
 export function hostFeed(
@@ -35,6 +38,7 @@ export function hostFeed(
   running: Pick<Running, "service">[],
   now = new Date(),
   ctl?: { pause: "soft" | "hard" | null; memMb: number | null; usedMb: number },
+  cpu?: { load: number; loadLimit: number },
 ): HostFeed {
   const runs: Record<string, number> = {};
   for (const r of running) runs[r.service] = (runs[r.service] ?? 0) + 1;
@@ -47,6 +51,7 @@ export function hostFeed(
     status: { state, why },
     runs,
     ...(ctl ?? {}),
+    ...(cpu ?? {}),
   };
 }
 

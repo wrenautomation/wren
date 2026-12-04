@@ -28,10 +28,12 @@ describe("host feed", () => {
       status: { state: "paused", why: "Mac busy: load 38 (limit 20)" },
       runs: { CareersApply: 2, CareersScan: 1 },
     });
-    writeFeed(feeds, hostFeed("running", null, [], at));
+    writeFeed(feeds, hostFeed("running", null, [], at, undefined, { load: 7.4, loadLimit: 20 }));
     expect(JSON.parse(readFileSync(join(feeds, "host.json"), "utf8"))).toMatchObject({
       status: { state: "running", why: null },
       runs: {},
+      load: 7.4,
+      loadLimit: 20,
     });
   });
 });
