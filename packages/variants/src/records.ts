@@ -46,19 +46,24 @@ const PAGE = 100;
 type BatchRow = BatchPage["rows"][number];
 
 /** Every batch as this viewer may see it; "" (no one) is blind, never the agent's view. */
-async function allBatches(db: Db, viewer: string, who?: string): Promise<BatchRow[]> {
+async function allBatches(db: Db, viewer: string): Promise<BatchRow[]> {
   const v = variants(db);
   const seen = new Map<number, BatchRow>();
   for (let after: number | null = 0; after != null; ) {
-    const page: BatchPage = await v.batches(
-      { sort: "newest", limit: PAGE, after, ...(who ? { who } : {}) },
-      viewer,
-    );
+    const page: BatchPage = await v.batches({ sort: "newest", limit: PAGE, after }, viewer);
     // offset paging: a batch made mid-read can shift a row; the id keeps it once
     for (const r of page.rows) seen.set(r.id, r);
     after = page.next;
   }
   return [...seen.values()];
+}
+
+/** Batch ids `viewer` marked a sample in: Vireo's `who` filter as one query, not a second paged read. */
+async function markedBy(db: Queryable, viewer: string): Promise<Set<number>> {
+  const got = await db.execute<{ id: number }>(sql`
+    select distinct s.batch_id id from vireo.calls c join vireo.samples s on s.id = c.sample_id
+    where c.by = ${viewer}`);
+  return new Set(got.map((r) => Number(r.id)));
 }
 
 /** A subject's folder name, by subject id (`folders.filed`). */
@@ -104,12 +109,11 @@ export function batchRecord(at?: { db: Db; sign: Sign | null }): RecordType {
     rows: async (db, me) => {
       if (!at) return [];
       const viewer = me?.email ?? "";
-      const [all, mine, folders] = await Promise.all([
+      const [all, yours, folders] = await Promise.all([
         allBatches(at.db, viewer),
-        viewer ? allBatches(at.db, viewer, viewer) : Promise.resolve([]),
+        viewer ? markedBy(at.db, viewer) : Promise.resolve(new Set<number>()),
         foldersOf(db),
       ]);
-      const yours = new Set(mine.map((r) => r.id));
       return all.map((r) => rowOf(r, yours, folders));
     },
     key: "id",
