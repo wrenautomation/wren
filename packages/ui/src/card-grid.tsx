@@ -362,6 +362,10 @@ function Picture({ thumb }: { thumb: Thumb }) {
   );
 }
 
+/** A date reads newest/oldest; anything else high/low. */
+const orderWord = (kind: string | undefined, desc: boolean) =>
+  kind === "date" ? (desc ? "newest first" : "oldest first") : desc ? "high first" : "low first";
+
 /** Sort for cards: what a table's column heads do, in one menu. */
 export function CardSort({
   meta,
@@ -381,7 +385,7 @@ export function CardSort({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-(--ui-radius) border-0 bg-transparent px-2 text-[13px] text-(--ui-ink-2) hover:bg-(--ui-hover) hover:text-(--ui-ink) data-[popup-open]:bg-(--ui-hover) pointer-coarse:h-11">
         <Icon name="sort" size={14} />
-        {by ? `${by.label}, ${desc ? "high first" : "low first"}` : "Sort"}
+        {by ? `${by.label}, ${orderWord(by.kind, desc)}` : "Sort"}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 gap-0 p-1">
         {fields.map((f) => {
