@@ -15,6 +15,7 @@ import {
   LoadFailed,
   Loading,
   num,
+  useNarrow,
 } from "@wren/ui";
 import type { ReactNode } from "react";
 import { call } from "../../api.js";
@@ -241,6 +242,7 @@ export function LinksWhole({
   back: ReactNode;
 }) {
   const got = useCall(`paths-columns:${route}`, () => call<Shown>("paths/columns", { route }));
+  const narrow = useNarrow();
   if (got.error && !got.data) return <LoadFailed error={got.error} onRetry={got.retry} />;
   if (!got.data) return <Loading shape="rows" lines={6} />;
   const w = got.data.whole;
@@ -277,6 +279,8 @@ export function LinksWhole({
           // too wide: the item in view, not the first column
           show={[center]}
           tools={g.nodes.length > CAP}
+          // a small chain fits whole on a wide screen (its guides sat past the edge); a phone pans
+          fit={!narrow && g.nodes.length <= CAP}
           name={set ? s.id : "links"}
         />
       ) : (
