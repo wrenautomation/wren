@@ -406,7 +406,9 @@ export function LookEditor({
         </div>
 
         <div className="grid content-start gap-4">
-          <Preview vars={wholeVars(theme)} />
+          <div className="overflow-hidden rounded-(--ui-radius-panel) shadow-(--ui-raise)">
+            <Preview vars={wholeVars(theme)} />
+          </div>
           {report ? <Report lines={report} /> : null}
         </div>
       </div>
