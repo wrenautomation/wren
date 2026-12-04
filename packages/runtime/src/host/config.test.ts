@@ -10,7 +10,7 @@ describe("readConfig", () => {
 
   it("reads the Mac's config, load limits included", () => {
     const c = readConfig(resolve(import.meta.dirname, "../../../../deploy/mac/host-agent.json"));
-    expect(c.budget).toMatchObject({ loadPerCore: 2, resumePerCore: 1.6 });
+    expect(c.budget).toMatchObject({ loadPerCore: 3, resumePerCore: 2.4 });
   });
 
   it("refuses a resume limit over the pause limit", () => {

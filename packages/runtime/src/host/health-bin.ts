@@ -138,7 +138,11 @@ const input: HealthInput = {
   sites: sites ?? [],
   down,
 };
-const failing = evaluate(input);
+let open: Record<string, string> = {};
+try {
+  open = JSON.parse(readFileSync(STATE, "utf8"));
+} catch {}
+const failing = evaluate(input, open);
 
 if (print) {
   console.log(
@@ -174,10 +178,6 @@ if (print) {
   process.exit(0);
 }
 
-let open: Record<string, string> = {};
-try {
-  open = JSON.parse(readFileSync(STATE, "utf8"));
-} catch {}
 const text = message(changes(open, failing), ping);
 if (text) await post(text); // throws: exit 1, state unsaved, the next run tries again
 mkdirSync(dirname(STATE), { recursive: true });

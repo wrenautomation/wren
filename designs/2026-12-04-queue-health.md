@@ -31,9 +31,9 @@ Each check is ok, fail, or skip (no data, or William paused the queue in the hub
 |---|---|---|
 | agent | age of `host.json` `updatedAt` (written every 30 s) | over 3 min |
 | claiming | oldest due row of a light service (`CareersScan`, `CareersSheetSync`, `CareersMail`; `uses: {}`, so the CPU gate never holds them) | over 30 min; skip while paused by William |
-| progress | per backlog service (`CareersApply`, `CareersDraft`, `CareersPrepare`): a row due for 2 h, and no run finished in 2 h | both true; skip while paused |
+| progress | per backlog service (`CareersApply`, `CareersDraft`, `CareersPrepare`, `CareersAgentTask`): a row due for 2 h, and no run finished in 2 h | both true; skip while paused |
 | fails | per job, ends in the last 60 min (host log) with exit code not 0 or 75, or a signal | at least 10 ends, 3 bad, and 20% bad |
-| site | per `postings.site`, the last 20 end states in 7 days: `applied` and later against `needs-human`/`dead` | at least 10, and half or more bad |
+| site | per `postings.site`, the last 20 end states in 7 days: `applied` and later against `needs-human`/`dead` | at least 10, and half or more bad; an open site closes under 35% |
 | databases | each query | does not answer |
 
 Exit 75 (try later) and holds for answers are not failures. `CareersHeaded` is not a Mac pool: its rows wait for William by design. Backlog services get no wait check: 48 queued applies at about 25 an hour wait 2 h by design. A stalled backlog shows as no progress.
@@ -54,7 +54,7 @@ Not alerts, printed with `--print`: run time p50 and p90 per job and site, the s
 
 ### Alerts
 
-- One message when a check turns fail, one when it turns ok. No repeats. State: `~/.local/state/queue-health/open.json`.
+- One message when a check turns fail, one when it turns ok. No repeats. A skipped check (paused, or its database down) keeps its last state: no "OK again" on a blip. State: `~/.local/state/queue-health/open.json`.
 - The message names the check, the number, the normal number, and where to look (log path or command).
 - A failed Discord post exits 1. launchd logs it to `~/Library/Logs/wren/queue-health.log`. The GitHub check fails its run, and GitHub mails William.
 
@@ -81,3 +81,4 @@ Not alerts, printed with `--print`: run time p50 and p90 per job and site, the s
 ## Decision log
 
 - 2026-12-04: William picked option A (checks over existing data) and the Discord webhook over ntfy. Health never rides the queue.
+- 2026-12-04: Build findings. The lag check skips all `Careers*` rows, not only `CareersHeaded`: at 15 min it also caught the Mac backlog. `CareersAgentTask` (CPU gated) joins the progress check, as the lag check no longer covers it. Site uses the last 20 by `updated_at`, which sheet sync and mail also move; the status is still the end state. First live run: iCIMS 18/20, greenhouse 10/20 (6 "no option for Ontario/Alberta" today), workday 10/20. An open site closes under 35%, so a site at 10 of 20 does not flap.

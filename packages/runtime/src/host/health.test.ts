@@ -71,6 +71,40 @@ describe("evaluate", () => {
   });
 });
 
+describe("open checks", () => {
+  it("site: an open site closes under 35%, not at 50%", () => {
+    const open = { "site:workday": "m" };
+    expect(ids({ ...ok({ sites: [{ site: "workday", n: 20, bad: 8 }] }) })).toEqual([]);
+    expect([...evaluate(ok({ sites: [{ site: "workday", n: 20, bad: 8 }] }), open).keys()]).toEqual(
+      ["site:workday"],
+    );
+    expect([...evaluate(ok({ sites: [{ site: "workday", n: 20, bad: 6 }] }), open).keys()]).toEqual(
+      [],
+    );
+  });
+  it("a skipped source keeps its open checks", () => {
+    const open = {
+      "site:icims": "a",
+      "claiming:CareersScan": "b",
+      "progress:CareersApply": "c",
+      agent: "d",
+    };
+    expect([...evaluate(ok({ down: { careers: "x" } }), open).keys()].sort()).toEqual([
+      "db:careers",
+      "site:icims",
+    ]);
+    expect([...evaluate(ok({ paused: true }), open).keys()].sort()).toEqual([
+      "claiming:CareersScan",
+      "progress:CareersApply",
+    ]);
+    expect([...evaluate(ok({ down: { wren: "x" } }), open).keys()].sort()).toEqual([
+      "claiming:CareersScan",
+      "db:wren",
+      "progress:CareersApply",
+    ]);
+  });
+});
+
 describe("badEnd", () => {
   it("exit 0 and 75 and agent stops are not failures", () => {
     expect(badEnd({ code: 0, signal: null, ended: null })).toBe(false);

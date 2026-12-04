@@ -6,14 +6,14 @@
 /** `uses: {}` pools: the CPU gate never holds them, so a wait means the host is not claiming. */
 export const LIGHT = ["CareersScan", "CareersSheetSync", "CareersMail"];
 /** Backlog pools: waiting is normal (48 applies ≈ 2 h); a stall shows as no progress. */
-export const BACKLOG = ["CareersApply", "CareersDraft", "CareersPrepare"];
+export const BACKLOG = ["CareersApply", "CareersDraft", "CareersPrepare", "CareersAgentTask"];
 
 const MIN = 60_000;
 const AGENT_STALE = 3 * MIN; // host.json every 30 s
 const CLAIM_WAIT = 30 * MIN;
 const NO_PROGRESS = 120 * MIN;
 const FAIL = { ends: 10, bad: 3, share: 0.2 }; // 5 ends fired on 1-2 failures
-const SITE = { n: 10, share: 0.5 }; // 7 days: icims 74%, the rest 10-18%
+const SITE = { n: 10, share: 0.5, close: 0.35 }; // 7 days: icims 74%, the rest 10-18%; close lower: no flap at 10/20
 
 export interface HealthInput {
   now: number;
@@ -37,8 +37,8 @@ export interface HealthInput {
 export const badEnd = (l: Record<string, unknown>) =>
   l.ended === "timeout" || (!l.ended && (l.signal != null || (l.code !== 0 && l.code !== 75)));
 
-/** Failing checks: id → message. */
-export function evaluate(h: HealthInput): Map<string, string> {
+/** Failing checks: id → message. `open`: last run's failing checks (site close line, skipped sources). */
+export function evaluate(h: HealthInput, open: Record<string, string> = {}): Map<string, string> {
   const out = new Map<string, string>();
   const min = (ms: number) => Math.round(ms / MIN);
   for (const [db, err] of Object.entries(h.down))
@@ -86,11 +86,19 @@ export function evaluate(h: HealthInput): Map<string, string> {
       );
 
   for (const s of h.sites)
-    if (s.n >= SITE.n && s.bad / s.n >= SITE.share)
+    if (s.n >= SITE.n && s.bad / s.n >= (`site:${s.site}` in open ? SITE.close : SITE.share))
       out.set(
         `site:${s.site}`,
         `${s.site} applications are failing: ${s.bad} of the last ${s.n} ended needs-human or dead (normal: under 20%)`,
       );
+
+  // a check that did not run stays as it was: no "OK again" on a database blip or a pause
+  const skipped = [
+    ...(h.paused || h.down.wren ? ["claiming:", "progress:"] : []),
+    ...(h.down.careers ? ["site:"] : []),
+  ];
+  for (const [id, m] of Object.entries(open))
+    if (skipped.some((p) => id.startsWith(p))) out.set(id, m);
   return out;
 }
 
