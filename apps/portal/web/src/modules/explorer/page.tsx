@@ -39,7 +39,7 @@ import { METRO_MARKS, MetroPreview, metroFills } from "../../map/explorer.js";
 import type { PageProps } from "../../module.js";
 import { navigate } from "../../route.js";
 import { CANON_MARKS, CanonPreview, CanonRoot, canonFills } from "../canon/explorer.js";
-import { SetLinksWhole } from "../canon/links-graph.js";
+import { LinksWhole, linksKind } from "../canon/links-graph.js";
 import { WEAVER_MARKS, WeaverPreview, weaverFills } from "../research/explorer.js";
 import { RunWhole } from "../research/page.js";
 import { SERVE } from "../research/serve.js";
@@ -174,7 +174,7 @@ function wholeOf(
   view: ExplorerView,
   back: () => void,
 ): ReactNode {
-  const [root, a, b, c, d, e] = segments(route);
+  const [root, a, b, c] = segments(route);
   // as a subject's own back button
   const backLink = (
     <Button size="dense" tone="quiet" icon="left" onClick={back}>
@@ -183,9 +183,8 @@ function wholeOf(
   );
   if (root === "vireo" && a === "subjects" && b && !c)
     return <SubjectWhole slug={b} params={params} onBack={back} />;
-  // a rule set's Links graph
-  if (root === "canon" && a === "topics" && b && c === "sets" && d && !e)
-    return <SetLinksWhole route={route} view={view} back={backLink} />;
+  // a set's or a source's Links graph
+  if (linksKind(route)) return <LinksWhole route={route} view={view} back={backLink} />;
   if (root === "weaver" && !b)
     return <RunWhole open={a ?? (params.get("run") || "all")} params={params} back={backLink} />;
   return null;

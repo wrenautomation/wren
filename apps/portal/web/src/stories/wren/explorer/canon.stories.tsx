@@ -103,6 +103,29 @@ export const SetLinksGraph = tidy(
   }),
 );
 
+/** A source's Links graph whole: the source → the lines it backs → their sets → their guides. */
+export const SourceLinksGraph = tidy(
+  pageAt(wholeHref(`canon/references/${REF}`), {
+    ...ONE,
+    check: async (page) => {
+      const view = within(page);
+      await expect(
+        await view.findByRole(
+          "heading",
+          { name: "Cuts on the kick, captions one word at a time" },
+          WAIT,
+        ),
+      ).toBeVisible();
+      // the graph chunk loads after the page (slow in dev Storybook)
+      await waitFor(
+        () => expect(page.querySelector('[data-id="guide:video-editing"]')).not.toBeNull(),
+        { timeout: 20000 },
+      );
+      await expect(view.getByText("video-editing-captions")).toBeVisible();
+    },
+  }),
+);
+
 /** A rule set: its lines as markdown; a cite goes to its record's home in the tree. */
 export const RuleSet = tidy(
   pageAt(at("canon/topics/video-editing/sets/video-editing-cuts"), {
@@ -230,6 +253,7 @@ export const Reference = tidy(
     check: async (page) => {
       const view = within(page);
       await expect(await view.findByText("His note", {}, WAIT)).toBeVisible();
+      await expect(view.getByText("this source → 2 lines → 2 sets → 1 guide")).toBeVisible();
       await expect(view.queryByRole("heading", { name: "Backs", level: 3 })).toBeNull();
     },
   }),

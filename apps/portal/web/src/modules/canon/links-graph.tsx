@@ -1,8 +1,9 @@
 /**
  * Canon's Links graph (tasks/docs/12-03/loops/explorer.md): one item's chain, left feeds right.
- * A set: sources → lines → the set → the guides that load it. dbt's lineage lens as precedent.
+ * A set: sources → lines → the set → its guides. A source: it → its lines → their sets → their
+ * guides. dbt's lineage lens as precedent.
  */
-import { type Item, join, type Shown, segments } from "@wren/core/paths";
+import { homeOf, type Item, join, type Shown, segments, type Whole } from "@wren/core/paths";
 import type { RuleSet } from "@wren/research/canon-library";
 import {
   ButtonLink,
@@ -123,8 +124,114 @@ export function SetLinks({ home, s }: { home: string; s: SetWhole }) {
   );
 }
 
-/** A set's Links graph whole (`?whole=1`): the page's width, at reading size, left feeds right. */
-export function SetLinksWhole({
+/** A source's lines, as its `backs` links give them: line paths `canon/topics/<t>/sets/<s>/<line>`. */
+const backsOf = (w: Whole) =>
+  w.links
+    .filter((l) => l.rel === "backs")
+    .flatMap((l) => l.items)
+    // a relation row is an alias: its home is the line's own path
+    .map((i) => ({ ...i, path: homeOf(i) }));
+
+/** A source's chain: the source → the lines it backs → their sets → their guides. */
+function sourceGraph(w: Whole, view: ExplorerView) {
+  const to = (path: string) => explorerHref(path, view);
+  const backs = backsOf(w);
+  const lines = backs.slice(0, CAP);
+  const sets = new Map<string, { topic: string; set: string }>();
+  for (const l of lines) {
+    const [root = "canon", , topic = "", , set = ""] = segments(l.path);
+    sets.set(join(root, "topics", topic, "sets", set), { topic, set });
+  }
+  const topics = new Set([...sets.values()].map((x) => x.topic));
+  const [root = "canon"] = segments(w.path);
+  const nodes: GraphNode[] = [
+    { id: "src", kind: "record", role: "data", label: w.name, note: w.sub },
+    ...lines.map(
+      (l): GraphNode => ({
+        id: `line:${l.path}`,
+        kind: "step",
+        role: "channel",
+        label: l.name,
+        note: l.sub,
+        href: to(l.path),
+      }),
+    ),
+    ...(backs.length > CAP ? [more("line:more", backs.length - CAP, "lines")] : []),
+    ...[...sets].map(
+      ([path, x]): GraphNode => ({
+        id: `set:${path}`,
+        kind: "record",
+        role: "logic",
+        label: x.set,
+        href: to(path),
+      }),
+    ),
+    ...[...topics].map(
+      (t): GraphNode => ({
+        id: `guide:${t}`,
+        kind: "workflow",
+        role: "deliver",
+        label: t,
+        note: "Its guide",
+        href: to(join(root, "topics", t, "guide")),
+      }),
+    ),
+  ];
+  const setOfLine = (p: string) => segments(p).slice(0, 5).join("/");
+  const edges: GraphEdge[] = [
+    ...lines.map((l) => ({ from: "src", to: `line:${l.path}` })),
+    ...(backs.length > CAP ? [{ from: "src", to: "line:more" }] : []),
+    ...lines.map((l) => ({ from: `line:${l.path}`, to: `set:${setOfLine(l.path)}` })),
+    ...[...sets].map(([path, x]) => ({ from: `set:${path}`, to: `guide:${x.topic}` })),
+  ];
+  // one edge per pair: two lines of one set share its wire to the guide
+  const seen = new Set<string>();
+  return {
+    nodes,
+    edges: edges.filter((e) => {
+      const k = `${e.from}>${e.to}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }),
+  };
+}
+
+/** A source's chain in one line, and its graph whole. */
+export function SourceLinks({ w }: { w: Whole }) {
+  const backs = backsOf(w);
+  if (!backs.length)
+    return <p className="m-0 text-[13px] text-(--ui-ink-3)">Backs no rule line yet.</p>;
+  const sets = new Set(backs.map((b) => segments(b.path).slice(0, 5).join("/")));
+  const guides = new Set(backs.map((b) => segments(b.path)[2]));
+  const n = (k: number, one: string, many: string) => `${num(k)} ${k === 1 ? one : many}`;
+  const parts = [
+    "this source",
+    n(backs.length, "line", "lines"),
+    n(sets.size, "set", "sets"),
+    n(guides.size, "guide", "guides"),
+  ];
+  return (
+    <section aria-label="Links" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span className="text-[13px] text-(--ui-ink-3)">{parts.join(" → ")}</span>
+      <ButtonLink tone="secondary" size="dense" icon="workflow" href={wholeHref(w.path)}>
+        Open the links graph
+      </ButtonLink>
+    </section>
+  );
+}
+
+/** The kind of Links graph a route has, or null: a set or a source (reference). */
+export function linksKind(route: string): "set" | "source" | null {
+  const [root, a, b, c, d, e] = segments(route);
+  if (root !== "canon") return null;
+  if (a === "topics" && b && c === "sets" && d && !e) return "set";
+  if (a === "references" && b && !c) return "source";
+  return null;
+}
+
+/** An item's Links graph whole (`?whole=1`): the page's width, at reading size, left feeds right. */
+export function LinksWhole({
   route,
   view,
   back,
@@ -138,32 +245,43 @@ export function SetLinksWhole({
   if (!got.data) return <Loading shape="rows" lines={6} />;
   const w = got.data.whole;
   const s = w?.data as SetWhole | undefined;
-  if (!w || !s?.rules)
+  const kind = w ? (s?.rules ? "set" : linksKind(w.path)) : null;
+  if (!w || !kind)
     return (
       <Empty title="No graph here">
-        {route} is not a rule set. <a href={explorerHref(route, view)}>Open it in Explorer</a>.
+        {route} is not a rule set or a source.{" "}
+        <a href={explorerHref(route, view)}>Open it in Explorer</a>.
       </Empty>
     );
-  const g = setGraph(w.path, s, view);
+  const set = kind === "set" && s;
+  const g = set ? setGraph(w.path, s, view) : sourceGraph(w, view);
+  const title = set ? s.title : w.name;
+  const center = set ? "set" : "src";
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col items-start gap-2">
         {back}
-        <h1 className="m-0 text-[20px] font-semibold text-balance wrap-anywhere">{s.title}</h1>
+        <h1 className="m-0 text-[20px] font-semibold text-balance wrap-anywhere">{title}</h1>
         <p className="m-0 text-[13.5px] text-(--ui-ink-3)">
-          Sources feed its lines; the guides on the right load it. Click a node to open it.
+          {set
+            ? "Sources feed its lines; the guides on the right load it. Click a node to open it."
+            : "The lines it backs, their sets and the guides that load them. Click a node to open it."}
         </p>
       </div>
-      <Graph
-        {...g}
-        label={`${s.title}: sources, lines and guides`}
-        direction="auto"
-        selected="set"
-        // too wide: the set in view, not the first source
-        show={["set"]}
-        tools={g.nodes.length > CAP}
-        name={s.id}
-      />
+      {g.nodes.length > 1 ? (
+        <Graph
+          {...g}
+          label={`${title}: links`}
+          direction="auto"
+          selected={center}
+          // too wide: the item in view, not the first column
+          show={[center]}
+          tools={g.nodes.length > CAP}
+          name={set ? s.id : "links"}
+        />
+      ) : (
+        <p className="m-0 text-[14px]">No links yet.</p>
+      )}
     </div>
   );
 }

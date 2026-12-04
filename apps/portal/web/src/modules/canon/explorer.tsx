@@ -20,7 +20,7 @@ import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import { href } from "../../route.js";
 import { explorerHref } from "../explorer/href.js";
-import { SetLinks, type SetWhole } from "./links-graph.js";
+import { SetLinks, type SetWhole, SourceLinks } from "./links-graph.js";
 import { Markdown, Section, splitFrontmatter, typeName, withoutTitle } from "./parts.js";
 import { Code, FileBody, RecordBody } from "./record.js";
 import { Poster, ReferenceBody } from "./reference.js";
@@ -261,7 +261,13 @@ export function CanonPreview({ w, view }: { w: Whole; view: ExplorerView }) {
     if (w.data) return <FileBody f={w.data as FileWhole} bare />;
   }
   if (area === "clients" && a) return <ClientPreview w={w} view={view} />;
-  if (area === "references" && w.data) return <ReferenceBody r={w.data as ReferenceWhole} bare />;
+  if (area === "references" && w.data)
+    return (
+      <div className="flex flex-col gap-5">
+        <SourceLinks w={w} />
+        <ReferenceBody r={w.data as ReferenceWhole} bare />
+      </div>
+    );
   if (area === "records" && w.data) {
     const r = w.data as RecordWhole;
     return <RecordBody r={r} open={citeHref(w, r.cites, view)} bare />;
