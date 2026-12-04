@@ -2,6 +2,8 @@
 // Is the runtime keeping up? Checked from outside the box, so a dead box is told too.
 // Late: a row due over LAG_MINUTES ago that nothing claimed (its key's lock not held by another).
 // Stuck: a running row whose lease ran out over LAG_MINUTES ago: no lane takes it back.
+// Careers rows are the Mac's: its backlog waits by design and its own checker watches it
+// (designs/2026-12-04-queue-health.md); here only Mac silent, a light row due over 90 min.
 // Paused rows are the DeadLetterFile loop's (`wren dlq`): told there once, not here hourly.
 // It also watches the watchdog: `LoopRevive/all` wakes every other dead loop
 // (designs/2026-10-16-loop-watchdog.md), so its own lost chain is told here.
@@ -21,9 +23,15 @@ const LATE = `SELECT i.id, i.service, i.key, i.handler,
   round(extract(epoch FROM now() - i.run_at) / 60) AS min
 FROM rt.invocations i
 WHERE i.status IN ('pending', 'suspended') AND i.run_at < now() - interval '${minutes} minutes'
+  AND i.service NOT LIKE 'Careers%'
   AND NOT (i.exclusive AND NOT i.holds AND EXISTS (
     SELECT 1 FROM rt.invocations h WHERE h.holds AND h.service = i.service AND h.key = i.key))
 ORDER BY i.run_at LIMIT 50`;
+const MAC = `SELECT service, round(extract(epoch FROM now() - min(run_at)) / 60) AS min
+FROM rt.invocations
+WHERE service IN ('CareersScan', 'CareersSheetSync', 'CareersMail') AND status IN ('pending', 'suspended')
+  AND run_at < now() - interval '90 minutes'
+GROUP BY 1`;
 const STUCK = `SELECT id, service, key, handler, build,
   round(extract(epoch FROM now() - lease_until) / 60) AS min
 FROM rt.invocations
@@ -72,11 +80,18 @@ function query(sql) {
 }
 
 let late;
+let mac;
 let stuck;
 let watch;
 let slot;
 try {
-  [late, stuck, watch, [slot]] = [query(LATE), query(STUCK), query(WATCH), query(SLOT)];
+  [late, mac, stuck, watch, [slot]] = [
+    query(LATE),
+    query(MAC),
+    query(STUCK),
+    query(WATCH),
+    query(SLOT),
+  ];
 } catch (err) {
   await say(`The runtime's database did not answer: ${String(err.message).split("\n")[0]}`);
   process.exit(1);
@@ -91,6 +106,12 @@ if (late.length)
       .join("\n")}`,
   );
 else console.log("no row late");
+
+if (mac.length)
+  await say(
+    `The Mac is silent: ${mac.map((r) => `${r.service} due ${r.min} min ago`).join(", ")}. Is it off, asleep, or paused in the hub?`,
+  );
+else console.log("the Mac claims");
 
 if (stuck.length)
   await say(
