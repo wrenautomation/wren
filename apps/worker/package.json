@@ -59,7 +59,7 @@
     "@wren/variants": "workspace:*",
     "@wren/voice": "workspace:*",
     "@wren/watch": "workspace:*",
-    "@william_jin/autobrowse": "0.8.4",
+    "@william_jin/autobrowse": "0.8.82",
     "@william_jin/read": "0.84.0",
     "drizzle-orm": "0.45.2",
     "pino": "10.3.1",
