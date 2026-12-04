@@ -469,8 +469,11 @@ export function Explorer(p: ExplorerProps) {
         style={wide && !fills && fit ? { height: fit } : undefined}
         className={cn(
           "min-w-0",
-          wide && "flex overflow-hidden rounded-(--ui-radius-panel) border border-(--ui-hair)",
-          fills && "min-h-[420px] flex-1",
+          wide && "flex overflow-hidden",
+          // a filling host: the page's card is the frame; bleed to its sides and foot, one hairline on top
+          fills
+            ? "-mx-(--page-x) -mb-(--page-b) min-h-[420px] flex-1 border-t border-(--ui-hair)"
+            : wide && "rounded-(--ui-radius-panel) border border-(--ui-hair)",
         )}
       >
         <div

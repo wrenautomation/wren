@@ -601,7 +601,7 @@ export function AppShell({
                 bleed
                   ? "h-full max-[900px]:h-auto"
                   : fill
-                    ? "flex h-full flex-col px-[clamp(12px,2.5vw,24px)] pt-[18px] pb-[clamp(12px,2.5vw,24px)] max-[900px]:h-auto max-[900px]:px-4 max-[900px]:pt-[22px] max-[900px]:pb-16"
+                    ? "flex h-full flex-col [--page-x:clamp(12px,2.5vw,24px)] [--page-b:clamp(12px,2.5vw,24px)] px-(--page-x) pt-[18px] pb-(--page-b) max-[900px]:h-auto max-[900px]:px-4 max-[900px]:pt-[22px] max-[900px]:pb-16"
                     : "px-[clamp(12px,2.5vw,24px)] pt-[18px] pb-20 max-[900px]:px-4 max-[900px]:pt-[22px] max-[900px]:pb-16",
                 // The phone's tabs sit over the page's foot: it scrolls clear of them.
                 nav &&

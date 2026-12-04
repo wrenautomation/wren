@@ -557,12 +557,24 @@ function DefaultTile({ i }: { i: Item }) {
         label={`${i.stills.length} samples`}
       />
     );
+  // a saved post's poster is mostly a tall reel: a tall tile it fills, no letterbox
+  const post = i.kind === "reference" || i.kind === "source";
   return (
     // the hairline keeps a tile with no poster from melting into the page
-    <span className="relative block aspect-[4/3] overflow-hidden bg-(--ui-band) shadow-[inset_0_0_0_1px_var(--ui-hair)] rounded-(--ui-radius)">
+    <span
+      className={cn(
+        "relative block overflow-hidden bg-(--ui-band) shadow-[inset_0_0_0_1px_var(--ui-hair)] rounded-(--ui-radius)",
+        post ? "aspect-[4/5]" : "aspect-[4/3]",
+      )}
+    >
       {i.poster ? (
-        // posters come wide, tall or square: shown whole, never cropped
-        <Img src={i.poster} alt="" loading="lazy" className="size-full object-contain" />
+        // other posters come wide, tall or square: shown whole, never cropped
+        <Img
+          src={i.poster}
+          alt=""
+          loading="lazy"
+          className={cn("size-full", post ? "object-cover" : "object-contain")}
+        />
       ) : (
         <span className="grid size-full place-items-center text-(--ui-ink-3)">
           <Icon name={iconOf(i.kind)} size={24} />
@@ -576,7 +588,7 @@ function Tiles({
   ctx,
   c,
   route,
-  className = "p-3",
+  className = "p-2",
 }: {
   ctx: Ctx;
   c: Column;
@@ -589,7 +601,7 @@ function Tiles({
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {r.items.some((i) => i.stills) ? <StillPeek /> : null}
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3 p-0">
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-1 gap-y-2 p-0">
         {r.items.map((i) => {
           const current = within(i.path, route);
           return (
@@ -602,7 +614,7 @@ function Tiles({
                 onClick={follow(() => ctx.go(i.path))}
                 aria-current={i.path === route ? "page" : current ? "true" : undefined}
                 className={cn(
-                  "flex h-full flex-col gap-1.5 rounded-[12px] p-1.5 text-(--ui-ink) no-underline transition-[background-color,outline-color] duration-150 hover:bg-(--ui-fill) focus-visible:outline-2 focus-visible:outline-(--ui-focus)",
+                  "flex h-full flex-col gap-1 rounded-[12px] p-1.5 text-(--ui-ink) no-underline transition-[background-color,outline-color] duration-150 hover:bg-(--ui-fill) focus-visible:outline-2 focus-visible:outline-(--ui-focus)",
                   current && "bg-(--ui-accent-tint) outline-2 outline-(--ui-active)",
                 )}
               >
