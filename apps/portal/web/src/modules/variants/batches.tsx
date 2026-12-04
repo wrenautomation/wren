@@ -188,7 +188,7 @@ const BATCH_ACTIONS: Action[] = [
     // a replaced batch has no other way to close
     when: { state: ["waiting", "replaced"] },
     bulk: true,
-    confirm: "Close? The marks stay; Vireo is not told.",
+    confirm: "Close?",
     done: said("Closed"),
     sets: { state: "closed" },
   },
