@@ -1,22 +1,47 @@
 /**
  * Canon › Library's Records folder (WA-1565): every record of every type, newest change first,
  * beside the folder's type rows. Filters live in the address: `type`, `status`, `topic`, `tag`, `q`.
- * A text search also lists the files whose path or text matches. Explorer's Find matches names only.
+ * The Explorer's Find box writes `q` here (one search: full text); it also lists the files whose
+ * path or text matches. Type, topic and status are the kit's Filter chip and pills.
  */
 import { sizeLabel } from "@wren/core/paths";
 import type { Counted, RecordsPage } from "@wren/research/canon-library";
-import { Button, Empty, LoadFailed, Loading, num, Tag, useSeen } from "@wren/ui";
+import {
+  type BarField,
+  BarLayout,
+  Button,
+  CHIP,
+  Empty,
+  type IconName,
+  LoadFailed,
+  Loading,
+  num,
+  PickList,
+  Tag,
+  useFilterTools,
+  useNarrow,
+  useSeen,
+} from "@wren/ui";
 import { useState } from "react";
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import { href, navigate } from "../../route.js";
 import { dayLabel } from "../work/bits.js";
-import { Pick, Search, Section, typeName } from "./parts.js";
+import { Section, typeName } from "./parts.js";
 import { fileHref, recordHref } from "./record.js";
 
 const HERE = "/canon/library";
 export const RECORDS = "canon/records";
 export const FILTERS = ["type", "status", "topic", "tag", "q"] as const;
+/** The Filter chip's fields; `q` is the Explorer's Find. */
+const PICKS = ["type", "topic", "status", "tag"] as const;
+
+/** The Explorer's Find box in the Records folder: it writes `q`, the list's full-text search. */
+export const recordsFind = (params: URLSearchParams) => ({
+  text: params.get("q") ?? "",
+  placeholder: "Search records",
+  ask: (q: string) => navigate(href(HERE, { q: q || null }, params), true),
+});
 
 /** The Records folder's list and filters. */
 export function RecordsList({ params }: { params: URLSearchParams }) {
@@ -37,7 +62,16 @@ export function RecordsList({ params }: { params: URLSearchParams }) {
     icon: "book",
     text: `Canon records${q.type ? `, ${typeName(q.type, true)}` : ""}${q.topic ? `, topic ${q.topic}` : ""}${q.q ? `, matching "${q.q}"` : ""}`,
   });
-  const set = (k: string, v: string | null) => navigate(href(HERE, { [k]: v || null }, params));
+  const go = (next: Record<string, string | null>) => navigate(href(HERE, next, params));
+  const narrow = useNarrow();
+  const fields = fieldsOf(q, got.data ?? null, go);
+  const on = fields.filter((f) => f.set);
+  const tools = useFilterTools({
+    fields,
+    narrow,
+    say: on.map((f) => f.set?.say).join(" · ") || undefined,
+    clearAll: () => go(Object.fromEntries(PICKS.map((k) => [k, null]))),
+  });
 
   if (got.error && !got.data) return <LoadFailed error={got.error} onRetry={got.retry} />;
   if (!got.data) return <Loading shape="rows" lines={6} />;
@@ -51,57 +85,34 @@ export function RecordsList({ params }: { params: URLSearchParams }) {
   const rows = [data, ...more].flatMap((p) => p.rows);
   const next = [data, ...more].at(-1)?.next ?? null;
   const filtered = FILTERS.some((k) => params.has(k));
-  const options = (
-    facets: Counted[],
-    name: (v: string) => string,
-    all: string,
-    at: string | null,
-  ) => ({
-    "": all,
-    ...(at && !facets.some((f) => f.value === at) ? { [at]: name(at) } : {}),
-    ...Object.fromEntries(facets.map((f) => [f.value, `${name(f.value)} (${num(f.n)})`])),
-  });
-
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 @min-[720px]/main:flex @min-[720px]/main:flex-wrap @min-[720px]/main:items-center">
-        <Search
-          value={q.q ?? ""}
-          label="Search record text"
-          placeholder="Search title, id, text"
-          onChange={(v) => set("q", v)}
+      {/* wide: the bar stays at the pane's top while the list scrolls under it; -top-5 = the pane's padding, else rows peek above */}
+      <div className="@min-[720px]/main:sticky @min-[720px]/main:-top-5 @min-[720px]/main:z-10 @min-[720px]/main:-mx-5 @min-[720px]/main:-mt-5 @min-[720px]/main:bg-(--ui-paper) @min-[720px]/main:px-5 @min-[720px]/main:pt-5 @min-[720px]/main:pb-3">
+        <BarLayout
+          narrow={narrow}
+          hug
+          pills={on.length ? tools.pills() : []}
+          clear={
+            on.length ? (
+              <a
+                href={href(HERE, Object.fromEntries(PICKS.map((k) => [k, null])), params)}
+                className={CHIP}
+              >
+                Clear
+              </a>
+            ) : null
+          }
+          sheet={tools.sheet}
+          tools={
+            <>
+              {tools.tool}
+              <span className="px-1 text-[13px] text-(--ui-ink-3) tabular-nums">
+                {num(data.total)} {data.total === 1 ? "record" : "records"}
+              </span>
+            </>
+          }
         />
-        <Pick
-          label="Type"
-          value={q.type ?? ""}
-          options={options(data.facets.type, (v) => typeName(v, true), "Every type", q.type)}
-          onChange={(v) => set("type", v)}
-        />
-        <Pick
-          label="Topic"
-          value={q.topic ?? ""}
-          options={options(data.facets.topic, (v) => v, "Every topic", q.topic)}
-          onChange={(v) => set("topic", v)}
-        />
-        <Pick
-          label="Status"
-          value={q.status ?? ""}
-          options={options(data.facets.status, (v) => v, "Any status", q.status)}
-          onChange={(v) => set("status", v)}
-        />
-        {q.tag && (
-          <button
-            type="button"
-            className="cursor-pointer border-0 bg-transparent p-0"
-            onClick={() => set("tag", null)}
-            aria-label={`Clear tag ${q.tag}`}
-          >
-            <Tag tone="accent">Tag {q.tag} ×</Tag>
-          </button>
-        )}
-        <span className="col-span-2 text-[13px] text-(--ui-ink-3) @min-[720px]/main:ml-auto">
-          {num(data.total)} {data.total === 1 ? "record" : "records"}
-        </span>
       </div>
 
       {data.files.length > 0 && (
@@ -184,4 +195,52 @@ export function RecordsList({ params }: { params: URLSearchParams }) {
       )}
     </div>
   );
+}
+
+type Picked = Record<(typeof FILTERS)[number], string | null>;
+
+/** Type, topic and status as Filter fields, one pick each (the server takes one); a tag only once set. */
+function fieldsOf(
+  q: Picked,
+  data: RecordsPage | null,
+  go: (next: Record<string, string | null>) => void,
+): BarField[] {
+  const one = (
+    key: (typeof PICKS)[number],
+    label: string,
+    icon: IconName,
+    facets: readonly Counted[],
+    name: (v: string) => string,
+  ): BarField => {
+    const at = q[key];
+    // a pick the answer no longer counts still shows, so it can be unpicked
+    const all = [
+      ...facets,
+      ...(at && !facets.some((f) => f.value === at) ? [{ value: at, n: 0 }] : []),
+    ];
+    return {
+      key,
+      label,
+      icon,
+      set: at ? { op: "is", value: name(at), say: `${label} is ${name(at)}` } : null,
+      editor: (
+        <PickList
+          label={label}
+          options={all.map((f) => ({ id: f.value, face: name(f.value), text: name(f.value) }))}
+          on={new Set(at ? [at] : [])}
+          counts={Object.fromEntries(all.map((f) => [f.value, f.n]))}
+          // one at a time: the row just ticked, or none
+          onChange={(next) => go({ [key]: next.find((v) => v !== at) ?? null })}
+        />
+      ),
+      clear: () => go({ [key]: null }),
+    };
+  };
+  const f = data?.facets;
+  return [
+    one("type", "Type", "boxes", f?.type ?? [], (v) => typeName(v)),
+    one("topic", "Topic", "book", f?.topic ?? [], (v) => v),
+    one("status", "Status", "flag", f?.status ?? [], (v) => v),
+    ...(q.tag ? [one("tag", "Tag", "tag", [], (v) => v)] : []),
+  ];
 }

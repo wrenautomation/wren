@@ -30,6 +30,7 @@ import {
   AliasMark,
   aliased,
   type Ctx,
+  chipsFit,
   EmptyLevel,
   follow,
   iconOf,
@@ -39,6 +40,7 @@ import {
   Preview,
   postered,
   Row,
+  RowChips,
   Rows,
   rowsOf,
   ShowMore,
@@ -707,7 +709,8 @@ export function Narrow({
               <LookSwitch ctx={ctx} c={at} className="flex-none" />
             ) : null}
           </div>
-          {listing(at)}
+          {/* beside a folder page, few folders fold to one chip line: the page is the pane */}
+          {aside && chipsFit(at) ? <RowChips ctx={ctx} c={at} /> : listing(at)}
           {aside ? <div className="border-t border-(--ui-hair) pt-5">{aside}</div> : null}
         </>
       )}

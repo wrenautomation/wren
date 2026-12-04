@@ -222,6 +222,33 @@ export function Row({
   );
 }
 
+/** Few folders beside a folder page fit as one wrapped line of chips (a phone: one pane at a time). */
+export const chipsFit = (c: Column) =>
+  !c.next && c.items.length <= 12 && c.items.every((i) => !i.leaf);
+
+/** A folder's rows as chips: icon, name, count; DESIGN.md's list-bar chip (h-8, hair, paper). */
+export function RowChips({ ctx, c }: { ctx: Ctx; c: Column }) {
+  return (
+    <ul aria-label={c.item.name} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+      {c.items.map((i) => (
+        <li key={i.path} className="transition-opacity duration-150 starting:opacity-0">
+          <a
+            href={ctx.p.hrefFor(i.path, ctx.p.view)}
+            onClick={follow(() => ctx.go(i.path))}
+            className="inline-flex h-8 items-center gap-1.5 rounded-(--ui-radius) border border-(--ui-hair) bg-(--ui-paper) px-2.5 text-[13px] text-(--ui-ink) no-underline transition-[background-color] duration-150 pointer-coarse:h-11 hover:bg-(--ui-fill) focus-visible:outline-2 focus-visible:outline-(--ui-focus)"
+          >
+            <Icon name={iconOf(i.kind)} size={14} className="text-(--ui-ink-3)" />
+            <span className="font-medium">{i.name}</span>
+            {i.count != null ? (
+              <span className="text-[12px] text-(--ui-ink-3) tabular-nums">{num(i.count)}</span>
+            ) : null}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ShowMore({ ctx, route, next }: { ctx: Ctx; route: string; next: string | null }) {
   const m = ctx.pager.rowsOf(route, [], next ?? undefined);
   if (!m.next) return null;

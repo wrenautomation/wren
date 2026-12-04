@@ -37,10 +37,6 @@ export const Default = tidy(
         "href",
         at(`canon/topics/${LONG}/sets/writing-tells-copy`),
       );
-      await expect(view.getByRole("link", { name: /^Findings/ })).toHaveAttribute(
-        "href",
-        at("canon/records/finding"),
-      );
       await expect(view.getByText("Personal brand, then licensing")).toBeVisible();
       // the Add box sits over the root only
       await expect(view.getByRole("region", { name: "Add a source" })).toBeVisible();

@@ -80,6 +80,19 @@ export interface ReferenceGroups {
   yours: number;
 }
 
+/** A record type's one name, one and many: the tree's rows, the Library, a record's label. */
+const RECORD_TYPE_NAMES: Readonly<Record<string, readonly [string, string]>> = {
+  source: ["Source", "Sources"],
+  finding: ["Finding", "Findings"],
+  pattern: ["Pattern", "Patterns"],
+  verdict: ["Verdict", "Verdicts"],
+  rule: ["Rule set", "Rule sets"],
+  guide: ["Guide", "Guides"],
+  conflict: ["Conflict", "Conflicts"],
+};
+export const recordTypeName = (t: string | null, many = false) =>
+  t ? (RECORD_TYPE_NAMES[t]?.[many ? 1 : 0] ?? t) : "Missing";
+
 /** Where a find looks: one topic, one type, or the references; and whose records. */
 export interface FindUnder {
   topic?: string;
@@ -637,7 +650,7 @@ export function canonTree(src: CanonSource): Adapter {
               .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
               .map(([t, count]) => ({
                 path: join(at, "records", t),
-                name: t,
+                name: recordTypeName(t, true),
                 kind: "type",
                 count,
               })),
@@ -853,7 +866,7 @@ export function canonTree(src: CanonSource): Adapter {
           return {
             items: (await src.types()).map((t) => ({
               path: join(ROOT, "records", t.type),
-              name: t.type,
+              name: recordTypeName(t.type, true),
               kind: "type",
               count: t.n,
             })),

@@ -15,7 +15,16 @@ import type {
   RuleLine,
   TopicWhole,
 } from "@wren/research/canon-library";
-import { Empty, type ExplorerView, LoadFailed, Loading, num, Tag, type TagTone } from "@wren/ui";
+import {
+  Empty,
+  type ExplorerView,
+  Icon,
+  LoadFailed,
+  Loading,
+  num,
+  Tag,
+  type TagTone,
+} from "@wren/ui";
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import { href } from "../../route.js";
@@ -57,7 +66,7 @@ export const canonWaits = (route: string) => !route.startsWith("canon/references
 
 // --- the root ------------------------------------------------------------------------------------
 
-/** Beside the root's rows: what needs a look, the sets topics share, direction, records by type. */
+/** Beside the root's rows: what needs a look, the sets topics share, direction. The Records row counts the types. */
 export function CanonRoot({ view }: { view: ExplorerView }) {
   const got = useCall("canon-home", () => call<Home>("canon/home", {}));
   if (got.error && !got.data) return <LoadFailed error={got.error} onRetry={got.retry} />;
@@ -74,7 +83,8 @@ export function CanonRoot({ view }: { view: ExplorerView }) {
   const stale = new Map<string, Home["stale"]>();
   for (const s of h.stale) stale.set(s.id, [...(stale.get(s.id) ?? []), s]);
   return (
-    <div className="flex max-w-[72ch] flex-col gap-6">
+    // an underline on hover only: a list of links under each heading
+    <div className="flex max-w-[72ch] flex-col gap-6 [&_a]:no-underline [&_a:hover]:underline">
       <Section title={`Needs a look (${stale.size + h.conflicts.length})`}>
         {stale.size || h.conflicts.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -158,20 +168,6 @@ export function CanonRoot({ view }: { view: ExplorerView }) {
           </ul>
         </Section>
       )}
-
-      <Section title="Records by type">
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {h.types.map((t) => (
-            <li key={t.value}>
-              <a href={to(`${ROOT}/records/${t.value}`)} className="no-underline">
-                <Tag>
-                  {typeName(t.value, t.n !== 1)} <b className="tabular-nums">{num(t.n)}</b>
-                </Tag>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Section>
 
       {h.head && (
         <p className="m-0 text-[12px] text-(--ui-ink-3)">
@@ -345,6 +341,14 @@ function TopicSummary({ t, view }: { t: TopicWhole; view: ExplorerView }) {
   ].filter(Boolean);
   return (
     <div className="flex max-w-[72ch] flex-col gap-4">
+      {/* first, under the title: the way to the topic whole */}
+      <a
+        href={wholeHref(`${ROOT}/topics/${t.name}`)}
+        className="inline-flex items-center gap-1.5 self-start text-[14px] font-medium no-underline hover:underline"
+      >
+        <Icon name="expand" size={14} />
+        Open the whole topic
+      </a>
       {t.description && (
         <p className="m-0 text-[14px] leading-normal text-pretty">{t.description}</p>
       )}
@@ -359,7 +363,7 @@ function TopicSummary({ t, view }: { t: TopicWhole; view: ExplorerView }) {
         )}
       </span>
       {t.references.length > 0 && (
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2 p-0">
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3 p-0">
           {t.references.slice(0, 12).map((r) => (
             <li key={r.id} className="min-w-0">
               <a
@@ -367,15 +371,12 @@ function TopicSummary({ t, view }: { t: TopicWhole; view: ExplorerView }) {
                 aria-label={r.title}
                 className="block transition-opacity duration-150 hover:opacity-90"
               >
-                <Poster r={r} small />
+                <Poster r={r} />
               </a>
             </li>
           ))}
         </ul>
       )}
-      <a href={wholeHref(`${ROOT}/topics/${t.name}`)} className="self-start text-[14px]">
-        Open the whole topic
-      </a>
     </div>
   );
 }

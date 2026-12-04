@@ -77,9 +77,23 @@ export interface ExplorerProps {
   emptyText?: ((c: Column) => ReactNode) | undefined;
   /** the folder fills on its own (a sync): its empty state waits, no action to give */
   emptyWaits?: ((c: Column) => boolean) | undefined;
+  /**
+   * The host page's crumb names the root already: the part's root crumb is this glyph, and at the
+   * root it draws no crumbs at all.
+   */
+  crumbIcon?: IconName | undefined;
+  /** A folder that searches its own way (full text): Find writes there, not the tree's find. */
+  findAt?: ((route: string) => HostFind | undefined) | undefined;
   /** "crumbs": the host page's bar finds and switches views, so the part draws only the crumbs and Copy link */
   bar?: "full" | "crumbs" | undefined;
   className?: string | undefined;
+}
+
+/** Find, kept by the host: the text it holds, the word in the box, the ask (debounced here). */
+export interface HostFind {
+  text: string;
+  placeholder: string;
+  ask: (q: string) => void;
 }
 
 // the part goes one pane under this width (its own, not the window's)
@@ -229,23 +243,33 @@ export function Explorer(p: ExplorerProps) {
     was.current = depth;
   }, [depth]);
 
-  // Find: 250 ms after the last key, under the route; a new route ends it
-  const [text, setText] = useState("");
+  // Find: 250 ms after the last key, under the route; a new route ends it. A host's Find (a folder
+  // that searches its own way) gets the text instead, and its address fills the box.
+  const host = p.findAt?.(p.route);
+  const hostText = host?.text;
+  const ask = useRef(host?.ask);
+  ask.current = host?.ask;
+  const [text, setText] = useState(hostText ?? "");
   const [asked, setAsked] = useState<{ q: string; under: string } | null>(null);
   useEffect(() => {
     const q = text.trim();
+    if (hostText !== undefined) {
+      if (q === hostText) return;
+      const t = setTimeout(() => ask.current?.(q), 250);
+      return () => clearTimeout(t);
+    }
     if (!q) {
       setAsked(null);
       return;
     }
     const t = setTimeout(() => setAsked((a) => (a?.q === q ? a : { q, under: route })), 250);
     return () => clearTimeout(t);
-  }, [text, route]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new route clears the box
+  }, [text, route, hostText]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new route, or the host's address, sets the box
   useEffect(() => {
-    setText("");
+    setText((t) => (hostText !== undefined && t.trim() === hostText ? t : (hostText ?? "")));
     setAsked(null);
-  }, [p.route]);
+  }, [p.route, hostText]);
   const found = useLoad<Item[]>(
     asked ? `paths:find:${asked.under}:${asked.q}` : null,
     () => (asked ? read.find(asked.q, asked.under) : Promise.resolve([])),
@@ -261,6 +285,8 @@ export function Explorer(p: ExplorerProps) {
     return { route: r, name: i === 0 ? p.name : (names.get(r) ?? s) };
   });
   const here = crumbs.at(-1)?.name ?? p.name;
+  // the host's crumb names the root: here the root is a glyph, and alone it is no crumb
+  const shownCrumbs = p.crumbIcon && crumbs.length < 2 ? [] : crumbs;
   const home = settled && last ? last.home : route;
 
   const frameBox = useRef<HTMLDivElement>(null);
@@ -367,7 +393,7 @@ export function Explorer(p: ExplorerProps) {
         )}
       >
         {/* narrow: no crumb; the pane's Back row names the parent, its title where it stands */}
-        {wide ? <Crumbs crumbs={crumbs} ctx={ctx} /> : null}
+        {wide ? <Crumbs crumbs={shownCrumbs} ctx={ctx} icon={p.crumbIcon} /> : null}
         <div
           className={cn(
             "flex min-w-0 items-center gap-2",
@@ -376,7 +402,13 @@ export function Explorer(p: ExplorerProps) {
         >
           {p.bar === "crumbs" ? null : (
             <>
-              <FindBox text={text} onText={setText} where={here} wide={wide} />
+              <FindBox
+                text={text}
+                onText={setText}
+                where={here}
+                wide={wide}
+                placeholder={host?.placeholder}
+              />
               <Seg
                 dense
                 label="View"
@@ -436,7 +468,15 @@ function ViewLabel({ icon, text, short }: { icon: IconName; text: string; short:
   );
 }
 
-function Crumbs({ crumbs, ctx }: { crumbs: { route: string; name: string }[]; ctx: Ctx }) {
+function Crumbs({
+  crumbs,
+  ctx,
+  icon,
+}: {
+  crumbs: { route: string; name: string }[];
+  ctx: Ctx;
+  icon?: IconName | undefined;
+}) {
   return (
     <nav aria-label="Path" className="min-w-0 flex-[1_1_24rem]">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-1 gap-y-0.5 p-0 text-[13.5px]/[1.4]">
@@ -453,9 +493,15 @@ function Crumbs({ crumbs, ctx }: { crumbs: { route: string; name: string }[]; ct
                 <a
                   href={ctx.p.hrefFor(c.route, ctx.p.view)}
                   onClick={follow(() => ctx.go(c.route))}
-                  className="text-(--ui-ink-2) no-underline wrap-anywhere hover:text-(--ui-ink) hover:underline"
+                  aria-label={icon && i === 0 ? c.name : undefined}
+                  className={cn(
+                    "text-(--ui-ink-2) no-underline wrap-anywhere hover:text-(--ui-ink) hover:underline",
+                    icon &&
+                      i === 0 &&
+                      "grid size-6 place-items-center rounded-[6px] hover:bg-(--ui-fill)",
+                  )}
                 >
-                  {c.name}
+                  {icon && i === 0 ? <Icon name={icon} size={15} /> : c.name}
                 </a>
               )}
               {end ? null : <Icon name="right" size={12} className="flex-none text-(--ui-ink-3)" />}
@@ -472,11 +518,14 @@ function FindBox({
   onText,
   where,
   wide,
+  placeholder,
 }: {
   text: string;
   onText: (t: string) => void;
   where: string;
   wide: boolean;
+  /** a host's Find says what it searches */
+  placeholder?: string | undefined;
 }) {
   return (
     <label
@@ -498,8 +547,8 @@ function FindBox({
           }
         }}
         // a placeholder can't wrap: a long name or a phone gets the short one
-        placeholder={wide && where.length <= 20 ? `Find in ${where}` : "Find here"}
-        aria-label={`Find in ${where}`}
+        placeholder={placeholder ?? (wide && where.length <= 20 ? `Find in ${where}` : "Find here")}
+        aria-label={placeholder ?? `Find in ${where}`}
         className="h-6 min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) [&::-webkit-search-cancel-button]:hidden"
       />
       {text ? (

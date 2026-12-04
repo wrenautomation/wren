@@ -1,6 +1,6 @@
 /** Canon › Library: a topic whole, the Records folder and its filters, any record or file opened beside them. Fake server: `web/src/mocks/`. The root and the tree: Explorer/Canon. */
 import type { Meta } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { ADMIN } from "../../../mocks/data/me.js";
 import { pageAt, storyHref, tidy } from "../../../mocks/page.js";
 import { topicHref } from "../../../modules/canon/topic.js";
@@ -96,7 +96,10 @@ export const LibraryByType = tidy(
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
-      await userEvent.selectOptions(await view.findByLabelText("Type", {}, WAIT), "rule");
+      await userEvent.click(await view.findByRole("button", { name: /^Filter/ }, WAIT));
+      await userEvent.click(await screen.findByRole("option", { name: /^Type/ }));
+      const list = await screen.findByRole("listbox", { name: "Type" });
+      await userEvent.click(within(list).getByRole("option", { name: /^Rule set/ }));
       await expect(await view.findByText("3 records", {}, WAIT)).toBeVisible();
       await expect(storyHref()).toContain("type=rule");
       await expect(storyHref()).toContain("at=canon%2Frecords");
@@ -114,6 +117,19 @@ export const LibrarySearch = tidy(
       await userEvent.click(view.getByRole("link", { name: "topics/video-editing/counts.tsv" }));
       const s = await sheet();
       await expect(await s.findByText(/VC-1\s+14/, {}, WAIT)).toBeVisible();
+    },
+  }),
+);
+
+/** Typing in the toolbar box searches the records: the address takes `q`. */
+export const LibraryTyped = tidy(
+  pageAt(RECORDS, {
+    me: ADMIN,
+    check: async (page) => {
+      const view = within(page);
+      await userEvent.type(await view.findByRole("searchbox", {}, WAIT), "video");
+      await waitFor(() => expect(storyHref()).toContain("q=video"), WAIT);
+      await expect(await view.findByText(/^Files \(\d\)$/, {}, WAIT)).toBeVisible();
     },
   }),
 );

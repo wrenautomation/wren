@@ -41,7 +41,7 @@ import type { PageProps } from "../../module.js";
 import { href, navigate } from "../../route.js";
 import { AddBox } from "../canon/add-box.js";
 import { CANON_MARKS, CanonPreview, CanonRoot, canonFills, canonWaits } from "../canon/explorer.js";
-import { FILTERS, RECORDS, RecordsList } from "../canon/library.js";
+import { FILTERS, RECORDS, RecordsList, recordsFind } from "../canon/library.js";
 import { LinksWhole, linksKind } from "../canon/links-graph.js";
 import { OpenedHere } from "../canon/record.js";
 import { TopicOpened } from "../canon/topic.js";
@@ -261,6 +261,9 @@ export function rootPage(root: ExplorerRoot) {
         errorText={ERRORS}
         emptyText={(c) => FILLS[rootOf(c.route)]?.(c)}
         emptyWaits={(c) => rootOf(c.route) === "canon" && canonWaits(c.route)}
+        // Canon's place crumb names the root; Records searches full text
+        crumbIcon={canon ? root.icon : undefined}
+        findAt={canon ? (r) => (r === RECORDS ? recordsFind(params) : undefined) : undefined}
         preview={(w) => PREVIEW[rootOf(w.path)]?.(w, view, team, client) ?? <Body text={w.body} />}
         folderPage={(c: Column) =>
           c.route === "canon" ? (

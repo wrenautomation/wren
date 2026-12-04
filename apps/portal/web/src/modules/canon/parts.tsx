@@ -1,6 +1,7 @@
 /**
  * Canon's shared parts: the search box, a filter select, a titled section, and Markdown with Canon's cites: `[n]` links to the record it names.
  */
+import { recordTypeName } from "@wren/paths/canon-tree";
 import type { Link } from "@wren/research/canon-library";
 import { cx, LABEL_TYPE } from "@wren/ui";
 import { type ReactNode, useEffect, useState } from "react";
@@ -224,14 +225,5 @@ export function splitFrontmatter(text: string): { head: string | null; body: str
   return { head: text.slice(4, end), body: text.slice(end + 4).replace(/^\n+/, "") };
 }
 
-const TYPE_NAMES: Record<string, [string, string]> = {
-  source: ["Source", "Sources"],
-  finding: ["Finding", "Findings"],
-  pattern: ["Pattern", "Patterns"],
-  verdict: ["Verdict", "Verdicts"],
-  rule: ["Rule set", "Rule sets"],
-  guide: ["Guide", "Guides"],
-  conflict: ["Conflict", "Conflicts"],
-};
-export const typeName = (t: string | null, many = false) =>
-  t ? (TYPE_NAMES[t]?.[many ? 1 : 0] ?? t) : "Missing";
+/** One name per record type, shared with the tree's rows. */
+export const typeName = recordTypeName;
