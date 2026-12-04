@@ -1,21 +1,24 @@
-/** Canon: a topic, the Library, and any record or file opened beside them. Fake server: `web/src/mocks/`. */
+/** Canon › Library: a topic whole, the Records folder and its filters, any record or file opened beside them. Fake server: `web/src/mocks/`. The root and the tree: Explorer/Canon. */
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ADMIN } from "../../../mocks/data/me.js";
 import { pageAt, storyHref, tidy } from "../../../mocks/page.js";
+import { topicHref } from "../../../modules/canon/topic.js";
 
 const meta: Meta = { title: "Wren/Canon/Library" };
 export default meta;
 
 const WAIT = { timeout: 5000 };
+const RECORDS = "/canon/library?at=canon/records";
 const sheet = async () => within(await within(document.body).findByRole("dialog", {}, WAIT));
 
-/** One topic: the guide with cites as links; a cite opens its record beside the page. */
+/** One topic whole in Library, Back to the columns; a cite opens its record beside the page. */
 export const Topic = tidy(
-  pageAt("/canon/topic?t=video-editing", {
+  pageAt(topicHref("video-editing"), {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
+      await expect(await view.findByRole("button", { name: "Explorer" }, WAIT)).toBeVisible();
       await expect(
         await view.findByText(/Study the style before you edit$/, {}, WAIT),
       ).toBeVisible();
@@ -38,7 +41,7 @@ export const Topic = tidy(
  * they back; checks apart from files.
  */
 export const TopicLayers = tidy(
-  pageAt("/canon/topic?t=video-editing", {
+  pageAt(topicHref("video-editing"), {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
@@ -72,17 +75,9 @@ export const TopicLayers = tidy(
   }),
 );
 
-/** No topic in the address. */
-export const TopicNotPicked = pageAt("/canon/topic", {
-  me: ADMIN,
-  check: async (page) => {
-    await expect(await within(page).findByText("No topic picked", {}, WAIT)).toBeVisible();
-  },
-});
-
-/** Every record, newest change first; Show more brings the next page. */
+/** The Records folder: every record, newest change first; Show more brings the next page. */
 export const Library = tidy(
-  pageAt("/canon/library", {
+  pageAt(RECORDS, {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
@@ -97,20 +92,21 @@ export const Library = tidy(
 
 /** A type picked: the list narrows and the address keeps it. */
 export const LibraryByType = tidy(
-  pageAt("/canon/library", {
+  pageAt(RECORDS, {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
       await userEvent.selectOptions(await view.findByLabelText("Type", {}, WAIT), "rule");
       await expect(await view.findByText("3 records", {}, WAIT)).toBeVisible();
       await expect(storyHref()).toContain("type=rule");
+      await expect(storyHref()).toContain("at=canon%2Frecords");
     },
   }),
 );
 
 /** A search lists matching files above the records; a file opens beside the page. */
 export const LibrarySearch = tidy(
-  pageAt("/canon/library?q=video", {
+  pageAt(`${RECORDS}&q=video`, {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
@@ -124,7 +120,7 @@ export const LibrarySearch = tidy(
 
 /** Filters match nothing: the page offers to clear them. */
 export const LibraryNoMatch = tidy(
-  pageAt("/canon/library?q=nothing-matches-this", {
+  pageAt(`${RECORDS}&q=nothing-matches-this`, {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
@@ -180,7 +176,7 @@ export const FileOpened = tidy(
 
 /** A binary file: the index keeps its size only. */
 export const BinaryFile = tidy(
-  pageAt("/canon/topic?t=video-editing&f=topics/video-editing/refs/style-board.pdf", {
+  pageAt(`${topicHref("video-editing")}&f=topics/video-editing/refs/style-board.pdf`, {
     me: ADMIN,
     check: async () => {
       const s = await sheet();
@@ -189,11 +185,3 @@ export const BinaryFile = tidy(
     },
   }),
 );
-
-export const Failed = pageAt("/canon/library", {
-  me: ADMIN,
-  mode: "fails",
-  check: async (page) => {
-    await expect(await within(page).findByRole("alert", {}, WAIT)).toBeVisible();
-  },
-});

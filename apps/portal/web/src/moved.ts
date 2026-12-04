@@ -16,7 +16,8 @@ export const MOVED: Readonly<Record<string, string>> = {
   "/campaigns/variants": "/variants/batches",
   "/calendar/recordings": "/today/recordings",
   "/calendar/schedule": "/today/calendar",
-  "/canon/explorer": "/explorer/canon",
+  // Canon's Explorer is its Library again (WA-1565)
+  "/canon/explorer": "/canon/library",
   // References and Subjects went into Library and Explorer (WA-1373); `?r=` and `?subject=` still open
   "/canon/references": "/canon/library",
   "/clients/all": "/people/clients",
@@ -27,6 +28,7 @@ export const MOVED: Readonly<Record<string, string>> = {
   "/engage/dms": "/today/dms",
   "/engage/followers": "/campaigns/followers",
   "/engage/inbox": "/today/messages",
+  "/explorer/canon": "/canon/library",
   "/inbox/approve": "/today/approve",
   "/inbox/comments": "/today/comments",
   "/inbox/dms": "/today/dms",

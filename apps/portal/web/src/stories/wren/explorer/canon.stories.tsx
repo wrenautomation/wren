@@ -1,4 +1,4 @@
-/** Explorer › Canon: Explorer over the Canon tree (`paths/*`), each kind of home in the preview. Fake server: `web/src/mocks/`. */
+/** Canon › Library: Explorer over the Canon tree (WA-1565: Canon's Explorer is its Library) (`paths/*`), each kind of home in the preview. Fake server: `web/src/mocks/`. */
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { refuse } from "../../../mocks/api.js";
@@ -23,7 +23,7 @@ const ONE = { me: ADMIN, empty: false } as const;
 
 /** The root: its four areas, and what needs a look beside them, every link a path in the tree. */
 export const Default = tidy(
-  pageAt("/explorer/canon", {
+  pageAt("/canon/library", {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
@@ -42,6 +42,8 @@ export const Default = tidy(
         at("canon/records/finding"),
       );
       await expect(view.getByText("Personal brand, then licensing")).toBeVisible();
+      // the Add box sits over the root only
+      await expect(view.getByRole("region", { name: "Add a source" })).toBeVisible();
     },
   }),
 );
@@ -54,7 +56,7 @@ export const Topic = tidy(
       const view = within(page);
       await expect(
         await view.findByRole("link", { name: "Open the whole topic" }, WAIT),
-      ).toHaveAttribute("href", "/canon/topic?t=video-editing");
+      ).toHaveAttribute("href", wholeHref("canon/topics/video-editing"));
       await expect(view.getByText("2 rule sets, 4 lines")).toBeVisible();
       await expect(view.getByText("1 open conflict")).toBeVisible();
       await expect(
@@ -441,7 +443,7 @@ export const MapNotIndexed = pageAt(at("canon", "map"), {
 
 /** Find under the root: the words matched, each result a link to its home. */
 export const Find = tidy(
-  pageAt("/explorer/canon", {
+  pageAt("/canon/library", {
     me: ADMIN,
     check: async (page) => {
       const view = within(page);
@@ -459,7 +461,7 @@ export const Find = tidy(
 );
 
 /** Before the first sync: the tree says how Canon gets here. */
-export const NotIndexed = pageAt("/explorer/canon", {
+export const NotIndexed = pageAt("/canon/library", {
   me: ADMIN,
   // the first-run state already: Canon with no index
   empty: false,
@@ -475,9 +477,9 @@ export const NotIndexed = pageAt("/explorer/canon", {
   },
 });
 
-export const Loading = pageAt("/explorer/canon", { me: ADMIN, mode: "pending" });
+export const Loading = pageAt("/canon/library", { me: ADMIN, mode: "pending" });
 
-export const Failed = pageAt("/explorer/canon", {
+export const Failed = pageAt("/canon/library", {
   me: ADMIN,
   mode: "fails",
   check: async (page) => {

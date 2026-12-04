@@ -1,5 +1,6 @@
 /**
- * Canon › one topic (`/canon/topic?t=<name>`), in layer order: the skill (the door an agent loads),
+ * Canon › one topic whole, inside Library's Explorer (`?at=canon/topics/<name>&whole=1`, WA-1565;
+ * the old `/canon/topic?t=` sends there), in layer order: the skill (the door an agent loads),
  * the procedure (guide), the rule sets line by line with what backs each line, and the references
  * behind them. Sources, checks, his notes, conflicts and files sit beside the layers. Any link opens
  * the record or file beside the page.
@@ -7,36 +8,53 @@
 import { sizeLabel } from "@wren/core/paths";
 import type { RuleLine, RuleSet, TopicWhole } from "@wren/research/canon-library";
 import { Empty, Icon, LoadFailed, Loading, num, Tag, type TagTone, useSeen } from "@wren/ui";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useEffect } from "react";
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import type { PageProps } from "../../module.js";
-import { href } from "../../route.js";
-import { explorerHref } from "../explorer/href.js";
+import { navigate } from "../../route.js";
+import { explorerHref, wholeHref } from "../explorer/href.js";
 import { Markdown, Section, splitFrontmatter, VIDEO_KINDS, withoutTitle } from "./parts.js";
-import { Code, fileHref, OpenedHere, recordHref } from "./record.js";
+import { Code, fileHref, recordHref } from "./record.js";
 import { Poster } from "./reference.js";
 
-const HERE = "/canon/topic";
+// the page that hosts it; `?r=` and `?f=` open beside it there
+const HERE = "/canon/library";
+
+/** A topic's whole page. */
+export const topicHref = (name: string) => wholeHref(`canon/topics/${name}`);
 
 type Ref = TopicWhole["references"][number];
 type Conflict = TopicWhole["conflicts"][number];
 
+/** The old address (`/canon/topic?t=`): on to the topic whole in Library, its `?r=`/`?f=` kept. */
 export function TopicPage({ params }: PageProps) {
   const name = params.get("t");
-  if (!name)
-    return (
-      <Empty
-        title="No topic picked"
-        action={<a href={explorerHref("canon/topics")}>Every topic</a>}
-      >
-        Pick a topic in Explorer.
-      </Empty>
-    );
-  return <Topic key={name} name={name} params={params} />;
+  useEffect(() => {
+    const to = new URL(name ? topicHref(name) : explorerHref("canon/topics"), location.origin);
+    for (const k of ["r", "f"]) {
+      const v = params.get(k);
+      if (v) to.searchParams.set(k, v);
+    }
+    navigate(to.pathname + to.search, true);
+  }, [name, params]);
+  return null;
 }
 
-function Topic({ name, params }: { name: string; params: URLSearchParams }) {
+/** One topic whole; `back` returns to the columns. */
+export function TopicOpened({
+  name,
+  params,
+  back,
+}: {
+  name: string;
+  params: URLSearchParams;
+  back: ReactNode;
+}) {
+  return <Topic key={name} name={name} params={params} back={back} />;
+}
+
+function Topic({ name, params, back }: { name: string; params: URLSearchParams; back: ReactNode }) {
   const got = useCall(`canon-topic:${name}`, () => call<TopicWhole>("canon/topic", { name }));
   useSeen(
     "record",
@@ -50,10 +68,10 @@ function Topic({ name, params }: { name: string; params: URLSearchParams }) {
   );
   if (got.error && !got.data) return <LoadFailed error={got.error} onRetry={got.retry} />;
   if (!got.data) return <Loading shape="rows" lines={8} />;
-  return <Whole t={got.data} params={params} />;
+  return <Whole t={got.data} params={params} back={back} />;
 }
 
-function Whole({ t, params }: { t: TopicWhole; params: URLSearchParams }) {
+function Whole({ t, params, back }: { t: TopicWhole; params: URLSearchParams; back: ReactNode }) {
   const open = (id: string) => recordHref(HERE, id, params);
   const checksAt = `topics/${t.name}/checks/`;
   const checks = t.files.filter((f) => f.path.startsWith(checksAt));
@@ -78,12 +96,7 @@ function Whole({ t, params }: { t: TopicWhole; params: URLSearchParams }) {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <a
-          href={explorerHref("canon/topics")}
-          className="inline-flex items-center gap-1 text-[13px]"
-        >
-          <Icon name="left" className="size-3.5" /> Every topic
-        </a>
+        <span className="self-start">{back}</span>
         <h2 className="m-0 text-[22px] leading-tight font-semibold text-pretty wrap-anywhere">
           {t.title}
         </h2>
@@ -323,7 +336,6 @@ function Whole({ t, params }: { t: TopicWhole; params: URLSearchParams }) {
           <FileList files={files} drop={`topics/${t.name}/`} params={params} />
         </Section>
       )}
-      <OpenedHere here={HERE} params={params} />
     </div>
   );
 }
@@ -362,7 +374,7 @@ function SetBlock({
         <a href={open(s.id)}>The set whole</a>
         {!own && s.topic && (
           <span>
-            Owned by <a href={href(HERE, { t: s.topic })}>{s.topic}</a>
+            Owned by <a href={topicHref(s.topic)}>{s.topic}</a>
           </span>
         )}
         {s.usedBy.length > 0 && (
@@ -371,7 +383,7 @@ function SetBlock({
             {s.usedBy.map((u, i) => (
               <span key={u.topic}>
                 {i > 0 && ", "}
-                <a href={href(HERE, { t: u.topic })}>{u.title}</a>
+                <a href={topicHref(u.topic)}>{u.title}</a>
               </span>
             ))}
           </span>

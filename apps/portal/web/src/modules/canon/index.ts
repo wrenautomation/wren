@@ -3,7 +3,7 @@
  * (designs/2026-11-12-canon-references.md). Wren's team only. Read only: edits stay in Canon.
  */
 import type { Module } from "../../module.js";
-import { LibraryPage } from "./library.js";
+import { CANON_ROOT, rootPage } from "../explorer/page.js";
 import { OutliersPage } from "./outliers.js";
 import { TopicPage } from "./topic.js";
 
@@ -18,8 +18,9 @@ export const canon: Module = {
     {
       id: "library",
       label: "Library",
-      about: "Every record of every type: sources, findings, patterns, verdicts, rules and guides.",
-      Page: LibraryPage,
+      about:
+        "Canon as one tree to walk, list or find in: topics, their rule sets and lines, references, records and files.",
+      Page: rootPage(CANON_ROOT),
       wide: true,
     },
     {
@@ -33,6 +34,7 @@ export const canon: Module = {
     {
       id: "topic",
       label: "Topic",
+      // the old address: on to the topic whole in Library
       about: "One topic whole: guide, rule sets, his notes, skill, sources and files.",
       Page: TopicPage,
       hidden: true,

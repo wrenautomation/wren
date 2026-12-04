@@ -1,7 +1,7 @@
 /**
- * Canon › Library: every record of every type, newest change first. Filters live in the address:
- * `type`, `status`, `topic`, `tag`, `q`. A search also lists the files whose path or text matches.
- * The Add box on top files a link, a picture or a PDF; a filed one opens here (`?r=`).
+ * Canon › Library's Records folder (WA-1565): every record of every type, newest change first,
+ * beside the folder's type rows. Filters live in the address: `type`, `status`, `topic`, `tag`, `q`.
+ * A text search also lists the files whose path or text matches. Explorer's Find matches names only.
  */
 import { sizeLabel } from "@wren/core/paths";
 import type { Counted, RecordsPage } from "@wren/research/canon-library";
@@ -9,26 +9,17 @@ import { Button, Empty, LoadFailed, Loading, num, Tag, useSeen } from "@wren/ui"
 import { useState } from "react";
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
-import type { PageProps } from "../../module.js";
 import { href, navigate } from "../../route.js";
 import { dayLabel } from "../work/bits.js";
-import { AddBox } from "./add-box.js";
 import { Pick, Search, Section, typeName } from "./parts.js";
-import { fileHref, OpenedHere, recordHref } from "./record.js";
+import { fileHref, recordHref } from "./record.js";
 
 const HERE = "/canon/library";
-const FILTERS = ["type", "status", "topic", "tag", "q"] as const;
+export const RECORDS = "canon/records";
+export const FILTERS = ["type", "status", "topic", "tag", "q"] as const;
 
-export function LibraryPage({ params }: PageProps) {
-  return (
-    <div className="flex flex-col gap-6">
-      <AddBox here={HERE} params={params} />
-      <Records params={params} />
-    </div>
-  );
-}
-
-function Records({ params }: { params: URLSearchParams }) {
+/** The Records folder's list and filters. */
+export function RecordsList({ params }: { params: URLSearchParams }) {
   const q = {
     type: params.get("type") || null,
     status: params.get("status") || null,
@@ -76,7 +67,7 @@ function Records({ params }: { params: URLSearchParams }) {
       <div className="grid grid-cols-2 gap-2 @min-[720px]/main:flex @min-[720px]/main:flex-wrap @min-[720px]/main:items-center">
         <Search
           value={q.q ?? ""}
-          label="Search Canon"
+          label="Search record text"
           placeholder="Search title, id, text"
           onChange={(v) => set("q", v)}
         />
@@ -191,7 +182,6 @@ function Records({ params }: { params: URLSearchParams }) {
           </Button>
         </span>
       )}
-      <OpenedHere here={HERE} params={params} />
     </div>
   );
 }

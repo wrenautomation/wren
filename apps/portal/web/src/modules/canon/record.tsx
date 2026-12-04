@@ -8,7 +8,7 @@ import { DetailSheet, Empty, Icon, Img, LoadFailed, Loading, Tag, useSeen } from
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import { href, navigate } from "../../route.js";
-import { explorerHref } from "../explorer/href.js";
+import { explorerHref, wholeHref } from "../explorer/href.js";
 import { dayLabel } from "../work/bits.js";
 import {
   Markdown,
@@ -93,7 +93,7 @@ export function RecordBody({
           {r.status !== "live" && <Tag tone="warn">{r.status}</Tag>}
           {provider?.kind === "human" && <Tag tone="accent">His</Tag>}
           {r.topic && (
-            <a href={href("/canon/topic", { t: r.topic })} className="no-underline">
+            <a href={wholeHref(`canon/topics/${r.topic}`)} className="no-underline">
               <Tag tone="green">{r.topic}</Tag>
             </a>
           )}

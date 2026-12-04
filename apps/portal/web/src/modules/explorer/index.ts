@@ -1,18 +1,12 @@
 /**
  * Explorer: every root as one Finder-style tree (designs/2026-11-12-explorer.md D5). A page per
- * root; the page tabs pick the root. Wren's team only. Read only: each item links to its app.
+ * root; the page tabs pick the root. Canon's root lives in Canon's own place, as its Library
+ * (WA-1565). Wren's team only. Read only: each item links to its app.
  */
 import type { Module } from "../../module.js";
 import { type ExplorerRoot, rootPage } from "./page.js";
 
 const ROOTS: ExplorerRoot[] = [
-  {
-    id: "canon",
-    label: "Canon",
-    icon: "canon",
-    about:
-      "The whole brain as one tree: topics, their layers and lines, references, records and files.",
-  },
   {
     id: "vireo",
     label: "Vireo",
@@ -45,7 +39,7 @@ export const explorer: Module = {
   name: "Explorer",
   icon: "columns",
   blurb:
-    "Canon, Vireo, Weaver, the business map and your folders as one tree to walk, list or find in.",
+    "Vireo, Weaver, the business map and your folders as one tree to walk, list or find in. Canon's is its Library.",
   requires: { audience: "team" },
   pages: ROOTS.map((r) => ({
     id: r.id,

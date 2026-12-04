@@ -1,6 +1,7 @@
 /**
  * Explorer: every root as one Finder-style tree, a page per root (designs/2026-11-12-explorer.md
- * D5). Canon, Vireo and the business map read on the server (PathsConsole); Weaver and folders read here, beside
+ * D5). Canon's page is its own place's Library (WA-1565): the Add box on top, the Records folder
+ * lists and filters every record, a topic opens whole. Canon, Vireo and the business map read on the server (PathsConsole); Weaver and folders read here, beside
  * `weaver serve` on this Mac. A walk from here into a server root hands its rest over in one call
  * (`across`). The address holds where it stands (`?at=`) and the view (`?view=`). A subject or a
  * run opens whole (`?whole=1`, WA-1373): its own view fills the page, the columns step aside.
@@ -37,14 +38,18 @@ import { useFolders } from "../../folders.js";
 import { PORTAL, useCall } from "../../load.js";
 import { METRO_MARKS, MetroPreview, metroFills } from "../../map/explorer.js";
 import type { PageProps } from "../../module.js";
-import { navigate } from "../../route.js";
-import { CANON_MARKS, CanonPreview, CanonRoot, canonFills } from "../canon/explorer.js";
+import { href, navigate } from "../../route.js";
+import { AddBox } from "../canon/add-box.js";
+import { CANON_MARKS, CanonPreview, CanonRoot, canonFills, canonWaits } from "../canon/explorer.js";
+import { FILTERS, RECORDS, RecordsList } from "../canon/library.js";
 import { LinksWhole, linksKind } from "../canon/links-graph.js";
+import { OpenedHere } from "../canon/record.js";
+import { TopicOpened } from "../canon/topic.js";
 import { WEAVER_MARKS, WeaverPreview, weaverFills } from "../research/explorer.js";
 import { RunWhole } from "../research/page.js";
 import { SERVE } from "../research/serve.js";
 import { SubjectWhole, VIREO_MARKS, VireoPreview, vireoFills } from "../variants/explorer.js";
-import { explorerHref, viewOf, wholeHref } from "./href.js";
+import { explorerHref, rootBase, viewOf, wholeHref } from "./href.js";
 
 /** The server's roots, one call each. */
 const FAR: Reads = {
@@ -183,6 +188,8 @@ function wholeOf(
   );
   if (root === "vireo" && a === "subjects" && b && !c)
     return <SubjectWhole slug={b} params={params} onBack={back} />;
+  if (root === "canon" && a === "topics" && b && !c)
+    return <TopicOpened name={b} params={params} back={backLink} />;
   // a set's or a source's Links graph
   if (linksKind(route)) return <LinksWhole route={route} view={view} back={backLink} />;
   if (root === "weaver" && !b)
@@ -219,19 +226,29 @@ export interface ExplorerRoot {
   about: string;
 }
 
+/** An old Library filter link (`?tag=`, no `?at=`): on to the Records folder, its filters kept. */
+function FiltersMoved({ params }: { params: URLSearchParams }) {
+  useEffect(() => {
+    navigate(href(rootBase("canon"), { at: RECORDS }, params), true);
+  }, [params]);
+  return null;
+}
+
 /** One root's page: Explorer standing in that root. */
 export function rootPage(root: ExplorerRoot) {
   return function RootPage({ params, team, client }: PageProps) {
     const route = params.get("at") || root.id;
     const view = viewOf(params.get("view"));
     useSeen("list", { label: root.label, icon: root.icon, text: `${root.label}, at ${route}` });
+    const canon = root.id === "canon";
+    if (canon && !params.get("at") && FILTERS.some((k) => params.has(k)))
+      return <FiltersMoved params={params} />;
     const moved = root.id === "vireo" ? params.get("subject") : null;
     if (moved) return <SubjectMoved id={moved} />;
     const whole = params.get("whole")
       ? wholeOf(route, params, view, () => navigate(explorerHref(route, view)))
       : null;
-    if (whole) return whole;
-    return (
+    const page = whole ?? (
       <Explorer
         route={route}
         view={view}
@@ -243,15 +260,36 @@ export function rootPage(root: ExplorerRoot) {
         marks={MARKS}
         errorText={ERRORS}
         emptyText={(c) => FILLS[rootOf(c.route)]?.(c)}
+        emptyWaits={(c) => rootOf(c.route) === "canon" && canonWaits(c.route)}
         preview={(w) => PREVIEW[rootOf(w.path)]?.(w, view, team, client) ?? <Body text={w.body} />}
         folderPage={(c: Column) =>
           c.route === "canon" ? (
             <CanonRoot view={view} />
+          ) : c.route === RECORDS ? (
+            <RecordsList params={params} />
           ) : c.route === "weaver" ? (
             <WeaverRoot />
           ) : undefined
         }
       />
     );
+    if (!canon) return page;
+    // Canon: the Add box files a link at the root; `?r=`/`?f=` open a record or file beside
+    return (
+      <div className="flex flex-col gap-6">
+        {route === "canon" && !whole && <AddBox here={rootBase("canon")} params={params} />}
+        {page}
+        <OpenedHere here={rootBase("canon")} params={params} />
+      </div>
+    );
   };
 }
+
+/** Canon's Explorer: the root of Canon's place, at `/canon/library`. */
+export const CANON_ROOT: ExplorerRoot = {
+  id: "canon",
+  label: "Canon",
+  icon: "canon",
+  about:
+    "The whole brain as one tree: topics, their layers and lines, references, records and files.",
+};

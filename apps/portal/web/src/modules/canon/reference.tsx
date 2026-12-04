@@ -183,7 +183,11 @@ export function ReferenceBody({ r, bare }: { r: ReferenceWhole; bare?: boolean }
       {r.tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {r.tags.map((t) => (
-            <a key={t} href={href("/canon/library", { tag: t })} className="no-underline">
+            <a
+              key={t}
+              href={href("/canon/library", { at: "canon/records", tag: t })}
+              className="no-underline"
+            >
               <Tag>{t}</Tag>
             </a>
           ))}

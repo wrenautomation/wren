@@ -19,7 +19,7 @@ import { Empty, type ExplorerView, LoadFailed, Loading, num, Tag, type TagTone }
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import { href } from "../../route.js";
-import { explorerHref } from "../explorer/href.js";
+import { explorerHref, wholeHref } from "../explorer/href.js";
 import { SetLinks, type SetWhole, SourceLinks } from "./links-graph.js";
 import { Markdown, Section, splitFrontmatter, typeName, withoutTitle } from "./parts.js";
 import { Code, FileBody, RecordBody } from "./record.js";
@@ -47,11 +47,13 @@ export const CANON_MARKS: Record<string, { label: string; tone?: TagTone }> = {
 export const canonFills = (route: string) =>
   route.startsWith("canon/references") ? (
     <>
-      Save a reel or video from the Add box in <a href="/canon/library">Library</a>.
+      Save a reel or video from the Add box at the top of <a href="/canon/library">Library</a>.
     </>
   ) : (
     <>Canon fills from its git repo. Each sync reads it again.</>
   );
+/** Every folder but References fills from the sync: nothing to do but wait. */
+export const canonWaits = (route: string) => !route.startsWith("canon/references");
 
 // --- the root ------------------------------------------------------------------------------------
 
@@ -371,7 +373,7 @@ function TopicSummary({ t, view }: { t: TopicWhole; view: ExplorerView }) {
           ))}
         </ul>
       )}
-      <a href={href("/canon/topic", { t: t.name })} className="self-start text-[14px]">
+      <a href={wholeHref(`${ROOT}/topics/${t.name}`)} className="self-start text-[14px]">
         Open the whole topic
       </a>
     </div>

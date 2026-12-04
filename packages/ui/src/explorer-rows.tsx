@@ -243,8 +243,9 @@ export function rowsOf(ctx: Ctx, c: Column) {
 /** A level that holds nothing; an empty state only when the product says what fills it. */
 export function EmptyLevel({ ctx, c, className }: { ctx: Ctx; c: Column; className: string }) {
   const fills = ctx.p.emptyText?.(c);
+  const waits = ctx.p.emptyWaits?.(c) ? "waits" : "";
   return (
-    <div {...(fills ? { "data-empty": "" } : {})} className={className}>
+    <div {...(fills ? { "data-empty": waits } : {})} className={className}>
       <p className="m-0 text-pretty wrap-anywhere">
         {c.item.name} holds nothing yet.{fills ? <> {fills}</> : null}
       </p>

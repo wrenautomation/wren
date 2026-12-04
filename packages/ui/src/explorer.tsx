@@ -75,6 +75,8 @@ export interface ExplorerProps {
   errorText?: Partial<Record<PathErrorCode, ReactNode>> | undefined;
   /** what fills an empty folder and the way there (ui-design SV-8); none: it says only that it is empty */
   emptyText?: ((c: Column) => ReactNode) | undefined;
+  /** the folder fills on its own (a sync): its empty state waits, no action to give */
+  emptyWaits?: ((c: Column) => boolean) | undefined;
   /** "crumbs": the host page's bar finds and switches views, so the part draws only the crumbs and Copy link */
   bar?: "full" | "crumbs" | undefined;
   className?: string | undefined;
