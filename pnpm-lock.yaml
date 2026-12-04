@@ -129,8 +129,8 @@ importers:
         specifier: 0.84.0
         version: 0.84.0(@aws-sdk/client-s3@3.1136.0)
       '@william_jin/vireo':
-        specifier: 0.20.0
-        version: 0.20.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.21.0
+        version: 0.21.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/weaver':
         specifier: 0.84.0
         version: 0.84.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -1301,8 +1301,8 @@ importers:
   packages/paths:
     dependencies:
       '@william_jin/vireo':
-        specifier: 0.20.0
-        version: 0.20.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.21.0
+        version: 0.21.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -2504,8 +2504,8 @@ importers:
         specifier: 0.84.0
         version: 0.84.0(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/vireo':
-        specifier: 0.20.0
-        version: 0.20.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.21.0
+        version: 0.21.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -6653,8 +6653,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@william_jin/vireo@0.20.0':
-    resolution: {integrity: sha512-b0e/Xh6vzjoXhhmY7anqPSWBXl4nAD+XypZz5eCXsVDJwOU43BQg3n8FfrMw+GjXhaAqnTmx7PtmmeH6bcd8RA==}
+  '@william_jin/vireo@0.21.0':
+    resolution: {integrity: sha512-5NWy865w+piu1IxyZIXbaO3PLaoY2Z0j0TGNdTKPlM/VF6M8k6m737ZNgJ5tbwTlLW5EIAVyOQtE4a6+S3T3gg==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -15099,7 +15099,7 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@william_jin/vireo@0.20.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/vireo@0.21.0(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@aws-sdk/client-s3': 3.1136.0
       '@aws-sdk/s3-request-presigner': 3.1136.0

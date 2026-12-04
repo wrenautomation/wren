@@ -50,7 +50,11 @@ async function allBatches(db: Db, viewer: string): Promise<BatchRow[]> {
   const v = variants(db);
   const seen = new Map<number, BatchRow>();
   for (let after: number | null = 0; after != null; ) {
-    const page: BatchPage = await v.batches({ sort: "newest", limit: PAGE, after }, viewer);
+    const page: BatchPage = await v.batches(
+      { sort: "newest", limit: PAGE, after, thumbs: false },
+      viewer,
+    );
+    // thumbs: false: the record draws its own strip (`thumbs` below)
     // offset paging: a batch made mid-read can shift a row; the id keeps it once
     for (const r of page.rows) seen.set(r.id, r);
     after = page.next;
