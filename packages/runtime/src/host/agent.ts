@@ -339,7 +339,14 @@ export function startAgent(d: AgentDeps): Agent {
     };
     stops.set(call.id, stop);
     if (stopping) stop("agent stops");
-    say("start", { job, id: call.id, attempt: call.attempt, slot: me.slot, pid: child.pid });
+    say("start", {
+      job,
+      id: call.id,
+      attempt: call.attempt,
+      slot: me.slot,
+      pid: child.pid,
+      load1: Math.round(d.cpu().load1 * 10) / 10,
+    });
     if (child.pid) {
       const pid = child.pid;
       procs()

@@ -8,8 +8,8 @@
     "chrome": 5,
     "claude": 2,
     "freePct": 25,
-    "loadPerCore": 2,
-    "resumePerCore": 1.6
+    "loadPerCore": 3,
+    "resumePerCore": 2.4
   },
   "idle": {
     "afterSec": 300,
