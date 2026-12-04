@@ -17,6 +17,7 @@ import { cn } from "cn";
 import {
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -84,6 +85,8 @@ export interface ExplorerProps {
   crumbIcon?: IconName | undefined;
   /** A folder that searches its own way (full text): Find writes there, not the tree's find. */
   findAt?: ((route: string) => HostFind | undefined) | undefined;
+  /** The host page fills the window (the shell's `fill`): the frame takes the height left. */
+  fill?: boolean | undefined;
   /** "crumbs": the host page's bar finds and switches views, so the part draws only the crumbs and Copy link */
   bar?: "full" | "crumbs" | undefined;
   className?: string | undefined;
@@ -116,20 +119,35 @@ function useWide(ref: RefObject<HTMLElement | null>, min: number) {
   return wide;
 }
 
-/** The frame's height: from its top to the window's foot. */
+/** The frame's own height, for the map's canvas; local px, right under the page's zoom too. */
 function useFrameHeight(ref: RefObject<HTMLElement | null>, on: boolean) {
   const [h, setH] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !on) return;
-    const at = () =>
-      setH(
-        Math.max(420, window.innerHeight - el.getBoundingClientRect().top - window.scrollY - 16),
-      );
-    at();
+    const ro = new ResizeObserver(([e]) => e && setH(Math.round(e.contentRect.height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, on]);
+  return h;
+}
+
+/** A host that does not fill: the frame from its top to the window's foot. */
+function useWindowFit(ref: RefObject<HTMLElement | null>, on: boolean) {
+  const [h, setH] = useState<number | null>(null);
+  const at = useCallback(() => {
+    const el = ref.current;
+    if (el) setH(Math.max(420, window.innerHeight - el.getBoundingClientRect().top - 16));
+  }, [ref]);
+  // each render: what sits above the frame moves its top
+  useLayoutEffect(() => {
+    if (on) at();
+  });
+  useEffect(() => {
+    if (!on) return;
     window.addEventListener("resize", at);
     return () => window.removeEventListener("resize", at);
-  }, [ref, on]);
+  }, [on, at]);
   return h;
 }
 
@@ -290,7 +308,9 @@ export function Explorer(p: ExplorerProps) {
   const home = settled && last ? last.home : route;
 
   const frameBox = useRef<HTMLDivElement>(null);
+  const fills = wide && !!p.fill;
   const frame = useFrameHeight(frameBox, wide);
+  const fit = useWindowFit(frameBox, wide && !p.fill);
   // the Map needs both reads; a read without them has no Map
   const mapRead: MapRead | null =
     read.map && read.line ? { map: read.map.bind(read), line: read.line.bind(read) } : null;
@@ -384,7 +404,11 @@ export function Explorer(p: ExplorerProps) {
   );
 
   return (
-    <div ref={box} className={cn("flex min-w-0 flex-col gap-3", p.className)}>
+    // a filling host hands its height down; min-h-0, or the frame's whole content sets the floor
+    <div
+      ref={box}
+      className={cn("flex min-w-0 flex-col gap-3", fills && "min-h-0 flex-1", p.className)}
+    >
       {/* narrow under a host's bar: Back and the pane's title carry it; a lone link row is noise */}
       <div
         className={cn(
@@ -441,11 +465,12 @@ export function Explorer(p: ExplorerProps) {
       </div>
       <div
         ref={frameBox}
-        // wide: one frame as tall as the window; each pane scrolls inside it
-        style={wide && frame ? { height: frame } : undefined}
+        // wide: one frame to the window's foot; each pane scrolls inside it
+        style={wide && !fills && fit ? { height: fit } : undefined}
         className={cn(
           "min-w-0",
           wide && "flex overflow-hidden rounded-(--ui-radius-panel) border border-(--ui-hair)",
+          fills && "min-h-[420px] flex-1",
         )}
       >
         <div

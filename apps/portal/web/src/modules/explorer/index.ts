@@ -47,5 +47,7 @@ export const explorer: Module = {
     about: r.about,
     Page: rootPage(r),
     wide: true,
+    // the frame runs to the window's foot
+    fill: true,
   })),
 };

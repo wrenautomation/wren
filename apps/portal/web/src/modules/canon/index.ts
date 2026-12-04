@@ -22,6 +22,8 @@ export const canon: Module = {
         "Canon as one tree to walk, list or find in: topics, their rule sets and lines, references, records and files.",
       Page: rootPage(CANON_ROOT),
       wide: true,
+      // the Explorer's frame runs to the window's foot
+      fill: true,
     },
     {
       id: "outliers",

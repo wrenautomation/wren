@@ -263,6 +263,7 @@ export function rootPage(root: ExplorerRoot) {
         emptyWaits={(c) => rootOf(c.route) === "canon" && canonWaits(c.route)}
         // Canon's place crumb names the root; Records searches full text
         crumbIcon={canon ? root.icon : undefined}
+        fill
         findAt={canon ? (r) => (r === RECORDS ? recordsFind(params) : undefined) : undefined}
         preview={(w) => PREVIEW[rootOf(w.path)]?.(w, view, team, client) ?? <Body text={w.body} />}
         folderPage={(c: Column) =>
@@ -279,7 +280,7 @@ export function rootPage(root: ExplorerRoot) {
     if (!canon) return page;
     // Canon: the Add box files a link at the root; `?r=`/`?f=` open a record or file beside
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-6">
         {route === "canon" && !whole && <AddBox here={rootBase("canon")} params={params} />}
         {page}
         <OpenedHere here={rootBase("canon")} params={params} />
