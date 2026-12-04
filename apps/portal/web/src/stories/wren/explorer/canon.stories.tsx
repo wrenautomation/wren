@@ -64,6 +64,25 @@ export const Topic = tidy(
   }),
 );
 
+/** A set's Links graph: sources → lines → the set → the guides that load it; each node a link. */
+export const SetLinks = tidy(
+  pageAt(at("canon/topics/video-editing/sets/video-editing-captions"), {
+    ...ONE,
+    check: async (page) => {
+      const view = within(page);
+      const links = await view.findByRole("region", { name: "Links" }, WAIT);
+      // the graph chunk and its layout land after the body
+      await waitFor(
+        () => expect(page.querySelector('[data-id="guide:content-principles"]')).not.toBeNull(),
+        WAIT,
+      );
+      await expect(links).toBeVisible();
+      await expect(within(links).getByText("Content principles")).toBeVisible();
+      await expect(within(links).getByText("VCA-1")).toBeVisible();
+    },
+  }),
+);
+
 /** A rule set: its lines as markdown; a cite goes to its record's home in the tree. */
 export const RuleSet = tidy(
   pageAt(at("canon/topics/video-editing/sets/video-editing-cuts"), {

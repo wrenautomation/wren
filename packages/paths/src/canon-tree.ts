@@ -269,6 +269,21 @@ export function canonTree(src: CanonSource): Adapter {
     if (!set) throw new PathError("unknown-path", `${owner} owns no set ${id}`);
     return { t, set };
   };
+  /** each source behind a set's lines, once, as a row: the Links graph's left column */
+  const backersOf = (t: TopicWhole, s: RuleSet): Item[] => {
+    const rows = sourceRows(t);
+    const ids = new Set(s.rules.flatMap((r) => r.sources));
+    // one not under the topic: its record's home, marked
+    return [...ids].map(
+      (id): Item =>
+        rows.get(id) ?? {
+          path: join(ROOT, "records", "source", id),
+          name: id,
+          kind: "source",
+          mark: "missing",
+        },
+    );
+  };
   /** a source under a topic as a row: a reference (poster) or a plain source */
   const sourceRows = (t: TopicWhole) => {
     const m = new Map<string, Item>();
@@ -1064,8 +1079,13 @@ export function canonTree(src: CanonSource): Adapter {
         if (layer === "notes") return { ...out, body: t.notes ?? "" };
         if (layer === "guide") return { ...out, body: t.guide?.body ?? "", data: t.guide };
         if (layer === "sets" && set) {
-          const { set: s } = await setOf(a, set);
-          if (!line) return { ...out, body: s.body, data: s };
+          const { t: owner, set: s } = await setOf(a, set);
+          if (!line)
+            return {
+              ...out,
+              body: s.body,
+              data: { ...s, backers: backersOf(owner, s), ownerTitle: owner.title },
+            };
           const l = s.rules.find((r) => r.id === line);
           return { ...out, body: l?.text ?? "", data: { set: s.id, setTitle: s.title, line: l } };
         }

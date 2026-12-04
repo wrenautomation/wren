@@ -13,7 +13,6 @@ import type {
   Link,
   RecordWhole,
   RuleLine,
-  RuleSet,
   TopicWhole,
 } from "@wren/research/canon-library";
 import { Empty, type ExplorerView, LoadFailed, Loading, num, Tag, type TagTone } from "@wren/ui";
@@ -21,6 +20,7 @@ import { call } from "../../api.js";
 import { useCall } from "../../load.js";
 import { href } from "../../route.js";
 import { explorerHref } from "../explorer/href.js";
+import { SetLinks, type SetWhole } from "./links-graph.js";
 import { Markdown, Section, splitFrontmatter, typeName, withoutTitle } from "./parts.js";
 import { Code, FileBody, RecordBody } from "./record.js";
 import { Poster, ReferenceBody } from "./reference.js";
@@ -229,9 +229,12 @@ export function CanonPreview({ w, view }: { w: Whole; view: ExplorerView }) {
       return <Markdown text={withoutTitle(body)} cites={cites} open={citeHref(w, cites, view)} />;
     }
     if (layer === "sets" && set && !line) {
-      const s = w.data as RuleSet;
+      const s = w.data as SetWhole;
       return (
-        <Markdown text={withoutTitle(body)} cites={s.cites} open={citeHref(w, s.cites, view)} />
+        <div className="flex flex-col gap-5">
+          <SetLinks home={w.path} s={s} view={view} />
+          <Markdown text={withoutTitle(body)} cites={s.cites} open={citeHref(w, s.cites, view)} />
+        </div>
       );
     }
     if (layer === "sets" && line) {
