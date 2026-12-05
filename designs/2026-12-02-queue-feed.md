@@ -142,6 +142,27 @@ The queue shows up sparsely in the split-view timelapse (`careers/tools/timelaps
 - **Memory cap is a semaphore in MB.** A run costs the larger of its measured RSS (its process tree plus Chromes tagged with its run) and an estimate (150 MB + 700 per Chrome + 500 per claude), so a burst from 0 MB cannot overshoot before the Chromes open. Over the cap: no claims, runs finish. RSS counts Chrome's shared pages per process, so it reads high: the cap is conservative.
 - `host.json` echoes `pause`, `memMb` and `usedMb`, plus `load` (1-minute load average) and `loadLimit` (the CPU gate's pause line); the hub draws from the feed alone.
 
+### 7. Auto load (12-04)
+
+William: "shift load dynamically within the probe"; "if 30, be proactive if stuff starts slowing down then move it back to 25". The hub's Load chip switches Auto and Fixed (autobrowse WA-1578 slice 6).
+
+Priorities, in order: the signal must exist while the gate holds (the probe is skipped then); few false moves; one source for the limit; a rule William can read in one line.
+
+| Option | Signal | Trade-off |
+|---|---|---|
+| A. Two levels on load crossings (picked) | load passes 30 twice in 15 min: 25 until 30 min under 30 | Load exists every turn, paused or not. Reacts to load, not to slowness itself. |
+| B. Two levels on run time | each job's run time against its own baseline | The direct read of "slowing down". Run time mixes no-work exits with full runs: the queue-health replay fired 49 to 59 times in 2 days at 2× (designs/2026-12-04-queue-health.md). Few runs end while paused. |
+| C. Gradient (Netflix concurrency-limits Gradient2, Envoy adaptive concurrency) | limit × baseline run time / current run time, clamped 25 to 30 | Smooth. Same noisy run time as B, more knobs, and the limit moves each turn, so the hub caption cannot say why in one line. |
+| D. Memory pressure | macOS pressure level | Another axis: the memory floor and cap already hold it. |
+
+Framework search: Netflix concurrency-limits is Java and keys on request latency; no maintained Node library sets a host's load-average line. The rule is 15 lines (`autoStep`, admission.ts).
+
+- **Rule.** High line = `loadPerCore` × cores (30). A crossing is load rising over it. 2 crossings in 15 min: the line drops to `lowPerCore` × cores (25, new, default 2.5). Back to high once load stays under 30 for 30 min; a crossing while low restarts the 30 min. Resume keeps its ratio (24 at 30, 20 at 25).
+- **Fixed.** `controls.json` gets `load: number | null`; null or absent = auto. The hub's chip pins the current limit or goes back to auto.
+- **Feed.** `host.json` adds `loadAuto` and `loadWhy` (low only: "Load passed 30 twice. Limit 25 until 30 min under 30.").
+- **Replay** (`node scripts/replay-auto-load.mjs`, imports `autoStep`): every log line with `load1`, 12-02 to 12-04, 57 h. 169 crossings of 30, 10 drops, low 49% of the time. On 12-04 evening (start lines carry `load1`, 1,407 samples, 7.2 h): 3 drops, low 52%. Open loop: it shows when the rule moves and how often, not the load at 25.
+- **When to switch to B or C.** The queue-health baselines exist per job and per site, and full runs can be told from no-work exits.
+
 ## Risks
 
 - **Host-agent install kills runs.** The 12-01 reinstall killed two runs mid-fill. Install only with zero active runs (check `runs` in the agent log or the hub).
@@ -166,3 +187,4 @@ One implementer at a time, each in its own worktree.
 - 2026-12-04: display fields `ordered`, `unit`, `labels.title/sub/url` and item `ask` added for the hub redo and the Answers feed (autobrowse `designs/2026-11-25-live-view.md` §Hub redo).
 - 2026-12-04: column kinds `place` and `pay`; careers sends `loc` and `pay` (careers 4e54cd5). William asked for remote/hybrid: the data has no such field, so only a location that says "Remote" shows it.
 - 2026-12-04: CPU gate raised to `loadPerCore` 3, `resumePerCore` 2.4 (30 and 24 on 10 cores; was 20 and 16). On 12-04 the gate held the queue 5.9 of 16.8 h (35%). William: go back to 25 if runs slow down. The agent `start` log line now carries `load1`, so run time can be tied to load.
+- 2026-12-04: auto load (§7), option A: the line drops from 30 to 25 after 2 crossings in 15 min, back after 30 min under 30. William can fix it from the hub. Run time (B, C) waits on per-job baselines. Not live: the agent restart is William's call.
