@@ -166,6 +166,38 @@ Framework search: Netflix concurrency-limits is Java and keys on request latency
 - **Replay** (`node scripts/replay-auto-load.mjs`, imports `autoStep`), log as of 12-05 01:00Z: every line with `load1`, 12,148 samples over 57 h. 169 crossings of 30, 10 drops, low 49% of the time. Since 12-04 17:20Z (start lines carry `load1`; 1,511 samples, 7.7 h): 17 crossings, 3 drops, low 49%. If 49% at 25 is too much: 3 crossings to drop, or a 15 min hold. Open loop: it shows when the rule moves and how often, not the load at 25.
 - **When to switch to B or C.** The queue-health baselines exist per job and per site, and full runs can be told from no-work exits.
 
+### 8. Done rows and send proof (12-05)
+
+William, 12-05: "can we have a small done view in the UI for the queue", "make sure the queue saves all provenance for done tasks".
+
+Today a sent application keeps `applied_at`, the site, a confirmation PNG path and the résumé variant name. The answers typed, the exact PDF sent, the film and the posting text are lost: a résumé rebuild overwrites the file, and `filled` is dropped after the run.
+
+**Proof at send (careers).** `finishApply` writes one folder per send, `~/.local/share/internships/applied/<company>/<role-slug>-<ms>/`:
+
+| File | What |
+|---|---|
+| `confirmation.png` | the end screenshot (moved here) |
+| `resume.pdf`, `cover.pdf` | copies of the files uploaded (a later rebuild cannot change them) |
+| `answers.json` | every field the flow filled: label, answer, kind, the bank rule that gave it |
+| `posting.json` | link, final URL, company, role, region, tier, the job text when the flow read it, run id, attempt, site, careers git sha, autobrowse version, bank size |
+| `film.mp4` | a link to the run's film, when one was made |
+
+`applications.provenance jsonb` holds the folder path and the sha256 of each file. The folder syncs to S3 (`mac-s3-store`) so the proof outlives this Mac.
+
+Options weighed: (A) the folder plus a jsonb pointer, chosen: files stay openable and the DB stays small; (B) everything in jsonb: no PDFs, and the DB grows by the answer text of 1,000+ sends; (C) the existing `forms/` read files: they hold what the prepare step read, not what was sent.
+
+**Done rows in the feed.** The careers feed adds sends of the last 14 days, newest first, at most 200:
+
+```json
+{ "id": "...", "title": "Trek Bicycle", "sub": "Software Delivery Intern", "state": "done", "site": "Workday", "url": "...",
+  "done": { "at": "ISO", "by": "flow" | "hand", "dir": "/abs/folder", "shot": "/abs/confirmation.png", "resume": "/abs/resume.pdf",
+            "film": "/abs/film.mp4" | null, "answers": [{ "q": "label", "a": "answer" }] } }
+```
+
+`status` gains `done: n` (sends in the window). `answers` is capped at 80 entries of 300 characters.
+
+**Hub.** A Done view beside the queue's views: one row per send (company, role, site, when). The open row lists the answers and has Open screenshot, Open résumé, Watch film, Show folder. The app opens a file only when it exists under the user's home and has a viewer extension (png, jpg, pdf, mp4, mov, json, txt); folders open in Finder. Nothing runs.
+
 ## Risks
 
 - **Host-agent install kills runs.** The 12-01 reinstall killed two runs mid-fill. Install only with zero active runs (check `runs` in the agent log or the hub).
@@ -192,3 +224,4 @@ One implementer at a time, each in its own worktree.
 - 2026-12-04: CPU gate raised to `loadPerCore` 3, `resumePerCore` 2.4 (30 and 24 on 10 cores; was 20 and 16). On 12-04 the gate held the queue 5.9 of 16.8 h (35%). William: go back to 25 if runs slow down. The agent `start` log line now carries `load1`, so run time can be tied to load.
 - 2026-12-04: auto load (§7), option A: the line drops from 30 to 25 after 2 crossings in 15 min, back after 30 min under 30. William can fix it from the hub. Run time (B, C) waits on per-job baselines. Not live: the agent restart is William's call.
 - 2026-12-05: `hold.you` (William: one grey line and one purple line for the same reason). Careers sets it for the Go gate and answer holds; the hub tints only those.
+- 2026-12-05: Done rows and send proof (§8): a proof folder per send plus `applications.provenance` (A over all-in-jsonb and the prepare-step form files); the feed carries 14 days of sends; the hub gets a Done view and a narrow open-file message.
