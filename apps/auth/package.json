@@ -19,7 +19,7 @@
     "@wren/core": "workspace:*",
     "@wren/db": "workspace:*",
     "@wren/ui": "workspace:*",
-    "@william_jin/autobrowse": "0.8.82",
+    "@william_jin/autobrowse": "0.8.84",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

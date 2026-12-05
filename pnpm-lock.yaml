@@ -44,8 +44,8 @@ importers:
         specifier: 13.3.0
         version: 13.3.0
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -114,8 +114,8 @@ importers:
         specifier: 1.5.6-r.1
         version: 1.5.6-r.1
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/compaction':
         specifier: 0.86.1
         version: 0.86.1
@@ -577,8 +577,8 @@ importers:
         specifier: 3.1136.0
         version: 3.1136.0
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/read':
         specifier: 0.86.1
         version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
@@ -865,8 +865,8 @@ importers:
   packages/calendar:
     dependencies:
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -927,8 +927,8 @@ importers:
   packages/connectors:
     dependencies:
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -1730,8 +1730,8 @@ importers:
   packages/starling/channels/email:
     dependencies:
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/read':
         specifier: 0.86.1
         version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
@@ -1963,8 +1963,8 @@ importers:
   packages/starling/conversations:
     dependencies:
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../../core
@@ -2037,8 +2037,8 @@ importers:
         specifier: 3.1136.0
         version: 3.1136.0
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/weaver':
         specifier: 0.86.1
         version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -2119,8 +2119,8 @@ importers:
   packages/starling/outbound:
     dependencies:
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/read':
         specifier: 0.86.1
         version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
@@ -2183,8 +2183,8 @@ importers:
   packages/starling/search:
     dependencies:
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@wren/core':
         specifier: workspace:*
         version: link:../../core
@@ -2462,8 +2462,8 @@ importers:
         specifier: 5.0.1
         version: 5.0.1(msw@2.15.0(@types/node@26.6.4)(typescript@5.9.3))(playwright@1.63.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))(vitest@5.0.1)
       '@william_jin/autobrowse':
-        specifier: 0.8.82
-        version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
+        specifier: 0.8.84
+        version: 0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       agentation:
         specifier: 3.1.2
         version: 3.1.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -6615,8 +6615,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@william_jin/autobrowse@0.8.82':
-    resolution: {integrity: sha512-aIMJ5P1QAr92g37KOrUTaFgWKDvGIuFc6H7gcZqoz3fqaDv65z9PHcMaoHTCdBhtqWaJx9Y0g9+vOSjUPzdU+w==}
+  '@william_jin/autobrowse@0.8.84':
+    resolution: {integrity: sha512-PnBsxOwiRikJ48igEf5e0qiqiBrMcXFTnbLCDg8Is/fzsKycvP1qKWO1iAllKJO9k1IPfmDcbTnMVYO4XVyBgw==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -14998,7 +14998,7 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@william_jin/autobrowse@0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))':
+  '@william_jin/autobrowse@0.8.84(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))':
     dependencies:
       '@aws-sdk/client-acm': 3.1136.0
       '@aws-sdk/client-cloudfront': 3.1136.0

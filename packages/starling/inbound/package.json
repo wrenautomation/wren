@@ -49,7 +49,7 @@
     "@wren/starling-email": "workspace:*",
     "@wren/starling-sms": "workspace:*",
     "@wren/starling-studio": "workspace:*",
-    "@william_jin/autobrowse": "0.8.82",
+    "@william_jin/autobrowse": "0.8.84",
     "@william_jin/weaver": "0.86.1",
     "drizzle-orm": "0.45.2",
     "playwright-core": "1.63.0",
