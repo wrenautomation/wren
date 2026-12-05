@@ -4,6 +4,7 @@
  * reads every file there as a feed.
  * - `pause`: soft = no claims, runs finish; hard = no claims, runs stop and go back unrun
  * - `memMb`: soft cap on the queue's memory (its runs' process trees); over it, no claims
+ * - `load`: a fixed load limit; absent or null = auto (admission.ts autoStep)
  */
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -12,9 +13,10 @@ import { promisify } from "node:util";
 export interface Controls {
   pause: "soft" | "hard" | null;
   memMb: number | null;
+  load: number | null;
 }
 
-/** Missing or unreadable: no pause, no cap. */
+/** Missing or unreadable: no pause, no cap, auto load. */
 export function readControls(path: string): Controls {
   let v: Record<string, unknown> = {};
   try {
@@ -22,7 +24,8 @@ export function readControls(path: string): Controls {
   } catch {}
   const pause = v.pause === "soft" || v.pause === "hard" ? v.pause : null;
   const memMb = typeof v.memMb === "number" && v.memMb > 0 ? v.memMb : null;
-  return { pause, memMb };
+  const load = typeof v.load === "number" && v.load > 0 ? v.load : null;
+  return { pause, memMb, load };
 }
 
 export interface Rss {

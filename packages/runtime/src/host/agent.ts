@@ -13,17 +13,20 @@ import { type ChildProcess, spawn as nodeSpawn } from "node:child_process";
 import { appendFileSync, mkdirSync, unwatchFile, watchFile } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import {
+  AUTO_START,
   admit,
+  autoStep,
   cpuLimits,
   cpuPaused,
   type Load,
+  loadLimit,
   queueMb,
   type Running,
   tagOf,
 } from "./admission.js";
 import { type HostConfig, type JobSpec, type Pool, readSpecs } from "./config.js";
 import { type Controls, listRss, type Rss, readControls, treeMb } from "./controls.js";
-import { type HostFeed, hostFeed, writeFeed } from "./feed.js";
+import { type HostCpu, type HostFeed, hostFeed, writeFeed } from "./feed.js";
 import { type Left, listProcs, type Proc, reapLeft, writeState } from "./reap.js";
 
 export interface DoorReply {
@@ -402,7 +405,7 @@ export function startAgent(d: AgentDeps): Agent {
     state: HostFeed["status"]["state"],
     why: string | null,
     ctl?: Controls,
-    cpu?: { load: number; loadLimit: number },
+    cpu?: HostCpu,
   ) => {
     try {
       const all = [...runs.values()];
@@ -443,18 +446,24 @@ export function startAgent(d: AgentDeps): Agent {
     let wasAway = false;
     let paused = false;
     let held: Controls["pause"] = null;
+    let auto = AUTO_START;
     while (!stopping) {
       const ctl = controls();
       if (ctl.pause !== held) say(ctl.pause ? `paused by you: ${ctl.pause}` : "resumed by you");
       held = ctl.pause;
       if (ctl.pause === "hard") for (const s of stops.values()) s("paused");
       const { load1, cores } = d.cpu();
+      const wasLow = auto.low;
+      auto = autoStep(auto, load1, cpuLimits(c.budget, cores).pause, Date.now());
+      const limit = loadLimit(c.budget, cores, ctl.load, auto);
+      if (!ctl.load && auto.low !== wasLow)
+        say(auto.low ? "auto load: low" : "auto load: high", { load1, limit });
       const was: boolean = paused;
-      paused = cpuPaused(c.budget, load1, cores, paused);
+      paused = cpuPaused(c.budget, load1, cores, paused, limit);
       if (paused !== was)
         say(paused ? "paused: Mac busy" : "resumed", {
           load1,
-          ...cpuLimits(c.budget, cores),
+          ...cpuLimits(c.budget, cores, limit),
         });
       let load: Load | null = null;
       if (!paused && !ctl.pause)
@@ -474,10 +483,16 @@ export function startAgent(d: AgentDeps): Agent {
           r.mb = treeMb(rss, [pid, ...chromes]);
         }
       }
-      const a = admit(c, [...runs.values()], load, turn++, { load1, cores, paused }, ctl);
+      const a = admit(c, [...runs.values()], load, turn++, { load1, cores, paused, limit }, ctl);
+      const high = Math.round(cpuLimits(c.budget, cores).pause);
       feed(a.paused ? "paused" : "running", a.why ?? null, ctl, {
         load: Math.round(load1 * 10) / 10,
-        loadLimit: Math.round(cpuLimits(c.budget, cores).pause),
+        loadLimit: Math.round(limit),
+        loadAuto: !ctl.load,
+        loadWhy:
+          !ctl.load && auto.low
+            ? `Load passed ${high} twice. Limit ${Math.round(limit)} until 30 min under ${high}.`
+            : null,
       });
       if (load) {
         if (a.away !== wasAway)

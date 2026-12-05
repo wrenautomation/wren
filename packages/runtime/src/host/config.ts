@@ -30,6 +30,7 @@ export interface HostConfig {
   /**
    * `loadPerCore`: pause Chrome and claude pools at a 1-minute load over this × cores (default 2.0);
    * `resumePerCore`: resume under this × cores (default 1.6). Between: keep the last state.
+   * `lowPerCore`: auto load's low pause line, × cores (default 2.5; admission.ts autoStep).
    */
   budget: {
     chrome: number;
@@ -37,6 +38,7 @@ export interface HostConfig {
     freePct: number;
     loadPerCore?: number;
     resumePerCore?: number;
+    lowPerCore?: number;
   };
   /** No keyboard or mouse for `afterSec`: the Chrome budget and these pool sizes apply. The memory floor still holds. */
   idle?: { afterSec: number; chrome: number; sizes: Record<string, number> };

@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { admit, cpuPaused, estMb, type Load, tagOf } from "./admission.js";
+import {
+  AUTO,
+  AUTO_START,
+  admit,
+  autoStep,
+  cpuLimits,
+  cpuPaused,
+  estMb,
+  type Load,
+  loadLimit,
+  tagOf,
+} from "./admission.js";
 import type { HostConfig } from "./config.js";
 
 const config: HostConfig = {
@@ -105,6 +116,66 @@ describe("admission", () => {
     expect(cpuPaused(own, 4, 10, true)).toBe(false);
   });
 
+  it("limit: moves pause and resume together, resume keeps its ratio", () => {
+    const b = { ...config.budget, loadPerCore: 3, resumePerCore: 2.4 };
+    expect(cpuLimits(b, 10)).toEqual({ pause: 30, resume: 24 });
+    expect(cpuLimits(b, 10, 25)).toEqual({ pause: 25, resume: 20 });
+    expect(cpuPaused(b, 26, 10, false, 25)).toBe(true);
+    expect(cpuPaused(b, 21, 10, true, 25)).toBe(true); // between 20 and 25: holds
+    expect(cpuPaused(b, 19, 10, true, 25)).toBe(false);
+  });
+
+  it("auto load: 2 crossings of the high line in 15 min drop to low; 30 min under it come back", () => {
+    const b = { ...config.budget, loadPerCore: 3 };
+    const min = 60_000;
+    const run = (steps: Array<[number, number]>) =>
+      steps.reduce((s, [load1, at]) => autoStep(s, load1, 30, at * min), AUTO_START);
+    // one crossing: stays high
+    expect(
+      run([
+        [31, 0],
+        [20, 1],
+      ]).low,
+    ).toBe(false);
+    // two crossings 16 min apart: the first left the window
+    expect(
+      run([
+        [31, 0],
+        [20, 1],
+        [31, 17],
+      ]).low,
+    ).toBe(false);
+    // a long stay over the line is one crossing
+    expect(
+      run([
+        [31, 0],
+        [35, 5],
+        [32, 10],
+      ]).low,
+    ).toBe(false);
+    const low = run([
+      [31, 0],
+      [20, 1],
+      [31, 10],
+    ]);
+    expect(low.low).toBe(true);
+    expect(loadLimit(b, 10, null, low)).toBe(25);
+    expect(loadLimit(b, 10, 28, low)).toBe(28); // William's fixed limit wins
+    // over the high line while low restarts the hold
+    const held = [
+      [20, 20],
+      [31, 30],
+      [20, 31],
+      [20, 59],
+    ] as Array<[number, number]>;
+    expect(held.reduce((s, [l, at]) => autoStep(s, l, 30, at * min), low).low).toBe(true);
+    const back = autoStep(low, 20, 30, 10 * min + AUTO.holdMs);
+    expect(back.low).toBe(false);
+    expect(loadLimit(b, 10, null, back)).toBe(30);
+    // back high: old crossings are past the window, one new crossing does not drop it
+    expect(autoStep(back, 31, 30, 10 * min + AUTO.holdMs + min).low).toBe(false);
+  });
+
   it("CPU paused: Chrome and claude pools get 0, uses {} pools still claim, no probe needed", () => {
     const cpu = { load1: 38.4, cores: 10, paused: true };
     const a = admit(config, [], null, 0, cpu);
@@ -130,7 +201,7 @@ describe("admission", () => {
 
   it("a pause caps every pool to 0, under the CPU gate too", () => {
     for (const cpu of [undefined, { load1: 38, cores: 10, paused: true }]) {
-      const a = admit(config, [], load([]), 0, cpu, { pause: "soft", memMb: null });
+      const a = admit(config, [], load([]), 0, cpu, { pause: "soft", memMb: null, load: null });
       expect(Object.values(a.caps).every((k) => k === 0)).toBe(true);
       expect(a).toMatchObject({ paused: true, why: "paused by you: runs finish" });
     }
@@ -139,7 +210,7 @@ describe("admission", () => {
   it("memory cap: each run costs the larger of measured and estimated MB", () => {
     const one = { ...config, pools: config.pools.filter((p) => p.service === "CareersApply") };
     const est = estMb(one.pools[0]?.uses ?? {});
-    const ctl = (memMb: number) => ({ pause: null, memMb });
+    const ctl = (memMb: number) => ({ pause: null, memMb, load: null });
     expect(admit(one, [], load([]), 0, undefined, ctl(est * 2)).caps.CareersApply).toBe(2);
     const big = { id: "a", service: "CareersApply", job: "apply", uses: {}, mb: est * 2 };
     const full = admit(one, [big], load([]), 0, undefined, ctl(est * 2));

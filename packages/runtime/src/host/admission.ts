@@ -38,30 +38,77 @@ export const queueMb = (running: Running[]) =>
 /** `AUTOBROWSE_JOB` of a run: autobrowse tags each Chrome it launches with it. */
 export const tagOf = (job: string, id: string) => `job:${job}/${id}`;
 
-/** 1-minute load average, core count, the gate's state this turn (`cpuPaused`). */
+/** 1-minute load average, core count, the gate's state this turn (`cpuPaused`), its pause line when not the config's. */
 export interface Cpu {
   load1: number;
   cores: number;
   paused: boolean;
+  limit?: number;
 }
 
 const LOAD_PER_CORE = 2;
 const RESUME_PER_CORE = 1.6;
 
-/** Pause and resume loads for this many cores. */
-export function cpuLimits(b: HostConfig["budget"], cores: number) {
-  return {
-    pause: (b.loadPerCore ?? LOAD_PER_CORE) * cores,
-    resume: (b.resumePerCore ?? RESUME_PER_CORE) * cores,
-  };
+/** Pause and resume loads for this many cores; `limit` (auto or William's) moves both, resume keeps its ratio. */
+export function cpuLimits(b: HostConfig["budget"], cores: number, limit?: number) {
+  const per = b.loadPerCore ?? LOAD_PER_CORE;
+  const pause = limit ?? per * cores;
+  return { pause, resume: (pause * (b.resumePerCore ?? RESUME_PER_CORE)) / per };
 }
 
 /** Pause over the limit, resume under the lower one, else keep `was`: the 1-minute average lags a claim burst. */
-export function cpuPaused(b: HostConfig["budget"], load1: number, cores: number, was: boolean) {
-  const { pause, resume } = cpuLimits(b, cores);
+export function cpuPaused(
+  b: HostConfig["budget"],
+  load1: number,
+  cores: number,
+  was: boolean,
+  limit?: number,
+) {
+  const { pause, resume } = cpuLimits(b, cores, limit);
   if (load1 > pause) return true;
   if (load1 < resume) return false;
   return was;
+}
+
+/**
+ * Auto load (designs/2026-12-02-queue-feed.md §7): the pause line sits at the config's; load
+ * crossing it `AUTO.trips` times in `AUTO.winMs` drops it to `lowPerCore` × cores, until load
+ * stays under the high line for `AUTO.holdMs`. Keyed on load, not run time: run time mixes
+ * no-work exits with full runs (designs/2026-12-04-queue-health.md), and load exists while paused.
+ */
+export const AUTO = { trips: 2, winMs: 15 * 60_000, holdMs: 30 * 60_000 };
+const LOW_PER_CORE = 2.5;
+
+export interface AutoLoad {
+  low: boolean;
+  /** load over the high line last turn: a crossing is a rise */
+  over: boolean;
+  /** crossings inside the window */
+  trips: number[];
+  /** last turn over the high line */
+  hotAt: number;
+}
+export const AUTO_START: AutoLoad = { low: false, over: false, trips: [], hotAt: 0 };
+
+export function autoStep(s: AutoLoad, load1: number, high: number, now: number): AutoLoad {
+  const over = load1 > high;
+  const trips = s.trips.filter((t) => now - t < AUTO.winMs);
+  if (over && !s.over) trips.push(now);
+  const hotAt = over ? now : s.hotAt;
+  const low = s.low ? now - hotAt < AUTO.holdMs : trips.length >= AUTO.trips;
+  return { low, over, trips, hotAt };
+}
+
+/** This turn's pause line: William's fixed one, else auto's high or low. */
+export function loadLimit(
+  b: HostConfig["budget"],
+  cores: number,
+  fixed: number | null,
+  a: AutoLoad,
+) {
+  if (fixed) return fixed;
+  const high = cpuLimits(b, cores).pause;
+  return a.low ? Math.min(high, (b.lowPerCore ?? LOW_PER_CORE) * cores) : high;
 }
 
 export interface Admit {
@@ -99,7 +146,7 @@ export function admit(
     return admitPaused(
       c,
       running,
-      `Mac busy: load ${Math.round(cpu.load1)} (limit ${Math.round(cpuLimits(c.budget, cpu.cores).pause)})`,
+      `Mac busy: load ${Math.round(cpu.load1)} (limit ${Math.round(cpuLimits(c.budget, cpu.cores, cpu.limit).pause)})`,
       mem,
     );
   if (!load) return admitPaused(c, running, "load probe failed", mem);

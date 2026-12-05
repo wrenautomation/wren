@@ -299,6 +299,7 @@ describe("host agent", () => {
     });
     const host = () => JSON.parse(readFileSync(join(s.feeds, "host.json"), "utf8"));
     expect(host().status).toEqual({ state: "paused", why: "Mac busy: load 38 (limit 20)" });
+    expect(host()).toMatchObject({ loadLimit: 20, loadAuto: true, loadWhy: null });
     load1 = 18; // between: stays paused
     const n = seen.length;
     await until(() => seen.length > n + 2);
@@ -310,6 +311,27 @@ describe("host agent", () => {
     await agent.done;
     expect(lines.filter((l) => l.startsWith("paused"))).toHaveLength(1);
     expect(lines).toContain("resumed");
+  });
+
+  it("fixed load from the controls: its limit gates, the feed says not auto", async () => {
+    const s = setup(
+      {},
+      () => idle,
+      () => ({ load1: 38, cores: 10 }),
+    );
+    const { door, seen } = fakeDoor([]);
+    const agent = startAgent({
+      ...s,
+      door,
+      token: TOKEN,
+      shortWaitMs: 7,
+      controls: () => ({ pause: null, memMb: null, load: 40 }),
+    });
+    await until(() => seen.some((x) => x.path === "/rt/claim"));
+    const host = JSON.parse(readFileSync(join(s.feeds, "host.json"), "utf8"));
+    agent.stop();
+    await agent.done;
+    expect(host).toMatchObject({ status: { state: "running" }, loadLimit: 40, loadAuto: false });
   });
 
   it("hard pause: the run stops and goes back unrun; nothing more is claimed; resume claims again", async () => {
@@ -331,7 +353,7 @@ describe("host agent", () => {
       token: TOKEN,
       idleMs: 20,
       killGraceMs: 200,
-      controls: () => ({ pause, memMb: null }),
+      controls: () => ({ pause, memMb: null, load: null }),
       say: () => {},
     });
     await until(() => agent.running().length === 1);
@@ -372,7 +394,7 @@ describe("host agent", () => {
       killGraceMs: 200,
       // measured under the estimate: the estimate counts
       rss: async () => [],
-      controls: () => ({ pause: null, memMb: 2_000 }),
+      controls: () => ({ pause: null, memMb: 2_000, load: null }),
       say: () => {},
     });
     await until(() => agent.running().length === 1);
