@@ -166,37 +166,33 @@ Framework search: Netflix concurrency-limits is Java and keys on request latency
 - **Replay** (`node scripts/replay-auto-load.mjs`, imports `autoStep`), log as of 12-05 01:00Z: every line with `load1`, 12,148 samples over 57 h. 169 crossings of 30, 10 drops, low 49% of the time. Since 12-04 17:20Z (start lines carry `load1`; 1,511 samples, 7.7 h): 17 crossings, 3 drops, low 49%. If 49% at 25 is too much: 3 crossings to drop, or a 15 min hold. Open loop: it shows when the rule moves and how often, not the load at 25.
 - **When to switch to B or C.** The queue-health baselines exist per job and per site, and full runs can be told from no-work exits.
 
-### 8. Done rows and send proof (12-05)
+### 8. Done log and Done view (12-05)
 
-William, 12-05: "can we have a small done view in the UI for the queue", "make sure the queue saves all provenance for done tasks".
+William, 12-05: "a small done view in the UI for the queue"; "the queue just has to have basic data for what got done when it got done, jobid etc. basic dump info in case i ever need history"; "append only log with retention policy into deep glacier (cheapest possible storage)"; "with expected cost rundown".
 
-Today a sent application keeps `applied_at`, the site, a confirmation PNG path and the résumé variant name. The answers typed, the exact PDF sent, the film and the posting text are lost: a résumé rebuild overwrites the file, and `filled` is dropped after the run.
+**Log (careers `donelog.mjs`).** One JSON line per finished job, appended after the DB write returns true. A log miss never changes the job.
 
-**Proof at send (careers).** `finishApply` writes one folder per send, `~/.local/share/internships/applied/<company>/<role-slug>-<ms>/`:
+- Writers: a flow send (`apply-one`), a headed or agent send (`headed-finish`), a send only a mail proved (`mail.mjs`, new applications row), a done portal task (`task-finish`).
+- Line: `v, kind (apply|task), via (flow|headed|agent|mail|manual), at, key, link, company, role, region, location, ats, site, tier, variant, status, run, attempt, resume {name, sha256}, confirmation, answers [[label, answer]], note, careers (git sha)`. Backfill lines add `backfill: true`.
+- File: `$STATE/done/<UTC day written>.jsonl`. A closed day never grows, so its archive copy is whole.
+- Backfill (`tools/done-backfill.mjs`, once): 1,585 applications (1,393 with answers from `runs.jsonl`) and 16 portal tasks, in `2026-12-04.jsonl`.
 
-| File | What |
-|---|---|
-| `confirmation.png` | the end screenshot (moved here) |
-| `resume.pdf`, `cover.pdf` | copies of the files uploaded (a later rebuild cannot change them) |
-| `answers.json` | every field the flow filled: label, answer, kind, the bank rule that gave it |
-| `posting.json` | link, final URL, company, role, region, tier, the job text when the flow read it, run id, attempt, site, careers git sha, autobrowse version, bank size |
-| `film.mp4` | a link to the run's film, when one was made |
+**Archive.** Each scan pass sends every closed day not sent yet: gzip, `s3://wren-prod-lake-…/archive/careers-done/YYYY/MM/DD.jsonl.gz`, `StorageClass: DEEP_ARCHIVE`, `If-None-Match: *` (write-once), SHA-256 checksum. Marks in `done/archived.json`. A failed put waits 1 h. Key: `mac-s3-store`, copied into `~/.config/careers/env`.
 
-`applications.provenance jsonb` holds the folder path and the sha256 of each file. The folder syncs to S3 (`mac-s3-store`) so the proof outlives this Mac.
+**Retention.** Local day files: 180 days, deleted only after their put. Deep Archive: kept with no expiry (no lifecycle change: the lake's rule set is one Terraform resource, `deploy/terraform/lake.tf`). The `applications` table stays the readable index.
 
-Options weighed: (A) the folder plus a jsonb pointer, chosen: files stay openable and the DB stays small; (B) everything in jsonb: no PDFs, and the DB grows by the answer text of 1,000+ sends; (C) the existing `forms/` read files: they hold what the prepare step read, not what was sent.
+Layouts weighed (object count is the only cost term that moves at this size):
 
-**Done rows in the feed.** The careers feed adds sends of the last 14 days, newest first, at most 200:
+| Layout | Loss window if the Mac dies | Objects a year | Cost a year |
+|---|---|---|---|
+| Daily segment, Deep Archive (chosen) | ≤ 1 day | ≤ 365 | ~$0.02 |
+| Monthly segment, Deep Archive (as `archive/claude-transcripts/`) | ≤ 1 month | 12 | ~$0.001 |
+| One object per send, Deep Archive | none | ~13,000 | ~$0.70 |
+| Daily segment, S3 Standard | ≤ 1 day | ≤ 365 | ~$0.004 |
 
-```json
-{ "id": "...", "title": "Trek Bicycle", "sub": "Software Delivery Intern", "state": "done", "site": "Workday", "url": "...",
-  "done": { "at": "ISO", "by": "flow" | "hand", "dir": "/abs/folder", "shot": "/abs/confirmation.png", "resume": "/abs/resume.pdf",
-            "film": "/abs/film.mp4" | null, "answers": [{ "q": "label", "a": "answer" }] } }
-```
+Cost basis (us-east-1): Deep Archive $0.00099/GB-month, PUT $0.05 per 1,000, 180-day minimum, 40 KB overhead per object (32 KB at Deep Archive, 8 KB at Standard $0.023/GB-month). Volume: 4.1 MB for 46 days of sends, 740 KB gzipped; at 35 sends a day, about 6 MB gzipped a year. A full restore of 10 years (3,650 objects): bulk (48 h) about $0.10, standard (12 h) about $0.40. At this size Standard costs less than Deep Archive, because the PUT fee is the main term; both are under 5 cents a year.
 
-`status` gains `done: n` (sends in the window). `answers` is capped at 80 entries of 300 characters.
-
-**Hub.** A Done view beside the queue's views: one row per send (company, role, site, when). The open row lists the answers and has Open screenshot, Open résumé, Watch film, Show folder. The app opens a file only when it exists under the user's home and has a viewer extension (png, jpg, pdf, mp4, mov, json, txt); folders open in Finder. Nothing runs.
+**Done view (hub).** The careers feed adds `state: "done"` items from `recentDone(14)` (max 200): `done: {at, via, run, resume, confirmation, answers}`. The hub shows them in a Done view of the queue: company, role, site, when; the open row lists the answers. No file opening in this slice.
 
 ## Risks
 
@@ -224,4 +220,4 @@ One implementer at a time, each in its own worktree.
 - 2026-12-04: CPU gate raised to `loadPerCore` 3, `resumePerCore` 2.4 (30 and 24 on 10 cores; was 20 and 16). On 12-04 the gate held the queue 5.9 of 16.8 h (35%). William: go back to 25 if runs slow down. The agent `start` log line now carries `load1`, so run time can be tied to load.
 - 2026-12-04: auto load (§7), option A: the line drops from 30 to 25 after 2 crossings in 15 min, back after 30 min under 30. William can fix it from the hub. Run time (B, C) waits on per-job baselines. Not live: the agent restart is William's call.
 - 2026-12-05: `hold.you` (William: one grey line and one purple line for the same reason). Careers sets it for the Go gate and answer holds; the hub tints only those.
-- 2026-12-05: Done rows and send proof (§8): a proof folder per send plus `applications.provenance` (A over all-in-jsonb and the prepare-step form files); the feed carries 14 days of sends; the hub gets a Done view and a narrow open-file message.
+- 2026-12-05: Done log (§8): an append-only daily log, closed days write-once to Deep Archive, local 180 days; replaces the proof-folder plan (William: basic dump info only). Daily segments over monthly (loss window) and per-send objects (cost).
