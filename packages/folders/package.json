@@ -20,7 +20,7 @@
     "@wren/core": "workspace:*",
     "@wren/db": "workspace:*",
     "@wren/runtime": "workspace:*",
-    "@william_jin/vireo": "0.19.1",
+    "@william_jin/vireo": "0.21.0",
     "drizzle-orm": "0.45.2",
     "zod": "4.6.6"
   },
