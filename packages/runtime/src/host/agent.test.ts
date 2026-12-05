@@ -299,7 +299,12 @@ describe("host agent", () => {
     });
     const host = () => JSON.parse(readFileSync(join(s.feeds, "host.json"), "utf8"));
     expect(host().status).toEqual({ state: "paused", why: "Mac busy: load 38 (limit 20)" });
-    expect(host()).toMatchObject({ loadLimit: 20, loadAuto: true, loadWhy: null });
+    expect(host()).toMatchObject({
+      loadLimit: 20,
+      loadAuto: true,
+      loadWhy: null,
+      loadBand: [expect.any(Number), 20],
+    });
     load1 = 18; // between: stays paused
     const n = seen.length;
     await until(() => seen.length > n + 2);

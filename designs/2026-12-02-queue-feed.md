@@ -160,7 +160,7 @@ Framework search: Netflix concurrency-limits is Java and keys on request latency
 
 - **Rule.** High line = `loadPerCore` × cores (30). A crossing is load rising over it. 2 crossings in 15 min: the line drops to `lowPerCore` × cores (25, new, default 2.5). Back to high once load stays under 30 for 30 min; a crossing while low restarts the 30 min. Resume keeps its ratio (24 at 30, 20 at 25).
 - **Fixed.** `controls.json` gets `load: number | null`; null or absent = auto. The hub's chip pins the current limit or goes back to auto.
-- **Feed.** `host.json` adds `loadAuto` and `loadWhy` (low only: "Load passed 30 twice. Limit 25 until it stays under 30 for 30 min.").
+- **Feed.** `host.json` adds `loadAuto` and `loadWhy` (low only: "Load passed 30 twice. Limit 25 until it stays under 30 for 30 min."). `loadBand` (12-05): `[low, high]` while auto, `null` when fixed. The hub's This Mac view draws it as the gray band.
 - **Replay** (`node scripts/replay-auto-load.mjs`, imports `autoStep`), log as of 12-05 01:00Z: every line with `load1`, 12,148 samples over 57 h. 169 crossings of 30, 10 drops, low 49% of the time. Since 12-04 17:20Z (start lines carry `load1`; 1,511 samples, 7.7 h): 17 crossings, 3 drops, low 49%. If 49% at 25 is too much: 3 crossings to drop, or a 15 min hold. Open loop: it shows when the rule moves and how often, not the load at 25.
 - **When to switch to B or C.** The queue-health baselines exist per job and per site, and full runs can be told from no-work exits.
 

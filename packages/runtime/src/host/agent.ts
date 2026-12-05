@@ -493,6 +493,9 @@ export function startAgent(d: AgentDeps): Agent {
           !ctl.load && auto.low
             ? `Load passed ${high} twice. Limit ${Math.round(limit)} until it stays under ${high} for 30 min.`
             : null,
+        loadBand: ctl.load
+          ? null
+          : [Math.round(loadLimit(c.budget, cores, null, { ...auto, low: true })), high],
       });
       if (load) {
         if (a.away !== wasAway)
