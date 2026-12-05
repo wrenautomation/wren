@@ -491,7 +491,7 @@ export function startAgent(d: AgentDeps): Agent {
         loadAuto: !ctl.load,
         loadWhy:
           !ctl.load && auto.low
-            ? `Load passed ${high} twice. Limit ${Math.round(limit)} until 30 min under ${high}.`
+            ? `Load passed ${high} twice. Limit ${Math.round(limit)} until it stays under ${high} for 30 min.`
             : null,
       });
       if (load) {

@@ -34,7 +34,7 @@ describe("host feed", () => {
         load: 7.4,
         loadLimit: 25,
         loadAuto: true,
-        loadWhy: "Load passed 30 twice. Limit 25 until 30 min under 30.",
+        loadWhy: "Load passed 30 twice. Limit 25 until it stays under 30 for 30 min.",
       }),
     );
     expect(JSON.parse(readFileSync(join(feeds, "host.json"), "utf8"))).toMatchObject({
@@ -43,7 +43,7 @@ describe("host feed", () => {
       load: 7.4,
       loadLimit: 25,
       loadAuto: true,
-      loadWhy: "Load passed 30 twice. Limit 25 until 30 min under 30.",
+      loadWhy: "Load passed 30 twice. Limit 25 until it stays under 30 for 30 min.",
     });
   });
 });
