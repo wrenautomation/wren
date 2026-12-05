@@ -153,14 +153,15 @@ Priorities, in order: the signal must exist while the gate holds (the probe is s
 | A. Two levels on load crossings (picked) | load passes 30 twice in 15 min: 25 until 30 min under 30 | Load exists every turn, paused or not. Reacts to load, not to slowness itself. |
 | B. Two levels on run time | each job's run time against its own baseline | The direct read of "slowing down". Run time mixes no-work exits with full runs: the queue-health replay fired 49 to 59 times in 2 days at 2× (designs/2026-12-04-queue-health.md). Few runs end while paused. |
 | C. Gradient (Netflix concurrency-limits Gradient2, Envoy adaptive concurrency) | limit × baseline run time / current run time, clamped 25 to 30 | Smooth. Same noisy run time as B, more knobs, and the limit moves each turn, so the hub caption cannot say why in one line. |
-| D. Memory pressure | macOS pressure level | Another axis: the memory floor and cap already hold it. |
+| D. A manual switch | William picks 30 or 25 in the hub | No rule to get wrong. He must watch the Mac; the hub's Fixed chip keeps this as the override. |
+| E. Memory pressure | macOS pressure level | Another axis: the memory floor and cap already hold it. |
 
 Framework search: Netflix concurrency-limits is Java and keys on request latency; no maintained Node library sets a host's load-average line. The rule is 15 lines (`autoStep`, admission.ts).
 
 - **Rule.** High line = `loadPerCore` × cores (30). A crossing is load rising over it. 2 crossings in 15 min: the line drops to `lowPerCore` × cores (25, new, default 2.5). Back to high once load stays under 30 for 30 min; a crossing while low restarts the 30 min. Resume keeps its ratio (24 at 30, 20 at 25).
 - **Fixed.** `controls.json` gets `load: number | null`; null or absent = auto. The hub's chip pins the current limit or goes back to auto.
 - **Feed.** `host.json` adds `loadAuto` and `loadWhy` (low only: "Load passed 30 twice. Limit 25 until 30 min under 30.").
-- **Replay** (`node scripts/replay-auto-load.mjs`, imports `autoStep`): every log line with `load1`, 12-02 to 12-04, 57 h. 169 crossings of 30, 10 drops, low 49% of the time. On 12-04 evening (start lines carry `load1`, 1,407 samples, 7.2 h): 3 drops, low 52%. Open loop: it shows when the rule moves and how often, not the load at 25.
+- **Replay** (`node scripts/replay-auto-load.mjs`, imports `autoStep`), log as of 12-05 01:00Z: every line with `load1`, 12,148 samples over 57 h. 169 crossings of 30, 10 drops, low 49% of the time. Since 12-04 17:20Z (start lines carry `load1`; 1,511 samples, 7.7 h): 17 crossings, 3 drops, low 49%. If 49% at 25 is too much: 3 crossings to drop, or a 15 min hold. Open loop: it shows when the rule moves and how often, not the load at 25.
 - **When to switch to B or C.** The queue-health baselines exist per job and per site, and full runs can be told from no-work exits.
 
 ## Risks
