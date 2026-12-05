@@ -181,6 +181,8 @@ Each choice as problem → card, oldest first, by area. Indented: a later card t
   → [Namespaces: `rt.services` maps each service to a door grant](decisions/2026-11-30-runtime-namespaces.md)
 - **2026-12-02** A slow `autobrowse load` probe on a busy Mac stalled the careers queue for 40 minutes, with no reason shown.
   → [Host admission: CPU load gate with hysteresis before the probe](decisions/2026-12-02-queue-feed.md)
+  - **2026-12-04** extends: The CPU gate's line was fixed at 30. William wants it to drop to 25 when the Mac runs hot and come back after, without him.
+    → [Auto load: the CPU gate's line drops from 30 to 25 on load crossings](decisions/2026-12-04-auto-load.md)
 
 ## Trust
 
