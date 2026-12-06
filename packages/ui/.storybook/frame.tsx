@@ -4,7 +4,11 @@ import { type ReactNode, useRef } from "react";
 import { QUERIES } from "../src/data/query.js";
 import { HintLayer } from "../src/hint-layer.js";
 import { PRESETS, type Theme, usePageTheme, withGlass } from "../src/theme.js";
+import { listenForTune } from "../src/tune.js";
 import { Feedback } from "./feedback.js";
+
+// Granule frames a story and posts live knob values while you drag (src/tune.ts)
+if (window.parent !== window) listenForTune();
 
 /**
  * The frame every story renders in, shared by each Storybook (`@wren/ui/storybook/frame`): the

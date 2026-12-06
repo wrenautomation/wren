@@ -1,0 +1,350 @@
+{
+  "about": "Granule knobs for @wren/ui (vireo/designs/2026-12-06-studio.md). Set through the portal (Granule) or `wren tune set`; src/tune.css is made from this file.",
+  "css": "src/tune.css",
+  "knobs": {
+    "motion.press.scale": {
+      "value": 0.97,
+      "start": 0.97,
+      "schema": {
+        "type": "number",
+        "minimum": 0.9,
+        "maximum": 1,
+        "multipleOf": 0.005
+      },
+      "label": "Scale",
+      "group": "Press",
+      "css": "--ui-motion-press-scale",
+      "by": "agent"
+    },
+    "motion.press.cardScale": {
+      "value": 0.985,
+      "start": 0.985,
+      "schema": {
+        "type": "number",
+        "minimum": 0.95,
+        "maximum": 1,
+        "multipleOf": 0.005
+      },
+      "label": "Card scale",
+      "group": "Press",
+      "by": "agent"
+    },
+    "motion.press.ms": {
+      "value": 100,
+      "start": 100,
+      "schema": {
+        "type": "number",
+        "minimum": 40,
+        "maximum": 300,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Press",
+      "css": "--ui-motion-press",
+      "by": "agent"
+    },
+    "motion.enter.y": {
+      "value": 6,
+      "start": 6,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 16,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Rise",
+      "group": "Enter",
+      "css": "--ui-motion-enter-y",
+      "by": "agent"
+    },
+    "motion.enter.blur": {
+      "value": 4,
+      "start": 4,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 12,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Blur",
+      "group": "Enter",
+      "css": "--ui-motion-enter-blur",
+      "by": "agent"
+    },
+    "motion.enter.ms": {
+      "value": 200,
+      "start": 200,
+      "schema": {
+        "type": "number",
+        "minimum": 80,
+        "maximum": 800,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Enter",
+      "css": "--ui-motion-enter",
+      "by": "agent"
+    },
+    "motion.arrive.y": {
+      "value": 4,
+      "start": 4,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 16,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Rise",
+      "group": "Arrive",
+      "css": "--ui-motion-arrive-y",
+      "by": "agent"
+    },
+    "motion.arrive.blur": {
+      "value": 4,
+      "start": 4,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 12,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Blur",
+      "group": "Arrive",
+      "css": "--ui-motion-arrive-blur",
+      "by": "agent"
+    },
+    "motion.arrive.ms": {
+      "value": 480,
+      "start": 480,
+      "schema": {
+        "type": "number",
+        "minimum": 120,
+        "maximum": 1200,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Arrive",
+      "css": "--ui-motion-arrive",
+      "by": "agent"
+    },
+    "motion.exit.y": {
+      "value": -4,
+      "start": -4,
+      "schema": {
+        "type": "number",
+        "minimum": -16,
+        "maximum": 0,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Rise",
+      "group": "Exit",
+      "by": "agent"
+    },
+    "motion.exit.blur": {
+      "value": 2,
+      "start": 2,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 12,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Blur",
+      "group": "Exit",
+      "css": "--ui-motion-exit-blur",
+      "by": "agent"
+    },
+    "motion.exit.ms": {
+      "value": 120,
+      "start": 120,
+      "schema": {
+        "type": "number",
+        "minimum": 40,
+        "maximum": 600,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Exit",
+      "css": "--ui-motion-exit",
+      "by": "agent"
+    },
+    "motion.swap.blur": {
+      "value": 2,
+      "start": 2,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 8,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Blur",
+      "group": "Swap",
+      "css": "--ui-motion-swap-blur",
+      "by": "agent"
+    },
+    "motion.swap.scale": {
+      "value": 0.97,
+      "start": 0.97,
+      "schema": {
+        "type": "number",
+        "minimum": 0.85,
+        "maximum": 1,
+        "multipleOf": 0.005
+      },
+      "label": "Scale",
+      "group": "Swap",
+      "by": "agent"
+    },
+    "motion.swap.outMs": {
+      "value": 100,
+      "start": 100,
+      "schema": {
+        "type": "number",
+        "minimum": 40,
+        "maximum": 400,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Out time",
+      "group": "Swap",
+      "css": "--ui-motion-swap-out",
+      "by": "agent"
+    },
+    "motion.swap.inMs": {
+      "value": 160,
+      "start": 160,
+      "schema": {
+        "type": "number",
+        "minimum": 40,
+        "maximum": 600,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "In time",
+      "group": "Swap",
+      "css": "--ui-motion-swap-in",
+      "by": "agent"
+    },
+    "motion.pop.scale": {
+      "value": 0.93,
+      "start": 0.93,
+      "schema": {
+        "type": "number",
+        "minimum": 0.6,
+        "maximum": 1,
+        "multipleOf": 0.01
+      },
+      "label": "Scale",
+      "group": "Pop",
+      "by": "agent"
+    },
+    "motion.pop.blur": {
+      "value": 3,
+      "start": 3,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 8,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Blur",
+      "group": "Pop",
+      "by": "agent"
+    },
+    "motion.pop.ms": {
+      "value": 180,
+      "start": 180,
+      "schema": {
+        "type": "number",
+        "minimum": 80,
+        "maximum": 600,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Pop",
+      "by": "agent"
+    },
+    "motion.pop.bounce": {
+      "value": 0.15,
+      "start": 0.15,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 0.5,
+        "multipleOf": 0.01
+      },
+      "label": "Bounce",
+      "group": "Pop",
+      "by": "agent"
+    },
+    "motion.settle.ms": {
+      "value": 300,
+      "start": 300,
+      "schema": {
+        "type": "number",
+        "minimum": 100,
+        "maximum": 800,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Settle",
+      "by": "agent"
+    },
+    "motion.panel.openMs": {
+      "value": 280,
+      "start": 280,
+      "schema": {
+        "type": "number",
+        "minimum": 120,
+        "maximum": 800,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Open time",
+      "group": "Panel",
+      "by": "agent"
+    },
+    "motion.panel.closeMs": {
+      "value": 200,
+      "start": 200,
+      "schema": {
+        "type": "number",
+        "minimum": 80,
+        "maximum": 600,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Close time",
+      "group": "Panel",
+      "by": "agent"
+    },
+    "motion.lessMs": {
+      "value": 120,
+      "start": 120,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 400,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Fade time",
+      "group": "Reduced motion",
+      "by": "agent"
+    }
+  }
+}

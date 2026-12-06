@@ -25,6 +25,7 @@ import {
 } from "./relay.js";
 import { fileCommands, memoryCommands, memoryLedger } from "./sessions.js";
 import type { Setup } from "./setup.js";
+import type { TuneDoc } from "./tune.js";
 
 const dir = mkdtempSync(join(tmpdir(), "wren-agent-"));
 const fake = join(dir, "fake-claude.mjs");
@@ -347,6 +348,40 @@ describe("relay", () => {
     owner = true;
     expect(await (await get(join(away, "far.png"))).text()).toBe("far");
     expect((await get(join(away, "key"))).status).toBe(415);
+  });
+
+  it("tune: the owner reads and sets a knob; others and bad paths are refused", async () => {
+    const path = join(dir, "tune.json");
+    writeFileSync(
+      path,
+      JSON.stringify({
+        knobs: {
+          "a.b": {
+            value: 1,
+            start: 1,
+            schema: { type: "number", minimum: 0, maximum: 4 },
+            by: "agent",
+          },
+        },
+      }),
+    );
+    let owner = false;
+    await start({}, async (a) => ((await byToken(a)) ? { who: "local", owner } : null));
+    const call = (p: string, body?: unknown) =>
+      fetch(`http://127.0.0.1:${port}/s/demo/tune?path=${encodeURIComponent(p)}`, {
+        method: body ? "POST" : "GET",
+        headers: { authorization: "Bearer tok" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+    expect((await call(path)).status).toBe(403);
+    owner = true;
+    expect(((await (await call(path)).json()) as TuneDoc).knobs["a.b"]?.value).toBe(1);
+    expect(((await (await call("tune.json")).json()) as TuneDoc).knobs["a.b"]?.value).toBe(1);
+    expect((await call(join(dir, "other.json"))).status).toBe(400);
+    expect((await call(path, { key: "a.b", value: 9 })).status).toBe(400);
+    const set = await call(path, { key: "a.b", value: 3, why: "tighter" });
+    expect(await set.json()).toMatchObject({ key: "a.b", knob: { value: 3, by: "local" } });
+    expect((JSON.parse(readFileSync(path, "utf8")) as TuneDoc).knobs["a.b"]?.value).toBe(3);
   });
 
   it("a file command store keeps lists across restarts; a torn file starts empty", () => {

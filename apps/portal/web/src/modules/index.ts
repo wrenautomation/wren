@@ -7,6 +7,7 @@ import type { Module } from "../module.js";
 import { aerie } from "./aerie/index.js";
 import { canon } from "./canon/index.js";
 import { explorer } from "./explorer/index.js";
+import { granule } from "./granule/index.js";
 import { CLIENT_PLACES, TEAM_PLACES } from "./places.js";
 import { research } from "./research/index.js";
 import { studio } from "./studio/index.js";
@@ -20,6 +21,7 @@ export const MODULES: Module[] = [
   canon,
   aerie,
   variants,
+  granule,
   explorer,
   studio,
 ];

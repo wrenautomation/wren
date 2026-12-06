@@ -1,0 +1,16 @@
+/* Made from tune.json by Granule (wren tune set, the relay). Do not edit. */
+:root {
+  --ui-motion-press-scale: 0.97; /* motion.press.scale */
+  --ui-motion-press: 100ms; /* motion.press.ms */
+  --ui-motion-enter-y: 6px; /* motion.enter.y */
+  --ui-motion-enter-blur: 4px; /* motion.enter.blur */
+  --ui-motion-enter: 200ms; /* motion.enter.ms */
+  --ui-motion-arrive-y: 4px; /* motion.arrive.y */
+  --ui-motion-arrive-blur: 4px; /* motion.arrive.blur */
+  --ui-motion-arrive: 480ms; /* motion.arrive.ms */
+  --ui-motion-exit-blur: 2px; /* motion.exit.blur */
+  --ui-motion-exit: 120ms; /* motion.exit.ms */
+  --ui-motion-swap-blur: 2px; /* motion.swap.blur */
+  --ui-motion-swap-out: 100ms; /* motion.swap.outMs */
+  --ui-motion-swap-in: 160ms; /* motion.swap.inMs */
+}

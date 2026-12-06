@@ -7,6 +7,7 @@ import { AnimatePresence, type MotionProps, motion, useReducedMotion } from "mot
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { type BusySize, Ring } from "./busy.js";
 import { cx } from "./format.js";
+import { onTune, tuned } from "./tune.js";
 
 /** `--ui-spring`: things you press or open. It overshoots a little. */
 export const SPRING = [0.2, 0.9, 0.25, 1.12] as const;
@@ -23,29 +24,45 @@ export const FADE = { duration: 0.2, ease: "linear" } as const;
 
 /**
  * The motion vocabulary (designs/2026-12-05-design-palette.md, D3): one set of numbers for every
- * part. `tailwind.css` holds the same values as `--ui-motion-*`; motion.test.ts checks they match.
- * Blur stays at 4 px or less and never on a full-screen layer (FR-8).
+ * part. The numbers live in `tune.json` as Granule knobs (vireo/designs/2026-12-06-studio.md);
+ * `tune.css` holds the CSS half as `--ui-motion-*`. A live value from the Granule page updates
+ * this object in place, so the next animation uses it. Blur stays small (FR-8).
  */
+const m = (key: string) => tuned(`motion.${key}`);
 export const MOTION = {
   /** pointer-down on anything pressable (MV-13) */
-  press: { scale: 0.97, cardScale: 0.985, ms: 100 },
+  press: { scale: m("press.scale"), cardScale: m("press.cardScale"), ms: m("press.ms") },
   /** content that arrives because of an act or new data */
-  enter: { y: 6, blur: 4, ms: 200 },
+  enter: { y: m("enter.y"), blur: m("enter.blur"), ms: m("enter.ms") },
   /** agent text landing in a thread: slow enough to see (turn peeks reference, 520 ms) */
-  arrive: { y: 4, blur: 4, ms: 480 },
+  arrive: { y: m("arrive.y"), blur: m("arrive.blur"), ms: m("arrive.ms") },
   /** the same content leaving: quicker, a hair up (MO-7) */
-  exit: { y: -4, blur: 2, ms: 120 },
+  exit: { y: m("exit.y"), blur: m("exit.blur"), ms: m("exit.ms") },
   /** a value or label changing in place: blur hides the overlap (MV-17) */
-  swap: { blur: 2, scale: 0.97, outMs: 100, inMs: 160 },
+  swap: {
+    blur: m("swap.blur"),
+    scale: m("swap.scale"),
+    outMs: m("swap.outMs"),
+    inMs: m("swap.inMs"),
+  },
   /** a popover, toast or picked chip, from its trigger (MV-12, MV-14) */
-  pop: { scale: 0.93, blur: 3, ms: 180, bounce: 0.15 },
+  pop: { scale: m("pop.scale"), blur: m("pop.blur"), ms: m("pop.ms"), bounce: m("pop.bounce") },
   /** a list's other items closing the gap */
-  settle: { ms: 300 },
+  settle: { ms: m("settle.ms") },
   /** side panel and sheets: no blur on a big surface */
-  panel: { openMs: 280, closeMs: 200 },
+  panel: { openMs: m("panel.openMs"), closeMs: m("panel.closeMs") },
   /** reduced motion keeps this fade so feedback stays (MO-27) */
-  lessMs: 120,
-} as const;
+  lessMs: m("lessMs"),
+};
+
+onTune((key, value) => {
+  const path = key.split(".");
+  if (path.shift() !== "motion") return;
+  const last = path.pop();
+  let at: Record<string, unknown> = MOTION;
+  for (const p of path) at = at[p] as Record<string, unknown>;
+  if (last && typeof at?.[last] === "number") at[last] = value;
+});
 
 const s = (ms: number) => ms / 1000;
 const blur = (px: number) => `blur(${px}px)`;

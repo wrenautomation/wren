@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AnimatePresence, motion } from "motion/react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button, Tag } from "./controls.js";
 import { Appear, EASE, LEAVE, Leaves, MOTION, popProps, Swap, useStill } from "./motion.js";
 
@@ -245,6 +245,83 @@ export const Panel: Story = {
           </AnimatePresence>
         </div>
       </Stage>
+    );
+  },
+};
+
+const TUNE_LINES = [
+  "Read the 34 drafts and found the offer line in 29.",
+  "Five open with a question instead; I left those.",
+  "Want the same line at the top of all 34?",
+];
+const TUNE_WORDS = ["Drafting", "Checking", "Sending", "Done"];
+
+/**
+ * Granule's first part (vireo/designs/2026-12-06-studio.md): every token plays on a loop, so a knob
+ * you drag shows on the next beat with no click. The beat waits for the slowest entrance.
+ */
+export const Tune: Story = {
+  name: "Tune (loop)",
+  render: () => {
+    const still = useStill();
+    const [beat, setBeat] = useState(0);
+    useEffect(() => {
+      let t: ReturnType<typeof setTimeout>;
+      // re-read each beat: a live knob changes the wait too
+      const next = () => {
+        t = setTimeout(
+          () => {
+            setBeat((b) => b + 1);
+            next();
+          },
+          Math.max(1400, MOTION.arrive.ms + 2 * 80 + 900),
+        );
+      };
+      next();
+      return () => clearTimeout(t);
+    }, []);
+    const on = beat % 2 === 0;
+    return (
+      <section className="grid max-w-xl gap-5">
+        <Stage name="Arrive" numbers="agent text landing, 80 ms apart">
+          <div key={beat} className="grid gap-1.5 text-[14px] text-(--ui-ink)">
+            {TUNE_LINES.map((line, i) => (
+              <p key={line} className="ui-arrive m-0" style={{ animationDelay: `${i * 80}ms` }}>
+                {line}
+              </p>
+            ))}
+          </div>
+        </Stage>
+        <Stage
+          name="Enter, exit and swap"
+          numbers="the card comes and goes; the word swaps in place"
+        >
+          <p className="m-0 text-[14px] text-(--ui-ink-2)">
+            Status:{" "}
+            <Swap id={beat % TUNE_WORDS.length} className="font-semibold text-(--ui-ink)">
+              {TUNE_WORDS[beat % TUNE_WORDS.length]}
+            </Swap>
+          </p>
+          <Appear
+            show={on}
+            className="grid gap-1 rounded-(--ui-radius-panel) bg-(--ui-paper) p-4 shadow-(--ui-raise)"
+          >
+            <b className="font-semibold text-[14px]">Put the offer in all 34 drafts.</b>
+            <span className="text-(--ui-ink-3) text-[13px]">
+              29 have it; 5 open with a question.
+            </span>
+          </Appear>
+        </Stage>
+        <Stage name="Pop" numbers="a toast or picked chip from its trigger">
+          <AnimatePresence initial={false}>
+            {on ? (
+              <motion.span key="chip" className="justify-self-start" {...popProps(still)}>
+                <Tag tone="accent">Picked</Tag>
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
+        </Stage>
+      </section>
     );
   },
 };

@@ -17,6 +17,8 @@
 @import "@fontsource-variable/schibsted-grotesk";
 /* Streamdown (agent-thread.tsx): its fade-in keyframes, and the classes its blocks carry. */
 @import "streamdown/styles.css";
+/* Granule knobs: --ui-motion-* and later ones, made from ../tune.json; never edit by hand */
+@import "./tune.css";
 @source "./";
 @source "../node_modules/streamdown/dist/*.js";
 
@@ -70,20 +72,7 @@
   --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ui-spring: cubic-bezier(0.2, 0.9, 0.25, 1.12); /* things you press or open */
   --ui-leave: cubic-bezier(0.32, 0.72, 0, 1); /* things that go: quicker than they came */
-  /* The motion vocabulary: the same numbers as MOTION in motion.tsx (motion.test.ts checks). */
-  --ui-motion-press-scale: 0.97;
-  --ui-motion-press: 100ms;
-  --ui-motion-enter-y: 6px;
-  --ui-motion-enter-blur: 4px;
-  --ui-motion-enter: 200ms;
-  --ui-motion-arrive-y: 4px;
-  --ui-motion-arrive-blur: 4px;
-  --ui-motion-arrive: 480ms;
-  --ui-motion-exit-blur: 2px;
-  --ui-motion-exit: 120ms;
-  --ui-motion-swap-blur: 2px;
-  --ui-motion-swap-in: 160ms;
-  --ui-motion-swap-out: 100ms;
+  /* The motion vocabulary (--ui-motion-*) lives in tune.css, made from tune.json (Granule). */
   --ui-backdrop: none; /* image layers behind the window: the glass's wall (withGlass) */
   --ui-grain: 0; /* film grain over everything, 0 to 0.2; drawn only under [data-grain] */
   --ui-lift:

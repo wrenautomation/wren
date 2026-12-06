@@ -8,6 +8,7 @@
 import { HttpResponse, http, ws } from "msw";
 import { HTTP, RELAY, type SetupInfo } from "../modules/agent/connect.js";
 import CONTEXT from "./data/agent/context.json";
+import { TUNE_DEMO } from "./data/granule.js";
 
 type Frame = Record<string, unknown> & { type?: string };
 export interface TapeLine {
@@ -124,6 +125,17 @@ export function fakeRelay({ tape, library = [], setups, stored = [], gap = 400 }
     http.get(`${HTTP}/s/:setup/context`, () => HttpResponse.json(CONTEXT)),
     http.get(`${HTTP}/s/:setup/commands`, () => HttpResponse.json(listed ?? [])),
     http.get(`${HTTP}/s/:setup/file`, () => new HttpResponse(null, { status: 404 })),
+    http.get(`${HTTP}/s/:setup/tune`, () => HttpResponse.json(TUNE_DEMO)),
+    http.post(`${HTTP}/s/:setup/tune`, async ({ request }) => {
+      const { key, value } = (await request.json()) as { key: string; value: number };
+      const k = TUNE_DEMO.knobs[key];
+      if (!k) return HttpResponse.json({ error: `no knob ${key}` }, { status: 400 });
+      const { prev: _, why: __, ...rest } = k;
+      return HttpResponse.json({
+        key,
+        knob: { ...rest, value, by: "william", at: new Date().toISOString() },
+      });
+    }),
     link.addEventListener("connection", ({ client }) => {
       const turns = turnsOf(tape);
       let now = 0;

@@ -71,6 +71,24 @@ export async function relayPost<T>(path: string, token: string, body: Blob): Pro
 }
 
 export const relaySetups = () => relayGet<SetupInfo[]>("/setups");
+
+/** Granule knobs: a `tune.json` on this Mac, by path from the workspace root (the relay's tune route). */
+export const relayTune = <T>(setup: string, token: string, path: string) =>
+  relayGet<T>(`/s/${encodeURIComponent(setup)}/tune?path=${encodeURIComponent(path)}`, token);
+
+/** Set one knob as the person; a refusal (out of range, no such knob) comes back as its sentence. */
+export const relayTuneSet = <T>(
+  setup: string,
+  token: string,
+  path: string,
+  key: string,
+  value: number,
+) =>
+  relayPost<T>(
+    `/s/${encodeURIComponent(setup)}/tune?path=${encodeURIComponent(path)}`,
+    token,
+    new Blob([JSON.stringify({ key, value })], { type: "application/json" }),
+  );
 /** An image or video on the relay's Mac, by the path the chat names; the relay checks the folder. */
 export async function relayFile(setup: string, token: string, path: string): Promise<Blob> {
   const res = await fetch(

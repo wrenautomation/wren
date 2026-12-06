@@ -2,35 +2,32 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MOTION } from "./motion.js";
+import { TUNE } from "./tune.js";
 
-// tailwind.css holds the same numbers as MOTION for CSS-only parts (designs/2026-12-05-design-palette.md, D2)
-const css = readFileSync(new URL("./tailwind.css", import.meta.url), "utf8");
+// tune.css is made from tune.json (the relay, `wren tune set`); CSS-only parts read it
+const css = readFileSync(new URL("./tune.css", import.meta.url), "utf8");
 const prop = (name: string) => {
-  const m = css.match(new RegExp(`--ui-motion-${name}:\\s*([0-9.]+)(ms|px)?;`));
-  if (!m) throw new Error(`--ui-motion-${name} missing in tailwind.css`);
+  const m = css.match(new RegExp(`${name}:\\s*(-?[0-9.]+)(ms|px)?;`));
+  if (!m) throw new Error(`${name} missing in tune.css`);
   return Number(m[1]);
 };
 
 describe("motion numbers", () => {
-  it("CSS and MOTION agree", () => {
-    expect(prop("press-scale")).toBe(MOTION.press.scale);
-    expect(prop("press")).toBe(MOTION.press.ms);
-    expect(prop("enter-y")).toBe(MOTION.enter.y);
-    expect(prop("enter-blur")).toBe(MOTION.enter.blur);
-    expect(prop("enter")).toBe(MOTION.enter.ms);
-    expect(prop("arrive-y")).toBe(MOTION.arrive.y);
-    expect(prop("arrive-blur")).toBe(MOTION.arrive.blur);
-    expect(prop("arrive")).toBe(MOTION.arrive.ms);
-    expect(prop("exit-blur")).toBe(MOTION.exit.blur);
-    expect(prop("exit")).toBe(MOTION.exit.ms);
-    expect(prop("swap-blur")).toBe(MOTION.swap.blur);
-    expect(prop("swap-in")).toBe(MOTION.swap.inMs);
-    expect(prop("swap-out")).toBe(MOTION.swap.outMs);
+  it("tune.css matches tune.json, and every knob sits in its range", () => {
+    for (const [key, k] of Object.entries(TUNE.knobs)) {
+      if (k.css) expect(prop(k.css), key).toBe(k.value);
+      expect(k.value, key).toBeGreaterThanOrEqual(k.schema.minimum);
+      expect(k.value, key).toBeLessThanOrEqual(k.schema.maximum);
+    }
   });
 
-  it("blur stays small and exits beat entrances", () => {
-    for (const px of [MOTION.enter.blur, MOTION.exit.blur, MOTION.swap.blur, MOTION.pop.blur])
-      expect(px).toBeLessThanOrEqual(4);
+  it("MOTION reads tune.json", () => {
+    expect(MOTION.enter.blur).toBe(TUNE.knobs["motion.enter.blur"]?.value);
+    expect(MOTION.swap.inMs).toBe(TUNE.knobs["motion.swap.inMs"]?.value);
+    expect(MOTION.lessMs).toBe(TUNE.knobs["motion.lessMs"]?.value);
+  });
+
+  it("exits beat entrances (MO-7)", () => {
     expect(MOTION.exit.ms).toBeLessThan(MOTION.enter.ms);
     expect(MOTION.swap.outMs).toBeLessThan(MOTION.swap.inMs);
     expect(MOTION.panel.closeMs).toBeLessThan(MOTION.panel.openMs);

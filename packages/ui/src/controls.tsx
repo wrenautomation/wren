@@ -439,6 +439,7 @@ export function Range({
   max,
   step = 1,
   onChange,
+  onCommit,
   ends,
   disabled,
 }: {
@@ -448,6 +449,8 @@ export function Range({
   max: number;
   step?: number | undefined;
   onChange: (value: number) => void;
+  /** The drag ends (or a key step lands): the value to keep. */
+  onCommit?: ((value: number) => void) | undefined;
   /** The words under each end ("100", "All"); left out: the numbers. */
   ends?: readonly [ReactNode, ReactNode] | undefined;
   disabled?: boolean | undefined;
@@ -460,6 +463,7 @@ export function Range({
       step={step}
       disabled={disabled}
       onValueChange={(v) => onChange(v as number)}
+      onValueCommitted={onCommit ? (v) => onCommit(v as number) : undefined}
       className="grid gap-1.5"
     >
       <Slider.Control className="flex h-6 w-full touch-none items-center pointer-coarse:h-11">

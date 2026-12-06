@@ -122,6 +122,7 @@ export {
   Check,
   Checks,
   IconButton,
+  Range,
   Seg,
   Tag,
   type TagTone,
@@ -714,6 +715,16 @@ export {
   type TimelineSpec,
   TimelineSwitch,
 } from "./timeline.js";
+export {
+  applyTune,
+  listenForTune,
+  onTune,
+  TUNE,
+  type TuneFile,
+  type TuneKnob,
+  type TuneMessage,
+  tuned,
+} from "./tune.js";
 export {
   PLAY_MARK,
   PLAY_MARK_DENSE,
