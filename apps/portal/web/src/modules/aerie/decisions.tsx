@@ -182,7 +182,7 @@ export function DecisionsPage({ params }: PageProps) {
         />
       </div>
       {/* a new tab or state (loading, failed, empty, list) fades in; inside the list, cards move */}
-      <div key={`${open}:${kind}`} className="[animation:ui-fade_.15s_both]">
+      <div key={`${open}:${kind}`} className="[animation:ui-fade_var(--ui-motion-enter)_both]">
         {body}
       </div>
     </section>
@@ -309,13 +309,13 @@ function DecisionCard({
           </span>
         </p>
       ) : locked ? (
-        <div className="grid gap-1.5 text-[12.5px] text-(--ui-ink-2) [animation:ui-fade_.15s_both]">
+        <div className="grid gap-1.5 text-[12.5px] text-(--ui-ink-2) [animation:ui-fade_var(--ui-motion-enter)_both]">
           <span>
             Answers that move tasks wait for the switch.{" "}
             {d.options.length ? "Run the one you pick in the CLI:" : "Answer in the CLI:"}
           </span>
           {/* a new pick: the line fades to its new key */}
-          <div key={cli} className="[animation:ui-fade_.15s_both]">
+          <div key={cli} className="[animation:ui-fade_var(--ui-motion-enter)_both]">
             <Copyable text={`aerie decide ${d.id} ${cli ?? "<answer>"}`} />
           </div>
         </div>

@@ -161,7 +161,7 @@ function PinFace({ id, data, selected }: NodeProps<PinNode>) {
     <div
       data-pin={id}
       className={cn(
-        "size-full overflow-hidden rounded-(--ui-radius) [animation:ui-fade_.15s_both]",
+        "size-full overflow-hidden rounded-(--ui-radius) [animation:ui-fade_var(--ui-motion-enter)_both]",
         // hair edge: the shadow alone is lost on the dark ground
         selected || b.open === data.pin.id ? SELECTED : EDGE,
       )}
@@ -234,7 +234,7 @@ function NoteFace({ data, selected }: NodeProps<PinNode>) {
   return (
     <div
       className={cn(
-        "flex size-full flex-col rounded-(--ui-radius) bg-(--ui-paper) p-3 pt-5 shadow-[0_1px_2px_rgb(0_0_0/.06),0_4px_12px_rgb(0_0_0/.05)] [animation:ui-fade_.15s_both]",
+        "flex size-full flex-col rounded-(--ui-radius) bg-(--ui-paper) p-3 pt-5 shadow-[0_1px_2px_rgb(0_0_0/.06),0_4px_12px_rgb(0_0_0/.05)] [animation:ui-fade_var(--ui-motion-enter)_both]",
         selected ? SELECTED : EDGE,
       )}
     >
@@ -263,7 +263,7 @@ function FrameFace({ data, selected }: NodeProps<PinNode>) {
   return (
     <div
       className={cn(
-        "size-full rounded-[12px] bg-(--ui-fill) outline-1 outline-(--ui-hair) [animation:ui-fade_.15s_both]",
+        "size-full rounded-[12px] bg-(--ui-fill) outline-1 outline-(--ui-hair) [animation:ui-fade_var(--ui-motion-enter)_both]",
         selected && SELECTED,
       )}
     >

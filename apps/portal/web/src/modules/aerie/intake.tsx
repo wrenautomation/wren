@@ -131,7 +131,7 @@ export function IntakePage(_: PageProps) {
             {olderFailed && (
               <span
                 role="alert"
-                className="text-[13px] text-(--ui-bad) [animation:ui-fade_.15s_both]"
+                className="text-[13px] text-(--ui-bad) [animation:ui-fade_var(--ui-motion-enter)_both]"
               >
                 Older receipts didn't load.
               </span>
@@ -148,7 +148,7 @@ export function IntakePage(_: PageProps) {
       </h2>
       <Composer onFiled={(r) => setMine((m) => [r, ...m])} />
       {/* a new state (loading, failed, empty, list) fades in */}
-      <div key={kind} className="[animation:ui-fade_.15s_both]">
+      <div key={kind} className="[animation:ui-fade_var(--ui-motion-enter)_both]">
         {body}
       </div>
     </section>
@@ -273,7 +273,7 @@ function Composer({ onFiled }: { onFiled: (r: Receipt) => void }) {
             <p
               id="aerie-intake-failed"
               role="alert"
-              className="m-0 flex basis-full items-start gap-1.5 text-[13px] leading-[19px] wrap-anywhere text-(--ui-bad) [animation:ui-fade_.15s_both]"
+              className="m-0 flex basis-full items-start gap-1.5 text-[13px] leading-[19px] wrap-anywhere text-(--ui-bad) [animation:ui-fade_var(--ui-motion-enter)_both]"
             >
               <Icon name="warn" aria-hidden className="mt-[2px] size-3.5 shrink-0" />
               <span>{failed}</span>
@@ -322,7 +322,7 @@ function Pending({ words }: { words: string }) {
     <article
       aria-busy="true"
       aria-label="Filing"
-      className="grid gap-3 rounded-(--ui-radius) bg-(--ui-wash) p-4 [animation:ui-fade_.15s_both]"
+      className="grid gap-3 rounded-(--ui-radius) bg-(--ui-wash) p-4 [animation:ui-fade_var(--ui-motion-enter)_both]"
     >
       <header className="flex items-center gap-x-2 text-[13.5px] leading-[20px]">
         <span className="font-semibold text-(--ui-ink)">You</span>
@@ -392,7 +392,7 @@ function ReceiptCard({ r }: { r: Receipt }) {
       </header>
       <Words text={r.words} />
       {line && (
-        <div key={r.state} className="[animation:ui-fade_.15s_both]">
+        <div key={r.state} className="[animation:ui-fade_var(--ui-motion-enter)_both]">
           {line}
         </div>
       )}

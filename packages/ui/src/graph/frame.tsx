@@ -32,11 +32,13 @@ import {
   useState,
 } from "react";
 import { FULL_LAYER, type FullScreen, useFullScreen } from "../full-screen.js";
+import { MOTION } from "../motion.js";
 import { ZoomTools } from "../zoom/tools.js";
 
 const PAN_STEP = 80;
 const ZOOM = { min: 0.15, max: 2 };
-const EASE = { duration: 180 };
+// read at each call: a Granule tune lands without a reload
+const ease = () => ({ duration: MOTION.camera.ms });
 
 /** N: the graph's own node type, so its handlers keep their data type */
 interface FrameProps<N extends Node = Node> {
@@ -84,7 +86,7 @@ function Controls({
         // On a bare graph they show on hover or focus, so they never sit on a step.
         quiet &&
           !full.full &&
-          "opacity-0 transition-opacity duration-200 group-focus-within/frame:opacity-100 group-hover/frame:opacity-100",
+          "opacity-0 transition-opacity duration-(--ui-motion-state) group-focus-within/frame:opacity-100 group-hover/frame:opacity-100",
       )}
     >
       <ZoomTools
@@ -92,17 +94,17 @@ function Controls({
         full={full}
         onIn={() => {
           moved();
-          void rf.zoomIn(EASE);
+          void rf.zoomIn(ease());
         }}
         onOut={() => {
           moved();
-          void rf.zoomOut(EASE);
+          void rf.zoomOut(ease());
         }}
         onFit={() => {
           moved();
-          void rf.fitView({ padding: 0.08, ...EASE });
+          void rf.fitView({ padding: 0.08, ...ease() });
         }}
-        onRest={() => void rf.setViewport(rest, EASE)}
+        onRest={() => void rf.setViewport(rest, ease())}
       />
     </Panel>
   );
@@ -140,9 +142,9 @@ export function GraphFrame<N extends Node = Node>({
     const t = requestAnimationFrame(() => {
       if (full.full) {
         setMoved(true);
-        void r.fitView({ padding: 0.08, ...EASE });
+        void r.fitView({ padding: 0.08, ...ease() });
         box.current?.focus({ preventScroll: true });
-      } else void r.setViewport(rest, EASE);
+      } else void r.setViewport(rest, ease());
     });
     return () => cancelAnimationFrame(t);
   }, [full.settled]);
@@ -167,18 +169,18 @@ export function GraphFrame<N extends Node = Node>({
     if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
     const v = r.getViewport();
     const pan = (dx: number, dy: number) =>
-      void r.setViewport({ ...v, x: v.x + dx, y: v.y + dy }, EASE);
+      void r.setViewport({ ...v, x: v.x + dx, y: v.y + dy }, ease());
     const keys: Record<string, () => void> = {
       ArrowLeft: () => pan(PAN_STEP, 0),
       ArrowRight: () => pan(-PAN_STEP, 0),
       ArrowUp: () => pan(0, PAN_STEP),
       ArrowDown: () => pan(0, -PAN_STEP),
-      "+": () => void r.zoomIn(EASE),
-      "=": () => void r.zoomIn(EASE),
-      "-": () => void r.zoomOut(EASE),
-      f: () => void r.fitView({ padding: 0.08, ...EASE }),
-      F: () => void r.fitView({ padding: 0.08, ...EASE }),
-      "0": () => void r.setViewport(rest, EASE),
+      "+": () => void r.zoomIn(ease()),
+      "=": () => void r.zoomIn(ease()),
+      "-": () => void r.zoomOut(ease()),
+      f: () => void r.fitView({ padding: 0.08, ...ease() }),
+      F: () => void r.fitView({ padding: 0.08, ...ease() }),
+      "0": () => void r.setViewport(rest, ease()),
     };
     const run = keys[e.key];
     if (!run) return;
@@ -198,7 +200,10 @@ export function GraphFrame<N extends Node = Node>({
         !bare && "bg-(--ui-graph)",
         !bare && !flush && "border border-(--ui-hair)",
         className,
-        full.full && [FULL_LAYER, "animate-[ui-fade_0.16s_var(--ui-ease)] bg-(--ui-graph)"],
+        full.full && [
+          FULL_LAYER,
+          "animate-[ui-fade_var(--ui-motion-enter)_var(--ui-ease)] bg-(--ui-graph)",
+        ],
       )}
       data-full={full.full || undefined}
       style={full.full ? undefined : { height }}

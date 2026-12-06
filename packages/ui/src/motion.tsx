@@ -87,6 +87,12 @@ export const MOTION = {
   settle: { ms: m("settle.ms") },
   /** side panel and sheets: no blur on a big surface */
   panel: { openMs: m("panel.openMs"), closeMs: m("panel.closeMs") },
+  /** the agent door flying between the corner and the panel head */
+  flight: { ms: m("flight.ms") },
+  /** a graph's pan, zoom and fit */
+  camera: { ms: m("camera.ms") },
+  /** hover, colour and fill changes (`--ui-motion-state`) */
+  state: { ms: m("state.ms") },
   /** reduced motion keeps this fade so feedback stays (MO-27) */
   lessMs: m("lessMs"),
 };

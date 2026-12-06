@@ -142,7 +142,7 @@ export function Thumb({ p, open, className }: { p: BoardPage; open: string; clas
     <a
       href={open}
       className={cx(
-        "relative block overflow-hidden rounded-(--ui-radius) bg-(--ui-hover) outline-offset-2 transition-[opacity] duration-150 ease-(--ui-ease) hover:opacity-85 focus-visible:outline-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none",
+        "relative block overflow-hidden rounded-(--ui-radius) bg-(--ui-hover) outline-offset-2 transition-[opacity] duration-(--ui-motion-state) ease-(--ui-ease) hover:opacity-85 focus-visible:outline-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none",
         className ?? "size-14",
       )}
     >
@@ -247,7 +247,7 @@ export function Wall({ pages, link }: { pages: readonly BoardPage[]; link: Link 
       </div>
       <ul aria-label="Pages read" className={cx("m-0 list-none p-0", GALLERY_DENSE)}>
         {cut.map((p) => (
-          <li key={p.s.id} className="min-w-0 [animation:ui-fade_.15s_both]">
+          <li key={p.s.id} className="min-w-0 [animation:ui-fade_var(--ui-motion-enter)_both]">
             <Tile r={p.r} canon={null} open={link({ open: `d:${p.s.id}` })} unscored={null} dense />
           </li>
         ))}
@@ -286,7 +286,7 @@ function ShareBar({
       <span className="h-1.5 overflow-hidden rounded-full bg-(--ui-hover)">
         <span
           className={cx(
-            "block h-full origin-left rounded-full transition-transform duration-300 ease-(--ui-ease) starting:scale-x-0 motion-reduce:transition-none",
+            "block h-full origin-left rounded-full transition-transform duration-(--ui-motion-morph) ease-(--ui-expo) starting:scale-x-0 motion-reduce:transition-none",
             strong ? "bg-(--chart-1)" : "bg-(--ui-ink-3)",
           )}
           style={{ width: `${p}%` }}

@@ -187,7 +187,7 @@ export function HistoryPage({ params }: PageProps) {
             {olderFailed && (
               <span
                 role="alert"
-                className="text-[13px] text-(--ui-bad) [animation:ui-fade_.15s_both]"
+                className="text-[13px] text-(--ui-bad) [animation:ui-fade_var(--ui-motion-enter)_both]"
               >
                 Older events didn't load.
               </span>
@@ -213,7 +213,7 @@ export function HistoryPage({ params }: PageProps) {
         />
       </div>
       {/* a new state (loading, failed, empty, no hits, list) fades in */}
-      <div key={kind} className="[animation:ui-fade_.15s_both]">
+      <div key={kind} className="[animation:ui-fade_var(--ui-motion-enter)_both]">
         {body}
       </div>
     </section>

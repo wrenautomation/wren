@@ -478,7 +478,7 @@ export function Explorer(p: ExplorerProps) {
       >
         <div
           key={`${view}:${asked ? "find" : "body"}`}
-          className="flex min-h-0 min-w-0 flex-1 transition-opacity duration-150 ease-out starting:opacity-0"
+          className="flex min-h-0 min-w-0 flex-1 transition-opacity duration-(--ui-motion-enter) ease-out starting:opacity-0"
         >
           {body}
         </div>
@@ -600,13 +600,13 @@ function CopyLink({ href }: { href: string }) {
       type="button"
       aria-label={copied ? "Link copied" : "Copy link"}
       onClick={() => copy(new URL(href, location.href).href)}
-      className="relative grid size-8 flex-none cursor-pointer place-items-center rounded-[8px] border-0 bg-transparent text-(--ui-ink-2) transition-[background-color,color] duration-150 hover:bg-(--ui-fill) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus)"
+      className="relative grid size-8 flex-none cursor-pointer place-items-center rounded-[8px] border-0 bg-transparent text-(--ui-ink-2) transition-[background-color,color] duration-(--ui-motion-state) hover:bg-(--ui-fill) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus)"
     >
       <Icon
         name="link"
         size={15}
         className={cn(
-          "col-start-1 row-start-1 transition-opacity duration-150",
+          "col-start-1 row-start-1 transition-opacity duration-(--ui-motion-state)",
           copied && "opacity-0",
         )}
       />
@@ -614,7 +614,7 @@ function CopyLink({ href }: { href: string }) {
         name="check"
         size={15}
         className={cn(
-          "col-start-1 row-start-1 text-(--ui-good) transition-opacity duration-150",
+          "col-start-1 row-start-1 text-(--ui-good) transition-opacity duration-(--ui-motion-state)",
           !copied && "opacity-0",
         )}
       />

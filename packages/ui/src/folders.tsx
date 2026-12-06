@@ -127,7 +127,7 @@ export function UnfiledDrop({
     <div
       {...drop}
       className={cn(
-        "rounded-[10px] transition-[background-color,box-shadow] duration-150 data-over:bg-(--ui-accent-tint) data-over:shadow-[inset_0_0_0_1px_var(--ui-link)]",
+        "rounded-[10px] transition-[background-color,box-shadow] duration-(--ui-motion-state) data-over:bg-(--ui-accent-tint) data-over:shadow-[inset_0_0_0_1px_var(--ui-link)]",
         className,
       )}
     >
@@ -173,7 +173,7 @@ const MENU_ITEM =
   "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-(--ui-radius) py-1.5 pointer-coarse:min-h-11 border-0 bg-transparent px-2 text-left text-[13px] text-(--ui-ink) hover:bg-(--ui-hover) focus-visible:bg-(--ui-hover) focus-visible:outline-none disabled:cursor-default disabled:opacity-50";
 
 const MORE_BUTTON =
-  "inline-grid size-7 flex-none cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent text-(--ui-ink-3) transition-[background-color,color,opacity] duration-150 hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus) data-[popup-open]:bg-(--ui-hover) data-[popup-open]:text-(--ui-ink) pointer-coarse:size-9";
+  "inline-grid size-7 flex-none cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent text-(--ui-ink-3) transition-[background-color,color,opacity] duration-(--ui-motion-state) hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus) data-[popup-open]:bg-(--ui-hover) data-[popup-open]:text-(--ui-ink) pointer-coarse:size-9";
 
 /** Folders to pick from, indented by depth; the current one checked. */
 function FolderPicks({
@@ -676,7 +676,7 @@ export function FolderTree<T>({
         <button
           type="button"
           onClick={() => make(null)}
-          className="flex cursor-pointer items-center gap-2 rounded-[8px] border-0 bg-transparent py-2 pr-2.5 pl-3 text-left text-[13px] text-(--ui-ink-3) transition-[background-color,color] duration-150 hover:bg-(--ui-fill) hover:text-(--ui-ink)"
+          className="flex cursor-pointer items-center gap-2 rounded-[8px] border-0 bg-transparent py-2 pr-2.5 pl-3 text-left text-[13px] text-(--ui-ink-3) transition-[background-color,color] duration-(--ui-motion-state) hover:bg-(--ui-fill) hover:text-(--ui-ink)"
         >
           <Icon name="folder" size={15} className="flex-none" />
           Group {noun(2)} in folders
@@ -693,7 +693,7 @@ export function FoldChevron({ open }: { open: boolean }) {
       name="right"
       size={12}
       className={cn(
-        "flex-none text-(--ui-ink-3) transition-transform duration-200 ease-(--ui-ease) motion-reduce:transition-none",
+        "flex-none text-(--ui-ink-3) transition-transform duration-(--ui-motion-morph) ease-(--ui-expo) motion-reduce:transition-none",
         open && "rotate-90",
       )}
     />
@@ -728,7 +728,7 @@ function FolderRow({
         e.dataTransfer.setData(FOLDER_TYPE, String(f.id));
         e.dataTransfer.effectAllowed = "move";
       }}
-      className="group/folder flex items-center gap-1 rounded-[8px] pr-1 transition-[background-color,box-shadow] duration-150 hover:bg-(--ui-fill) data-over:bg-(--ui-accent-tint) data-over:shadow-[inset_0_0_0_1px_var(--ui-link)]"
+      className="group/folder flex items-center gap-1 rounded-[8px] pr-1 transition-[background-color,box-shadow] duration-(--ui-motion-state) hover:bg-(--ui-fill) data-over:bg-(--ui-accent-tint) data-over:shadow-[inset_0_0_0_1px_var(--ui-link)]"
     >
       <button
         type="button"

@@ -481,7 +481,7 @@ function PosterGrid({
 }
 
 const SWAP =
-  "absolute transition-opacity duration-120 ease-(--ui-ease) motion-reduce:transition-none";
+  "absolute transition-opacity duration-(--ui-motion-state) ease-(--ui-ease) motion-reduce:transition-none";
 
 /** A clip's place in the batch: the full view opens there. */
 type Place = { id: number; t: number; play: boolean };
@@ -574,7 +574,7 @@ function Tile({
     <li
       className={cx(
         TILE,
-        "group/tile relative flex min-w-0 flex-col transition-shadow duration-120 ease-(--ui-ease)",
+        "group/tile relative flex min-w-0 flex-col transition-shadow duration-(--ui-motion-state) ease-(--ui-ease)",
         "hover:shadow-[0_0_0_1px_var(--ui-ink-3),var(--ui-raise)]",
         "has-[[data-main]:focus-visible]:outline-2 has-[[data-main]:focus-visible]:outline-offset-2 has-[[data-main]:focus-visible]:outline-(--ui-focus)",
       )}
@@ -614,7 +614,7 @@ function Tile({
               playsInline
               preload={together ? "metadata" : "none"}
               className={cx(
-                "absolute inset-0 block size-full object-contain transition-opacity duration-120 ease-(--ui-ease) motion-reduce:transition-none",
+                "absolute inset-0 block size-full object-contain transition-opacity duration-(--ui-motion-state) ease-(--ui-ease) motion-reduce:transition-none",
                 started ? "opacity-100" : "opacity-0",
               )}
               onPlay={(e) => {
@@ -672,7 +672,7 @@ function Tile({
                 aria-keyshortcuts="K"
                 className={cx(
                   "group pointer-events-auto absolute inset-0 m-auto size-fit cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none",
-                  "transition-opacity duration-160 ease-(--ui-ease) motion-reduce:transition-none",
+                  "transition-opacity duration-(--ui-motion-state) ease-(--ui-ease) motion-reduce:transition-none",
                   aside,
                 )}
                 onClick={toggle}
@@ -703,7 +703,7 @@ function Tile({
                 <span
                   className={cx(
                     "pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-linear-to-t from-black/70 via-black/30 to-transparent px-2 pt-8 pb-1.5",
-                    "transition-opacity duration-160 ease-(--ui-ease) motion-reduce:transition-none",
+                    "transition-opacity duration-(--ui-motion-state) ease-(--ui-ease) motion-reduce:transition-none",
                     aside,
                   )}
                 >
@@ -726,7 +726,7 @@ function Tile({
                     <button
                       type="button"
                       aria-label={quiet ? "Sound on" : "Mute"}
-                      className="-mr-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white transition-colors duration-120 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white pointer-coarse:size-11"
+                      className="-mr-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white transition-colors duration-(--ui-motion-state) hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white pointer-coarse:size-11"
                       onClick={() => setQuiet(!quiet)}
                     >
                       <Icon name={quiet ? "muted" : "sound"} size={16} />

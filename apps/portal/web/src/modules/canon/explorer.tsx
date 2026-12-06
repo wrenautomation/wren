@@ -369,7 +369,7 @@ function TopicSummary({ t, view }: { t: TopicWhole; view: ExplorerView }) {
               <a
                 href={explorerHref(`${ROOT}/references/${r.id}`, view)}
                 aria-label={r.title}
-                className="block transition-opacity duration-150 hover:opacity-90"
+                className="block transition-opacity duration-(--ui-motion-state) hover:opacity-90"
               >
                 <Poster r={r} />
               </a>

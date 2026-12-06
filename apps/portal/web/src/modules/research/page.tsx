@@ -669,7 +669,7 @@ function References({
             {picks.flatMap(({ pick: p, d, r }) => {
               if (!p) return [];
               return (
-                <li key={p.id} className="min-w-0 [animation:ui-fade_.15s_both]">
+                <li key={p.id} className="min-w-0 [animation:ui-fade_var(--ui-motion-enter)_both]">
                   <Tile
                     r={r}
                     canon={null}

@@ -220,7 +220,7 @@ export function Tile({
           // a text post fills the frame with its words; the panel opens the rest
           <p
             className={cn(
-              "m-0 h-full overflow-hidden leading-[1.45] whitespace-pre-line wrap-anywhere text-(--ui-ink) [animation:ui-fade_.15s_both] [mask-image:linear-gradient(#000_75%,transparent)]",
+              "m-0 h-full overflow-hidden leading-[1.45] whitespace-pre-line wrap-anywhere text-(--ui-ink) [animation:ui-fade_var(--ui-motion-enter)_both] [mask-image:linear-gradient(#000_75%,transparent)]",
               dense ? "p-2 text-[12px]" : "p-3 text-[13.5px]",
               !!cover && "pr-9",
               corner && "pt-10",

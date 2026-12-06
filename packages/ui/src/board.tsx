@@ -43,7 +43,7 @@ import {
 import { Skeleton } from "./components/ui/skeleton.js";
 import { CHIP } from "./filter-bar.js";
 import { Icon } from "./icons.js";
-import { RollingNumber } from "./motion.js";
+import { MOTION, RollingNumber } from "./motion.js";
 import { Pill } from "./rows.js";
 import { TabBar } from "./tab-bar.js";
 import { scrollerOf, useLines } from "./table.js";
@@ -129,14 +129,14 @@ const LANE_W = 288;
 const STRIP_W = 44;
 /** least height a wide board keeps when the window is short: the page scrolls past it */
 const LEAST = 420;
-const FADE = "animate-[ui-fade_150ms_var(--ui-ease)] motion-reduce:animate-none";
+const FADE = "animate-[ui-fade_var(--ui-motion-enter)_var(--ui-ease)] motion-reduce:animate-none";
 // DESIGN.md cards: the panel's corners, paper, raise; one hover signal (a fill)
 const CARD =
-  "group/card block rounded-(--ui-radius-panel) bg-(--ui-paper) p-3 text-(--ui-ink) no-underline shadow-(--ui-raise) transition-[background-color,opacity] duration-150 ease-(--ui-ease) hover:bg-[color-mix(in_srgb,var(--ui-link)_4%,var(--ui-paper))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none";
+  "group/card block rounded-(--ui-radius-panel) bg-(--ui-paper) p-3 text-(--ui-ink) no-underline shadow-(--ui-raise) transition-[background-color,opacity] duration-(--ui-motion-state) ease-(--ui-ease) hover:bg-[color-mix(in_srgb,var(--ui-link)_4%,var(--ui-paper))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus) motion-reduce:transition-none";
 const CARD_OPEN = "bg-[color-mix(in_srgb,var(--ui-ink)_5%,var(--ui-paper))]!";
 // wide: shows on the card's hover and focus within; a coarse pointer has no hover, so always
 const MOVE =
-  "absolute top-2 right-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-3) opacity-0 transition-opacity duration-150 ease-(--ui-ease) group-hover/card:opacity-100 group-focus-within/card:opacity-100 hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--ui-focus) data-popup-open:opacity-100 data-popup-open:bg-(--ui-hover) disabled:cursor-default pointer-coarse:opacity-100 pointer-coarse:size-11 pointer-coarse:top-0 pointer-coarse:right-0 motion-reduce:transition-none";
+  "absolute top-2 right-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-3) opacity-0 transition-opacity duration-(--ui-motion-state) ease-(--ui-ease) group-hover/card:opacity-100 group-focus-within/card:opacity-100 hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--ui-focus) data-popup-open:opacity-100 data-popup-open:bg-(--ui-hover) disabled:cursor-default pointer-coarse:opacity-100 pointer-coarse:size-11 pointer-coarse:top-0 pointer-coarse:right-0 motion-reduce:transition-none";
 const arrival = (id: string, lane: string) => `${id}\u0000${lane}`;
 
 /** a plain click opens in place; a modified one keeps the link's own way (new tab, window) */
@@ -261,7 +261,7 @@ function Card<T>({
         { transform: "none" },
         { transform: `translate(${r.left - flight.left}px, ${r.top - flight.top}px)` },
       ],
-      { duration: 220, easing },
+      { duration: MOTION.settle.ms, easing },
     );
     fly.onfinish = () => {
       copy.remove();
@@ -355,7 +355,7 @@ function useFlip<T>(list: HTMLUListElement | null, cards: BoardCard<T>[]) {
       for (const a of running) a.cancel();
       if (from === top) continue;
       li.animate([{ transform: `translateY(${from - top}px)` }, { transform: "none" }], {
-        duration: 200,
+        duration: MOTION.settle.ms,
         easing,
       });
     }
@@ -516,7 +516,7 @@ function Lane<T>({
       className={cn(
         // open: ends at its last card, up to the board's height (v116); shut: the whole strip
         shut ? "h-full" : "max-h-full self-start",
-        "flex flex-none flex-col rounded-(--ui-radius-panel) transition-[width,background-color,box-shadow] duration-200 ease-(--ui-ease) data-over:bg-[color-mix(in_srgb,var(--ui-active)_8%,transparent)] data-over:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ui-active)_55%,transparent)] motion-reduce:transition-none",
+        "flex flex-none flex-col rounded-(--ui-radius-panel) transition-[width,background-color,box-shadow] duration-(--ui-motion-state) ease-(--ui-ease) data-over:bg-[color-mix(in_srgb,var(--ui-active)_8%,transparent)] data-over:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--ui-active)_55%,transparent)] motion-reduce:transition-none",
         !lane.color && WELL,
       )}
     >

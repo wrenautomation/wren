@@ -59,6 +59,23 @@
       "css": "--ui-motion-press",
       "by": "agent"
     },
+    "motion.state.ms": {
+      "value": 150,
+      "start": 150,
+      "schema": {
+        "type": "number",
+        "minimum": 60,
+        "maximum": 400,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "State change",
+      "css": "--ui-motion-state",
+      "by": "agent",
+      "why": "hover, colour and fill changes; was a literal 150 to 300 ms per part (WA-1610)",
+      "at": "2026-12-06T21:36:46.889Z"
+    },
     "motion.enter.y": {
       "value": 6,
       "start": 6,
@@ -376,10 +393,13 @@
       "unit": "ms",
       "label": "Time",
       "group": "Settle",
-      "by": "agent"
+      "by": "agent",
+      "css": "--ui-motion-settle",
+      "at": "2026-12-06T21:37:44.223Z",
+      "why": "now a CSS var too: ui-rise reads it (WA-1610)"
     },
     "motion.panel.openMs": {
-      "value": 280,
+      "value": 160,
       "start": 280,
       "schema": {
         "type": "number",
@@ -390,10 +410,12 @@
       "unit": "ms",
       "label": "Open time",
       "group": "Panel",
-      "by": "agent"
+      "by": "agent",
+      "at": "2026-12-06T21:38:38.219Z",
+      "why": "the side panel's live value: opened many times a day, so short and near (redesign D3); the panel now reads this knob (WA-1610)"
     },
     "motion.panel.closeMs": {
-      "value": 200,
+      "value": 140,
       "start": 200,
       "schema": {
         "type": "number",
@@ -404,7 +426,41 @@
       "unit": "ms",
       "label": "Close time",
       "group": "Panel",
-      "by": "agent"
+      "by": "agent",
+      "at": "2026-12-06T21:38:54.552Z",
+      "why": "the side panel's live value: opened many times a day, so short and near (redesign D3); the panel now reads this knob (WA-1610)"
+    },
+    "motion.flight.ms": {
+      "value": 280,
+      "start": 280,
+      "schema": {
+        "type": "number",
+        "minimum": 120,
+        "maximum": 800,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Door flight",
+      "css": "--ui-motion-flight",
+      "by": "agent",
+      "why": "the agent door's flight (WA-1469); was a literal (WA-1610)",
+      "at": "2026-12-06T21:39:04.950Z"
+    },
+    "motion.camera.ms": {
+      "value": 180,
+      "start": 180,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 600,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Graph camera",
+      "by": "agent",
+      "why": "pan, zoom and fit on a graph; keys move it often, so short (MV-1); was a literal (WA-1610)"
     },
     "motion.hint.delayMs": {
       "value": 850,

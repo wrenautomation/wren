@@ -344,8 +344,8 @@
     text-decoration-color: var(--ui-ink-3);
     text-underline-offset: 0.24em;
     transition:
-      text-decoration-color 0.2s var(--ui-ease),
-      color 0.2s var(--ui-ease);
+      text-decoration-color var(--ui-motion-state) var(--ui-ease),
+      color var(--ui-motion-state) var(--ui-ease);
   }
   a:hover {
     text-decoration-color: currentColor;
@@ -398,9 +398,9 @@
     box-shadow: inset 0 0 0 1.6px var(--ui-ink-3);
     cursor: pointer;
     transition:
-      background-color 0.2s,
-      box-shadow 0.2s,
-      transform 0.3s var(--ui-spring);
+      background-color var(--ui-motion-state) var(--ui-ease),
+      box-shadow var(--ui-motion-state) var(--ui-ease),
+      transform var(--ui-motion-confirm) var(--ui-spring);
   }
   input[type="checkbox"]::before {
     content: "";
@@ -414,7 +414,7 @@
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 5' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E")
       center / contain no-repeat;
     clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.3s var(--ui-ease) 0.05s;
+    transition: clip-path var(--ui-motion-confirm) var(--ui-ease) 0.05s;
   }
   input[type="checkbox"]:checked,
   input[type="checkbox"]:indeterminate {
@@ -644,7 +644,7 @@
 /* Something new rises in: the fold line of Steps, a changed number (fades in once, never counts). */
 /* where a person's call lands in an agent turn: an accent wash that fades */
 .ui-rise {
-  animation: ui-rise 0.35s var(--ui-ease) both;
+  animation: ui-rise var(--ui-motion-settle) var(--ui-ease) both;
 }
 @keyframes ui-rise {
   from {
@@ -661,10 +661,10 @@
 /* Steps (steps.tsx). The status line cross-fades: the old line goes up and out, the new one
    comes up and in. A card folds down into place; a done step's cards stack into a deck. */
 .ui-status > [data-out] {
-  animation: ui-status-out 0.22s var(--ui-ease) forwards;
+  animation: ui-status-out var(--ui-motion-swap-out) var(--ui-leave) forwards;
 }
 .ui-status > [data-in] {
-  animation: ui-status-in 0.22s var(--ui-ease) both;
+  animation: ui-status-in var(--ui-motion-swap-in) var(--ui-ease) both;
 }
 @keyframes ui-status-out {
   to {
@@ -689,17 +689,17 @@
 .ui-card {
   margin: 0 5px 4px 0;
   transform-origin: 50% 0;
-  animation: ui-card-fold 0.55s var(--ui-ease) both;
+  animation: ui-card-fold var(--ui-motion-arrive) var(--ui-ease) both;
   transition:
-    margin 0.4s var(--ui-ease),
-    padding 0.4s var(--ui-ease);
+    margin var(--ui-motion-morph) var(--ui-expo),
+    padding var(--ui-motion-morph) var(--ui-expo);
 }
 .ui-card > em {
   max-width: 140px;
   overflow: hidden;
   transition:
-    max-width 0.4s var(--ui-ease),
-    opacity 0.3s;
+    max-width var(--ui-motion-morph) var(--ui-expo),
+    opacity var(--ui-motion-enter) var(--ui-ease);
 }
 .ui-cards[data-stack] > .ui-card {
   margin-right: -9px;
@@ -714,7 +714,7 @@
   font-size: 11.5px;
   color: var(--ui-ink-3);
   opacity: 0;
-  transition: opacity 0.3s 0.3s;
+  transition: opacity var(--ui-motion-enter) var(--ui-ease) 0.3s;
 }
 .ui-cards[data-stack] > .ui-cards-count {
   opacity: 1;
@@ -852,13 +852,13 @@
   justify-content: center;
   gap: inherit;
   transition:
-    opacity 0.2s,
-    transform 0.3s var(--ui-spring);
+    opacity var(--ui-motion-swap-in) var(--ui-ease),
+    transform var(--ui-motion-swap-in) var(--ui-spring);
 }
 .ui-act > .ui-act-lb {
   transition:
-    opacity 0.2s,
-    transform 0.3s var(--ui-ease);
+    opacity var(--ui-motion-swap-in) var(--ui-ease),
+    transform var(--ui-motion-swap-in) var(--ui-ease);
 }
 .ui-act > .ui-act-ok {
   opacity: 0;
@@ -878,7 +878,7 @@
   top: 50%;
   transform: translateY(-50%);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity var(--ui-motion-state) var(--ui-ease);
   line-height: 0;
 }
 .ui-act > .ui-act-ring .ui-busy {
@@ -938,15 +938,15 @@
 /* Rows to cards and back (card-grid.tsx `swapForm`): each row on screen moves into its card.
    Only while the switch runs, so no other page change takes this timing. */
 html[data-morph="cards"]::view-transition-group(*) {
-  animation-duration: 260ms;
-  animation-timing-function: var(--ui-ease);
+  animation-duration: var(--ui-motion-morph);
+  animation-timing-function: var(--ui-expo);
 }
 html[data-morph="cards"]::view-transition-image-pair(*) {
   overflow: hidden;
 }
 html[data-morph="cards"]::view-transition-old(*),
 html[data-morph="cards"]::view-transition-new(*) {
-  animation-duration: 200ms;
+  animation-duration: var(--ui-motion-enter);
   height: 100%;
   object-fit: cover;
   object-position: left top;
@@ -991,7 +991,7 @@ html[data-morph="cards"]::view-transition-new(*) {
   animation: ui-img-shim 1.6s linear infinite;
 }
 .ui-img[data-img="in"] {
-  animation: ui-fade 0.2s ease-out;
+  animation: ui-fade var(--ui-motion-enter) var(--ui-ease);
 }
 @keyframes ui-img-shim {
   from {
@@ -1028,9 +1028,9 @@ html[data-morph="cards"]::view-transition-new(*) {
   border: 0;
   border-radius: var(--ui-radius);
   transition:
-    transform 0.45s var(--ui-spring),
-    opacity 0.2s,
-    height 0.4s var(--ui-ease);
+    transform var(--ui-motion-enter-rise) var(--ui-spring),
+    opacity var(--ui-motion-enter) var(--ui-ease),
+    height var(--ui-motion-morph) var(--ui-expo);
 }
 [data-sonner-toaster] [data-sonner-toast]:not([data-type="loading"]) [data-icon] {
   display: none;
@@ -1084,7 +1084,7 @@ html[data-morph="cards"]::view-transition-new(*) {
   text-decoration: none;
   /* over the pill (seg.tsx SegPill), which sits first in the row */
   position: relative;
-  transition: color 0.2s var(--ui-ease);
+  transition: color var(--ui-motion-morph) var(--ui-expo);
 }
 .ui-seg > :is(button, a):is([aria-pressed="true"], [aria-current="page"], [data-lit]) {
   color: var(--ui-ink);
@@ -1102,10 +1102,10 @@ html[data-morph="cards"]::view-transition-new(*) {
 }
 .ui-seg-pill[data-ready] {
   transition:
-    transform 0.3s var(--ui-spring),
-    width 0.3s var(--ui-spring),
-    height 0.3s var(--ui-spring),
-    opacity 0.2s var(--ui-ease);
+    transform var(--ui-motion-morph) var(--ui-expo),
+    width var(--ui-motion-morph) var(--ui-expo),
+    height var(--ui-motion-morph) var(--ui-expo),
+    opacity var(--ui-motion-state) var(--ui-ease);
 }
 .ui-seg:not(:has(> .ui-seg-pill))
   > :is(button, a):is([aria-pressed="true"], [aria-current="page"], [data-lit]) {
@@ -1162,7 +1162,7 @@ html[data-morph="cards"]::view-transition-new(*) {
   height: 100%;
   border-radius: var(--ui-radius);
   background: var(--ui-primary);
-  transition: width 0.6s var(--ui-spring);
+  transition: width var(--ui-motion-morph) var(--ui-expo);
 }
 .ui-goal {
   display: grid;
@@ -1188,7 +1188,7 @@ html[data-morph="cards"]::view-transition-new(*) {
   padding: 7px 6px;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.3s;
+  transition: background var(--ui-motion-state) var(--ui-ease);
 }
 .ui-ck:hover {
   background: var(--ui-wash);
@@ -1196,7 +1196,7 @@ html[data-morph="cards"]::view-transition-new(*) {
 .ui-ck > span {
   min-width: 0;
   color: var(--ui-ink);
-  transition: color 0.2s;
+  transition: color var(--ui-motion-state) var(--ui-ease);
 }
 .ui-ck > span > small {
   display: block;
@@ -1362,7 +1362,7 @@ button.ui-mark {
     animation: none;
   }
   .ui-arrive {
-    animation: ui-fade 0.12s both;
+    animation: ui-fade var(--ui-motion-less) both;
   }
 }
 /* The live command's block caret. */

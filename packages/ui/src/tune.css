@@ -3,6 +3,7 @@
   --ui-motion-press-scale: 0.97; /* motion.press.scale */
   --ui-motion-press-icon: 0.92; /* motion.press.iconScale */
   --ui-motion-press: 100ms; /* motion.press.ms */
+  --ui-motion-state: 150ms; /* motion.state.ms */
   --ui-motion-enter-y: 6px; /* motion.enter.y */
   --ui-motion-enter-blur: 4px; /* motion.enter.blur */
   --ui-motion-enter: 180ms; /* motion.enter.ms */
@@ -20,6 +21,8 @@
   --ui-motion-pop-blur: 3px; /* motion.pop.blur */
   --ui-motion-pop-y: 4px; /* motion.pop.y */
   --ui-motion-pop: 200ms; /* motion.pop.ms */
+  --ui-motion-settle: 300ms; /* motion.settle.ms */
+  --ui-motion-flight: 280ms; /* motion.flight.ms */
   --ui-motion-hint: 120ms; /* motion.hint.ms */
   --ui-motion-hint-scale: 0.95; /* motion.hint.scale */
   --ui-motion-hint-blur: 2px; /* motion.hint.blur */

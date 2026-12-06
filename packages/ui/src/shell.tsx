@@ -619,7 +619,7 @@ export function AppShell({
                     : "max-[900px]:pb-[calc(96px+env(safe-area-inset-bottom))]"),
                 // A new page, or its data after the loader, fades in. Opacity only, so a fixed
                 // panel inside keeps the window as its frame.
-                "[&>*]:animate-[ui-fade_0.2s_var(--ui-ease)_backwards]",
+                "[&>*]:animate-[ui-fade_var(--ui-motion-enter)_var(--ui-ease)_backwards]",
                 bleed || wide || fill ? "max-w-none" : "max-w-(--ui-main-width)",
               )}
               id="main"
@@ -737,7 +737,7 @@ function useFrameKeys(
   }, []);
 }
 
-const EASE = "transition-colors duration-150 ease-(--ui-ease)";
+const EASE = "transition-colors duration-(--ui-motion-state) ease-(--ui-ease)";
 const HOVER = `${EASE} hover:bg-(--ui-hover)`;
 /** The workspace's chip ("Account"): it gives way to the name and wraps when long. */
 const CHIP =
@@ -976,7 +976,7 @@ function AppCrumb({
 
 /** A tab in the top bar: the sidebar row's radius and tint, on one line. */
 const TOP_TAB = cx(
-  "inline-flex h-8 flex-none items-center gap-1.5 rounded-(--ui-radius) border-0 bg-transparent px-2.5 text-[14px] whitespace-nowrap text-(--ui-ink-2) no-underline transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink) data-[popup-open]:bg-(--ui-accent-wash) data-[popup-open]:text-(--ui-ink)",
+  "inline-flex h-8 flex-none items-center gap-1.5 rounded-(--ui-radius) border-0 bg-transparent px-2.5 text-[14px] whitespace-nowrap text-(--ui-ink-2) no-underline transition-colors duration-(--ui-motion-state) ease-(--ui-ease) hover:bg-(--ui-accent-wash) hover:text-(--ui-ink) data-[popup-open]:bg-(--ui-accent-wash) data-[popup-open]:text-(--ui-ink)",
   NAV_ON,
 );
 
@@ -1183,7 +1183,7 @@ function Fold({ app, open, shown }: { app: NavApp; open: OpenApp | null; shown: 
   return (
     <div
       className={cx(
-        "grid transition-[grid-template-rows,opacity] duration-200 ease-(--ui-ease)",
+        "grid transition-[grid-template-rows,opacity] duration-(--ui-motion-morph) ease-(--ui-expo)",
         shown ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
       )}
       inert={!shown}
@@ -1354,7 +1354,7 @@ function SideNav({
               className={
                 folds(area)
                   ? cx(
-                      "grid transition-[grid-template-rows,opacity] duration-200 ease-(--ui-ease)",
+                      "grid transition-[grid-template-rows,opacity] duration-(--ui-motion-morph) ease-(--ui-expo)",
                       isShut(area) ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
                     )
                   : "contents"
@@ -1505,7 +1505,7 @@ function SideNav({
 }
 
 const PHONE_TAB =
-  "inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent pt-[9px] pb-2 text-[14px] font-medium whitespace-nowrap text-(--ui-ink-2) no-underline transition-colors duration-200 ease-(--ui-ease) hover:text-(--ui-ink) focus-visible:-outline-offset-2 aria-[current=page]:border-(--ui-active) aria-[current=page]:text-(--ui-ink)";
+  "inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent pt-[9px] pb-2 text-[14px] font-medium whitespace-nowrap text-(--ui-ink-2) no-underline transition-colors duration-(--ui-motion-state) ease-(--ui-ease) hover:text-(--ui-ink) focus-visible:-outline-offset-2 aria-[current=page]:border-(--ui-active) aria-[current=page]:text-(--ui-ink)";
 
 /** One row of tabs that scrolls sideways, the one on screen scrolled into view. */
 function PhoneTabs({

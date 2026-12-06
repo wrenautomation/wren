@@ -18,7 +18,7 @@ import { Resizer } from "./frame.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
 import { useNarrow } from "./list-bar.js";
-import { EASE, LEAVE } from "./motion.js";
+import { EASE, LEAVE, MOTION } from "./motion.js";
 
 export const PANEL = { min: 340, max: 760, fold: 280, width: 440 } as const;
 
@@ -52,9 +52,11 @@ export function SidePanel({
   const docked = useContext(PanelDock);
   // arrives on the ease, leaves quicker; closed it stays mounted, so the chat keeps its session.
   // Opened many times a day: short and near (redesign D3, "subtler animations")
-  const move = open ? { duration: 0.16, ease: EASE } : { duration: 0.14, ease: LEAVE };
+  const move = open
+    ? { duration: MOTION.panel.openMs / 1000, ease: EASE }
+    : { duration: MOTION.panel.closeMs / 1000, ease: LEAVE };
   // reduced motion: a fade in place; the room jumps (after the fade, on close)
-  const fade = { duration: 0.15, ease: "linear" } as const;
+  const fade = { duration: MOTION.lessMs / 1000, ease: "linear" } as const;
   const room = still ? { duration: 0, delay: open ? 0 : fade.duration } : move;
   const shut = still ? { opacity: 0 } : phone ? { y: "100%" } : { opacity: 0, x: 8 };
   // shut and done moving: out of the tab order and the a11y tree (motion's transitionEnd never
@@ -90,7 +92,7 @@ export function SidePanel({
           // inset card, a faint rim: Claude's and ChatGPT's side panel
           "relative flex min-h-0 w-(--panel-w) flex-none flex-col bg-(--ui-paper)",
           // a key or a reset eases to its width; a drag follows the pointer (Resizer sets data-resizing)
-          "transition-[width] duration-200 ease-out data-resizing:transition-none motion-reduce:transition-none",
+          "transition-[width] duration-(--ui-motion-morph) ease-(--ui-expo) data-resizing:transition-none motion-reduce:transition-none",
           // main keeps >= 560px while the panel can give: 616 = 560 + main pad 48 + panel gap 8;
           // under that main narrows and its pages reflow (@container/main)
           "min-[901px]:w-[max(340px,min(var(--panel-w),calc(100cqw-616px)))]",
@@ -136,7 +138,7 @@ export function SidePanel({
 /** A panel head's icon button: New, Expand, Close. */
 /** A head action's look; a part with its own trigger (a menu) takes it too. */
 export const PANEL_ACT =
-  "grid size-8 flex-none place-items-center rounded-(--ui-radius) text-(--ui-ink-2) no-underline transition-[background-color,color,scale] duration-150 active:scale-[.97] motion-reduce:transition-none hover:bg-(--ui-fill) hover:text-(--ui-ink) data-popup-open:bg-(--ui-wash) pointer-coarse:size-11";
+  "grid size-8 flex-none place-items-center rounded-(--ui-radius) text-(--ui-ink-2) no-underline transition-[background-color,color,scale] duration-(--ui-motion-state) active:scale-[.97] motion-reduce:transition-none hover:bg-(--ui-fill) hover:text-(--ui-ink) data-popup-open:bg-(--ui-wash) pointer-coarse:size-11";
 
 export function PanelAct({
   icon,
@@ -195,7 +197,7 @@ export function PanelButton({
         ...(compact ? { as: "none" } : {}),
       })}
       className={cx(
-        "inline-flex h-8 flex-none items-center gap-2 rounded-(--ui-radius) border-0 bg-transparent px-2.5 text-[13px] font-medium text-(--ui-ink-2) transition-[background-color,color,scale] duration-150 active:scale-[.97] motion-reduce:transition-none hover:bg-(--ui-hover) hover:text-(--ui-ink) aria-pressed:bg-(--ui-wash) aria-pressed:text-(--ui-ink) pointer-coarse:h-11",
+        "inline-flex h-8 flex-none items-center gap-2 rounded-(--ui-radius) border-0 bg-transparent px-2.5 text-[13px] font-medium text-(--ui-ink-2) transition-[background-color,color,scale] duration-(--ui-motion-state) active:scale-[.97] motion-reduce:transition-none hover:bg-(--ui-hover) hover:text-(--ui-ink) aria-pressed:bg-(--ui-wash) aria-pressed:text-(--ui-ink) pointer-coarse:h-11",
         compact && "w-8 justify-center px-0 pointer-coarse:w-11",
       )}
       onClick={onToggle}
@@ -206,8 +208,6 @@ export function PanelButton({
   );
 }
 
-/** Flight time of the door between the corner and the panel head (WA-1469). */
-const FLIGHT = 280;
 // standard ease, not the house enter ease: a ~700px move with EASE jumped 75% in 60ms, then crept
 const flightEase = cubicBezier(0.4, 0, 0.2, 1);
 /** The head's planet: its last box, read as the panel unmounts, so a close flies back from it. */
@@ -355,7 +355,7 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
     document.documentElement.setAttribute("data-agent-flight", "");
     setFlying(true);
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / FLIGHT);
+      const t = Math.min(1, (now - start) / MOTION.flight.ms);
       const k = flightEase(t);
       const end = to() ?? from;
       const b = {
@@ -382,7 +382,7 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
         data-agent-circle=""
         {...tipProps("Ask the agent about this page", { keys: "⌘J", side: "left" })}
         className={cx(
-          "fixed right-[18px] bottom-[18px] z-30 grid size-[52px] place-items-center rounded-full border-0 bg-transparent p-0 text-(--ui-ink) transition-[scale,translate] duration-150 ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.96] motion-reduce:transition-[opacity,visibility] motion-reduce:duration-[120ms] max-[900px]:hidden",
+          "fixed right-[18px] bottom-[18px] z-30 grid size-[52px] place-items-center rounded-full border-0 bg-transparent p-0 text-(--ui-ink) transition-[scale,translate] duration-(--ui-motion-state) ease-(--ui-ease) hover:-translate-y-px active:translate-y-0 active:scale-[.96] motion-reduce:transition-[opacity,visibility] motion-reduce:duration-[120ms] max-[900px]:hidden",
           // the ring only for keyboard focus
           "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)",
           // the planet's body in paper over the page, lifted off it
@@ -410,7 +410,7 @@ export function AgentCircle({ open, onToggle }: PanelDoor) {
             key={String(open)}
             name={open ? "agentOpen" : "agent"}
             size={46}
-            className="col-start-1 row-start-1 animate-[ui-fade_280ms_cubic-bezier(.4,0,.2,1)_both]"
+            className="col-start-1 row-start-1 animate-[ui-fade_var(--ui-motion-flight)_cubic-bezier(.4,0,.2,1)_both]"
           />
         </span>
       ) : null}

@@ -115,7 +115,7 @@ function RunMosaic({ run }: { run: string }) {
       </h3>
       <ul
         className={cx(
-          "m-0 grid list-none gap-1.5 p-0 [animation:ui-fade_.15s_both]",
+          "m-0 grid list-none gap-1.5 p-0 [animation:ui-fade_var(--ui-motion-enter)_both]",
           // four as a square, never three and an orphan
           top.length === 4 ? "grid-cols-2" : "grid-cols-3",
         )}
