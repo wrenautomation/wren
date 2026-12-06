@@ -13,6 +13,7 @@ import {
   drafts,
   edit,
   type Flow,
+  type FlowBeat,
   field,
   INBOX,
   LAYOUTS,
@@ -25,6 +26,17 @@ import {
   send,
   WINBACK,
 } from "./peeks.js";
+
+/** The read lags the words: once typing stops, skeleton rows, then the reading, then each row resolves. */
+const readIn = (p: PeekPlanData, at: number, says: string): FlowBeat[] => {
+  const step = Math.min(400, 1_600 / p.items.length);
+  return [
+    { at, do: drafts(p, 1, 0) },
+    { at: at + 300, do: drafts(p, undefined, 0) },
+    { at: at + 800, do: reads(says) },
+    ...p.items.map((_, i) => ({ at: at + 1_300 + i * step, do: drafts(p, undefined, i + 1) })),
+  ];
+};
 
 /** A film has one side: the other stays empty. */
 const NO_TODAY: Flow["today"] = { tally: [], beats: [] };
@@ -88,7 +100,7 @@ const SITE_PLAN: PeekPlanData = {
 /** 1. A quick site: the layout as wireframes before Enter; the colours switched mid-turn. */
 const SITE: Flow = {
   title: "A quick website",
-  length: 21_000,
+  length: 23_400,
   captions: [],
   redo: { tone: "Swapped the palette for plain greys." },
   today: NO_TODAY,
@@ -96,22 +108,20 @@ const SITE: Flow = {
     tally: [],
     beats: [
       { at: 400, type: "Make me a quick website for my pottery studio.", ms: 2_600 },
-      { at: 1_500, do: drafts(SITE_PLAN, 1) },
-      { at: 2_000, do: reads("A one-page site for a pottery studio.") },
-      { at: 2_700, do: drafts(SITE_PLAN) },
-      { at: 4_400, click: inRow("layout", "split hero") },
-      { at: 5_800, do: send },
+      ...readIn(SITE_PLAN, 3_500, "A one-page site for a pottery studio."),
+      { at: 6_800, click: inRow("layout", "split hero") },
+      { at: 8_200, do: send },
       {
-        at: 6_800,
+        at: 9_200,
         do: add(ran("t1", "ls studio/", "Read the studio folder", "12 photos, prices.txt")),
       },
-      { at: 8_000, do: add(edit("t2", "site/index.html")) },
-      { at: 9_200, do: add(edit("t3", "site/styles.css")) },
-      { at: 10_800, click: mark("tone") },
-      { at: 11_800, click: option("tone", "plain") },
-      { at: 14_400, do: add(ran("t4", "npx serve site", "Start the preview", "localhost:4321")) },
+      { at: 10_400, do: add(edit("t2", "site/index.html")) },
+      { at: 11_600, do: add(edit("t3", "site/styles.css")) },
+      { at: 13_200, click: mark("tone") },
+      { at: 14_200, click: option("tone", "plain") },
+      { at: 16_800, do: add(ran("t4", "npx serve site", "Start the preview", "localhost:4321")) },
       {
-        at: 15_800,
+        at: 18_200,
         do: all(
           add(
             say(
@@ -137,7 +147,7 @@ const WINBACK_ASK: PeekPlanData = {
 /** 2. Win-back: seven picks before Enter; mid-turn the agent waits on the inbox and leaves a blank. */
 const WINBACK_FLOW: Flow = {
   title: "Win-back emails",
-  length: 23_000,
+  length: 26_000,
   captions: [],
   redo: { offer: "Put the offer in all 500 drafts." },
   today: NO_TODAY,
@@ -145,19 +155,16 @@ const WINBACK_FLOW: Flow = {
     tally: [],
     beats: [
       { at: 400, type: "Draft the win-back emails for the lapsed patients list.", ms: 2_800 },
-      { at: 1_300, do: drafts(WINBACK_ASK, 1) },
-      { at: 1_900, do: reads("Win-back drafts for the lapsed patients list.") },
-      { at: 2_300, do: drafts(WINBACK_ASK, 4) },
-      { at: 3_100, do: drafts(WINBACK_ASK) },
-      { at: 4_600, click: mark("since") },
-      { at: 5_600, click: option("since", "6 months") },
-      { at: 7_000, do: send },
+      ...readIn(WINBACK_ASK, 3_700, "Win-back drafts for the lapsed patients list."),
+      { at: 7_600, click: mark("since") },
+      { at: 8_600, click: option("since", "6 months") },
+      { at: 10_000, do: send },
       {
-        at: 8_000,
+        at: 11_000,
         do: add(ran("t1", "wren crm status --list lapsed", "Read the list", "3,410 patients")),
       },
       {
-        at: 9_200,
+        at: 12_200,
         do: add(
           plan("p1", {
             goal: "The offer each draft is built around.",
@@ -167,15 +174,15 @@ const WINBACK_FLOW: Flow = {
           choice(INBOX),
         ),
       },
-      { at: 11_200, click: byText("frontdesk@") },
+      { at: 14_200, click: byText("frontdesk@") },
       {
-        at: 12_600,
+        at: 15_600,
         do: add(ran("t2", "wren crm emails --list lapsed", "Draft the emails", "500 drafts")),
       },
-      { at: 14_000, click: mark("offer") },
-      { at: 15_000, fill: { field: field("offer"), text: "a $99 cleaning" } },
+      { at: 17_000, click: mark("offer") },
+      { at: 18_000, fill: { field: field("offer"), text: "a $99 cleaning" } },
       {
-        at: 17_600,
+        at: 20_600,
         do: all(
           add(say("500 drafts ready, sent from frontdesk@. The first send waits for your yes.")),
           done,
@@ -217,7 +224,7 @@ const EXPORT_PLAN: PeekPlanData = {
 /** 3. Export: the file type and the button style before Enter; the style switched mid-turn. */
 const EXPORT: Flow = {
   title: "Export the people list",
-  length: 24_000,
+  length: 26_000,
   captions: [],
   redo: {
     style: "Swapped the button for the solid style.",
@@ -228,14 +235,12 @@ const EXPORT: Flow = {
     tally: [],
     beats: [
       { at: 400, type: "Add an export button to the people list.", ms: 2_200 },
-      { at: 1_300, do: drafts(EXPORT_PLAN, 1) },
-      { at: 1_700, do: reads("Adds a download of the people list. Keeps the list as it is.") },
-      { at: 2_400, do: drafts(EXPORT_PLAN) },
-      { at: 4_000, click: inRow("fmt", "Excel") },
-      { at: 5_400, do: send },
-      { at: 6_400, do: add(ran("t1", "rg -l PeopleList apps/", "Find the list")) },
+      ...readIn(EXPORT_PLAN, 3_100, "Adds a download of the people list. Keeps the list as it is."),
+      { at: 6_000, click: inRow("fmt", "Excel") },
+      { at: 7_400, do: send },
+      { at: 8_400, do: add(ran("t1", "rg -l PeopleList apps/", "Find the list")) },
       {
-        at: 7_600,
+        at: 9_600,
         do: add(
           plan("p1", {
             goal: "Columns to leave out of the file.",
@@ -253,14 +258,14 @@ const EXPORT: Flow = {
           }),
         ),
       },
-      { at: 8_800, do: add(edit("t2", "apps/portal/web/src/people/export.ts")) },
-      { at: 10_400, click: mark("style") },
-      { at: 11_400, click: inPop("style", "Solid") },
-      { at: 14_000, click: mark("drop") },
-      { at: 15_000, fill: { field: field("drop"), text: "internal notes" } },
-      { at: 18_000, do: add(ran("t3", "pnpm vitest run export", "Test the export", "4 passed")) },
+      { at: 10_800, do: add(edit("t2", "apps/portal/web/src/people/export.ts")) },
+      { at: 12_400, click: mark("style") },
+      { at: 13_400, click: inPop("style", "Solid") },
+      { at: 16_000, click: mark("drop") },
+      { at: 17_000, fill: { field: field("drop"), text: "internal notes" } },
+      { at: 20_000, do: add(ran("t3", "pnpm vitest run export", "Test the export", "4 passed")) },
       {
-        at: 19_200,
+        at: 21_200,
         do: all(
           add(say("Done. A solid **Export** button downloads an .xlsx, without internal notes.")),
           done,
@@ -342,7 +347,7 @@ const TRIP_PLAN: PeekPlanData = {
 /** 4. A family trip: travellers, dates and the place set before Enter; the agent waits on a hotel. */
 const TRIP: Flow = {
   title: "A family trip",
-  length: 25_000,
+  length: 27_900,
   captions: [],
   redo: { hotel: "Held 2 family rooms, Dec 22 to 29." },
   today: NO_TODAY,
@@ -350,21 +355,18 @@ const TRIP: Flow = {
     tally: [],
     beats: [
       { at: 400, type: "Plan a trip for my family over the winter break.", ms: 2_600 },
-      { at: 1_300, do: drafts(TRIP_PLAN, 2) },
-      { at: 1_900, do: reads("A family trip over the winter break.") },
-      { at: 2_500, do: drafts(TRIP_PLAN, 4) },
-      { at: 3_100, do: drafts(TRIP_PLAN) },
-      { at: 4_400, click: inRow("kids", "More") },
-      { at: 5_000, click: inRow("kids", "More") },
-      { at: 6_200, click: mark("dates") },
-      { at: 7_200, click: inPop("dates", "December 22, 2026") },
-      { at: 8_000, click: inPop("dates", "December 29, 2026") },
-      { at: 8_900, click: inPop("dates", "Apply") },
-      { at: 10_200, click: mark("where") },
-      { at: 11_200, click: option("where", "San Diego") },
-      { at: 12_600, do: send },
+      ...readIn(TRIP_PLAN, 3_500, "A family trip over the winter break."),
+      { at: 7_300, click: inRow("kids", "More") },
+      { at: 7_900, click: inRow("kids", "More") },
+      { at: 9_100, click: mark("dates") },
+      { at: 10_100, click: inPop("dates", "December 22, 2026") },
+      { at: 10_900, click: inPop("dates", "December 29, 2026") },
+      { at: 11_800, click: inPop("dates", "Apply") },
+      { at: 13_100, click: mark("where") },
+      { at: 14_100, click: option("where", "San Diego") },
+      { at: 15_500, do: send },
       {
-        at: 13_600,
+        at: 16_500,
         do: add(
           ran(
             "t1",
@@ -375,7 +377,7 @@ const TRIP: Flow = {
         ),
       },
       {
-        at: 15_000,
+        at: 17_900,
         do: add(
           choice({
             id: "hotel",
@@ -393,9 +395,9 @@ const TRIP: Flow = {
           }),
         ),
       },
-      { at: 17_400, click: inRow("hotel", "Hotel del Coronado") },
+      { at: 20_300, click: inRow("hotel", "Hotel del Coronado") },
       {
-        at: 19_800,
+        at: 22_700,
         do: all(
           add(
             say(

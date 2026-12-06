@@ -17,6 +17,8 @@ export interface FlowFrame {
   named?: PeekName | undefined;
   /** Before Enter: the calls read from the words so far; they ride the message on Enter. */
   draft?: PeekPlanData | undefined;
+  /** Draft ids still read: they show as skeletons. */
+  pending?: readonly string[] | undefined;
 }
 
 export type FlowOp = (f: FlowFrame) => FlowFrame;
@@ -82,17 +84,20 @@ export const send: FlowOp = (f) => {
     missing: undefined,
     named: undefined,
     draft: undefined,
+    pending: undefined,
   };
 };
 
-/** Before Enter: the first `upTo` calls of the plan show; a value you already set stays. */
+/** Before Enter: the first `upTo` calls of the plan show, those past `ready` as skeletons; a value you already set stays. */
 export const drafts =
-  (d: PeekPlanData, upTo = d.items.length): FlowOp =>
+  (d: PeekPlanData, upTo = d.items.length, ready = upTo): FlowOp =>
   (f) => {
     const had = new Map(f.draft?.items.map((it) => [it.id, it]));
+    const items = d.items.slice(0, upTo).map((it) => had.get(it.id) ?? it);
     return {
       ...f,
-      draft: { ...d, items: d.items.slice(0, upTo).map((it) => had.get(it.id) ?? it) },
+      draft: { ...d, items },
+      pending: items.slice(ready).map((it) => it.id),
     };
   };
 

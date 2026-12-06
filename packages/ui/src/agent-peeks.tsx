@@ -25,7 +25,7 @@ import { Button, type ButtonTone } from "./controls.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
-import { EASE, FitHeight, SETTLE, useStill } from "./motion.js";
+import { EASE, FitHeight, SETTLE, Swap, useStill } from "./motion.js";
 
 export { wordOf };
 
@@ -901,9 +901,12 @@ const INLINE = new Set<PeekControl>(["chips", "stepper", "switch"]);
 /** Before Enter: each call the agent read from your words, its part in reach; new ones grow in. */
 function DraftRows({
   plan,
+  pending,
   onSet,
 }: {
   plan: PeekPlanData;
+  /** ids still read: a skeleton holds the row's place until its value resolves */
+  pending?: readonly string[] | undefined;
   onSet: ((id: string, value: PeekValue) => void) | null;
 }) {
   const still = useStill();
@@ -920,11 +923,55 @@ function DraftRows({
               transition={t}
               className="overflow-clip [overflow-clip-margin:6px]"
             >
-              <DraftRow d={it} onSet={onSet ? (v) => onSet(it.id, v) : null} />
+              <FitHeight>
+                <Swap as="div" id={pending?.includes(it.id) ? "wait" : "ready"} className="w-full">
+                  {pending?.includes(it.id) ? (
+                    <DraftSkeleton d={it} />
+                  ) : (
+                    <DraftRow d={it} onSet={onSet ? (v) => onSet(it.id, v) : null} />
+                  )}
+                </Swap>
+              </FitHeight>
             </motion.div>
           ) : null,
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+const BONE = "ui-skeleton relative block h-2.5 overflow-hidden rounded-full bg-(--ui-fill)";
+
+/** A row still read: bars the length of its words, tiles the shape of its wireframes. */
+function DraftSkeleton({ d }: { d: PeekChoiceData }) {
+  const q = <span className={BONE} style={{ width: `min(${d.question.length * 0.8}ch, 60%)` }} />;
+  if (controlFor(d) === "tiles")
+    return (
+      <div role="status" aria-label="Reading" className="@container grid gap-2 pt-1 pb-2">
+        {q}
+        <div
+          className={cx(
+            "grid gap-2.5",
+            d.options.length === 4 ? "grid-cols-2 @md:grid-cols-4" : "grid-cols-3",
+          )}
+        >
+          {d.options.map((o) => (
+            <span key={o.label} className="grid gap-1.5">
+              <span className="ui-skeleton relative aspect-[3/2] overflow-hidden rounded-(--ui-radius) bg-(--ui-fill)" />
+              <span className={cx(BONE, "w-1/2")} />
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  return (
+    <div
+      role="status"
+      aria-label="Reading"
+      className="flex min-h-10 items-center justify-between gap-x-4 py-0.5"
+    >
+      {q}
+      <span className={BONE} style={{ width: `${Math.max(wordOf(d).length, 4) * 0.8}ch` }} />
     </div>
   );
 }
@@ -995,6 +1042,8 @@ type DockProps = {
   reading?: string | undefined;
   /** Before Enter: the calls read from your words, each with its part open (Decision 5). */
   draft?: PeekPlanData | undefined;
+  /** Draft ids the agent still reads: skeleton rows. */
+  pending?: readonly string[] | undefined;
   onDraft?: ((id: string, value: PeekValue) => void) | undefined;
   name?: PeekName | undefined;
   onPickName?: ((typed: string, picked: string) => void) | undefined;
@@ -1017,6 +1066,7 @@ function DockRows({
   last,
   reading,
   draft,
+  pending,
   onDraft,
   name,
   onPickName,
@@ -1035,7 +1085,10 @@ function DockRows({
   const rows: { key: string; node: ReactNode }[] = [];
   if (reading) rows.push({ key: "reading", node: <ReadingRow text={reading} /> });
   if (draft?.items.length)
-    rows.push({ key: "draft", node: <DraftRows plan={draft} onSet={onDraft ?? null} /> });
+    rows.push({
+      key: "draft",
+      node: <DraftRows plan={draft} pending={pending} onSet={onDraft ?? null} />,
+    });
   if (name && name.picked === undefined)
     rows.push({
       key: `name-${name.typed}`,

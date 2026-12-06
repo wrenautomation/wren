@@ -292,6 +292,7 @@ function FlowRun({ flow, solo }: { flow: Flow; solo?: boolean }) {
               messages={peeks.f.messages}
               reading={peeks.f.reading}
               draft={peeks.f.draft}
+              pending={peeks.f.pending}
               onDraft={(id, value) =>
                 peeks.setF((x) => ({
                   ...x,
