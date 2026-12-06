@@ -59,7 +59,7 @@ export const CloseOne = pageAt("/variants/batches", {
     if (!close) throw new Error("no Close");
     await userEvent.click(close);
     const ask = await within(document.body).findByRole("dialog");
-    await within(ask).findByText(/^Close\? The marks stay/);
+    await within(ask).findByText(/^Close\?$/);
     await userEvent.click(confirm(ask));
     await within(document.body).findByText("Closed", {}, LATE);
   },
@@ -270,19 +270,16 @@ export const GridMarked = pageAt(STYLES, {
   },
 });
 
-/** A resting pointer opens the hover card, a drawer under the still: score, a note, Keep, Open full. */
-export const Hover = pageAt(STYLES, {
+/** Each tile carries its marks, no hover: score, the first note, Keep, Open full (WA-1592). */
+export const Marks = pageAt(STYLES, {
   me: ADMIN,
   empty: false,
   check: async (page) => {
-    const [, , , four] = await tiles(page);
-    if (!four) throw new Error("no tile 4");
-    await userEvent.hover(four);
-    const body = within(document.body);
-    await body.findByRole("button", { name: "Open full" }, LATE);
-    await body.findByText(/One poster per beat reads at a glance/);
-    // the card fades in from opacity 0; wait for the end state
-    await waitFor(() => expect(body.getByRole("slider")).toBeVisible());
+    const p = within(page);
+    await tiles(page);
+    await p.findByRole("button", { name: /^Open #4 .* full$/ }, LATE);
+    await p.findByText(/One poster per beat reads at a glance/);
+    expect(p.getAllByRole("slider", { name: "Score" }).length).toBeGreaterThan(3);
   },
 });
 
@@ -421,19 +418,19 @@ export const PlaySameMoment = pageAt("/variants/batches?b=promo-cut:3", {
   },
 });
 
-/** The pointer moves from a tile onto its play button: it aims at the clip, so the card goes. */
-export const HoverPlay = pageAt(STYLES, {
+/** K or Enter on a focused tile plays its clip; K again pauses (WA-1592). */
+export const KeyPlay = pageAt(STYLES, {
   me: ADMIN,
   empty: false,
   check: async (page) => {
     const p = within(page);
-    const [, , , four] = await tiles(page);
-    if (!four) throw new Error("no tile 4");
-    await userEvent.hover(four);
-    const body = within(document.body);
-    await body.findByRole("button", { name: "Open full" }, LATE);
-    await userEvent.hover(p.getByRole("button", { name: /^Play #4 / }));
-    await waitFor(() => expect(body.queryByRole("button", { name: "Open full" })).toBeNull());
+    const [first] = await tiles(page);
+    if (!first) throw new Error("no tile");
+    first.focus();
+    await userEvent.keyboard("{Enter}");
+    await p.findByRole("button", { name: /^Pause #1 / }, LATE);
+    await userEvent.keyboard("k");
+    await p.findByRole("button", { name: /^Play #1 / }, LATE);
   },
 });
 

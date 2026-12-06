@@ -145,6 +145,7 @@ export function ScoreBar({
       </div>
       {/* zone words sit under their band of the track */}
       <div
+        data-zones=""
         className={cx("grid gap-0.5 text-[12px]", !stack && "ml-[104px]")}
         style={{ gridTemplateColumns: ZONES.map((z) => `${BAND[z.v]}fr`).join(" ") }}
       >
