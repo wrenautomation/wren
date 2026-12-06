@@ -451,7 +451,10 @@ describe("TOKENS match tailwind.css", () => {
     const text = `${css}\n${classes}`;
     // set in place: `[--ui-gap:8px]`, `"--ui-x": …`
     const set = [...text.matchAll(/["'[]--ui-([a-z0-9-]+)["':]/g)].map((m) => m[1]);
-    const known = new Set<string | undefined>([...TOKENS, ...set]);
+    // Granule's knobs (--ui-motion-*): made from tune.json, not theme tokens
+    const tune = readFileSync(new URL("./tune.css", import.meta.url), "utf8");
+    const knobs = [...tune.matchAll(/--ui-([a-z0-9-]+):/g)].map((m) => m[1]);
+    const known = new Set<string | undefined>([...TOKENS, ...set, ...knobs]);
     // a whole name only: `var(--ui-line-${n})` is built at run time
     const read = [...text.matchAll(/(?:var\(\s*|\()--ui-([a-z0-9-]*[a-z0-9])(?=[),])/g)].map(
       (m) => m[1],

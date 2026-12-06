@@ -64,6 +64,7 @@ function useTuneFile(part: Part) {
     }
   }, [setup, part.tune]);
 
+  // read-ok: the relay on this Mac, not the portal's API; nothing to keep a device copy of
   useEffect(() => {
     void load();
     // the agent writes with `wren tune set`; pick its changes up while the page is open
