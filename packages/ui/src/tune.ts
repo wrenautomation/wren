@@ -48,7 +48,7 @@ export function onTuneFile(fn: Listener): () => void {
 }
 
 /** The file as the dev server sent it: each knob's record, a changed value applied. */
-export function takeTuneFile(doc: TuneFile): void {
+function takeTuneFile(doc: TuneFile): void {
   for (const [key, k] of Object.entries(doc.knobs)) {
     const was = TUNE.knobs[key]?.value;
     TUNE.knobs[key] = { ...k, value: was ?? k.value };
