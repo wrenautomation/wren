@@ -606,7 +606,7 @@ export function AgentThread(p: AgentThreadProps) {
                               </div>
                             ) : null}
                             {/* `above` (the peeks dock) sits on the box's top edge: one box (AG-10) */}
-                            <div className="ui-stack grid rounded-[12px] -outline-offset-1 outline-(--ui-ink-3) has-[[data-dock]]:focus-within:outline-1">
+                            <div className="ui-stack grid rounded-(--ui-radius-panel) -outline-offset-1 outline-(--ui-ink-3) has-[[data-dock]]:focus-within:outline-1">
                               {p.above}
                               <Composer
                                 closed={p.closed}

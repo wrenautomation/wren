@@ -29,6 +29,8 @@ export const MOTION = {
   press: { scale: 0.97, cardScale: 0.985, ms: 100 },
   /** content that arrives because of an act or new data */
   enter: { y: 6, blur: 4, ms: 200 },
+  /** agent text landing in a thread: slow enough to see (turn peeks reference, 520 ms) */
+  arrive: { y: 4, blur: 4, ms: 480 },
   /** the same content leaving: quicker, a hair up (MO-7) */
   exit: { y: -4, blur: 2, ms: 120 },
   /** a value or label changing in place: blur hides the overlap (MV-17) */

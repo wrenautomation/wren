@@ -165,13 +165,18 @@ export const all =
 const byText = (text: string) => (root: HTMLElement) =>
   [...root.querySelectorAll("button")].findLast((b) => b.textContent?.includes(text)) ?? null;
 
-const option = (peek: string, label: string) => (root: HTMLElement) =>
-  [...root.querySelectorAll(`[data-peek="${peek}"] button`)].find((b) =>
+/** A call's word in the log: a click opens its popover. */
+const mark = (peek: string) => (root: HTMLElement) =>
+  root.querySelector(`[data-peek="${peek}"][role="button"]`);
+
+// the popover sits in a portal, out of the pane
+const option = (peek: string, label: string) => () =>
+  [...document.querySelectorAll(`[data-peek-pop="${peek}"] button`)].find((b) =>
     b.textContent?.includes(label),
   ) ?? null;
 
-const field = (peek: string) => (root: HTMLElement) =>
-  root.querySelector<HTMLInputElement>(`[data-peek="${peek}"] input`);
+const field = (peek: string) => () =>
+  document.querySelector<HTMLInputElement>(`[data-peek-pop="${peek}"] input`);
 
 /** 1. Dev: a person knows who the file is for; the agent cannot. */
 const EXPORT: Flow = {
@@ -232,6 +237,7 @@ const EXPORT: Flow = {
         do: add(
           plan("p1", {
             goal: "A button on the people list that downloads the rows you see.",
+            say: "I'll add a button to the people list that downloads the rows you see as {fmt}, leaving out {drop}.",
             items: [
               {
                 kind: "choice",
@@ -246,6 +252,7 @@ const EXPORT: Flow = {
                 kind: "blank",
                 id: "drop",
                 question: "Columns to leave out",
+                slot: "which columns",
                 hint: "Say if any column is internal",
                 note: "I export every column until you say.",
               },
@@ -263,9 +270,11 @@ const EXPORT: Flow = {
         do: all(add(ran("t1", "rg -l PeopleList apps/", "Find the list"))),
       },
       { at: 9_200, do: add(edit("t2", "apps/portal/web/src/people/export.ts")) },
-      { at: 11_800, click: option("fmt", "Excel") },
+      { at: 11_000, click: mark("fmt") },
+      { at: 12_000, click: option("fmt", "Excel") },
       { at: 15_000, do: add(ran("t3", "pnpm vitest run export", "Test the export", "4 passed")) },
-      { at: 17_600, fill: { field: field("drop"), text: "Internal notes" } },
+      { at: 16_800, click: mark("drop") },
+      { at: 17_800, fill: { field: field("drop"), text: "internal notes" } },
       {
         at: 23_500,
         do: all(
@@ -451,6 +460,7 @@ const REVIEW: Flow = {
             choice({
               id: "l1",
               question: "Onboarding teardown (video)",
+              say: "{} the onboarding teardown (video).",
               options: [{ label: "Keep" }, { label: "Drop" }],
               value: "Keep",
               state: "picked",
@@ -472,6 +482,7 @@ const REVIEW: Flow = {
             choice({
               id: "l2",
               question: "Ad formats guide (page)",
+              say: "{} the ad formats guide (page).",
               options: [{ label: "Keep" }, { label: "Drop" }],
               value: "Drop",
               state: "picked",
@@ -480,7 +491,8 @@ const REVIEW: Flow = {
           ),
         ),
       },
-      { at: 10_200, click: option("l2", "Keep") },
+      { at: 9_600, click: mark("l2") },
+      { at: 10_600, click: option("l2", "Keep") },
       {
         at: 12_400,
         do: all(
@@ -488,6 +500,7 @@ const REVIEW: Flow = {
             choice({
               id: "l3",
               question: "Topic for the hooks thread",
+              say: "The hooks thread goes in {}.",
               options: [{ label: "Content" }, { label: "Sales" }],
               value: "Content",
               state: "picked",
@@ -574,11 +587,13 @@ const EMAILS: Flow = {
         do: add(
           plan("p1", {
             goal: "Win-back emails for patients last seen 18+ months ago: 40 people.",
+            say: "I'll draft win-back emails for the 40 patients last seen 18+ months ago, with {subj} in the subject line, built around {offer}.",
             items: [
               {
                 kind: "blank",
                 id: "offer",
                 question: "The offer",
+                slot: "which offer",
                 hint: "For example, a cleaning at a set price",
                 note: "I draft around it and put it in when you say.",
               },
@@ -586,8 +601,8 @@ const EMAILS: Flow = {
                 kind: "choice",
                 id: "subj",
                 question: "Subject line",
-                options: [{ label: "A question" }, { label: "A plain reminder" }],
-                value: "A question",
+                options: [{ label: "a question" }, { label: "a plain reminder" }],
+                value: "a question",
                 state: "picked",
                 why: "Questions got the most replies in past batches.",
               },
@@ -613,14 +628,16 @@ const EMAILS: Flow = {
           ),
         ),
       },
-      { at: 9_200, fill: { field: field("offer"), text: "$99 cleaning" } },
+      { at: 9_000, click: mark("offer") },
+      { at: 10_000, fill: { field: field("offer"), text: "a $99 cleaning" } },
       {
         at: 11_400,
         do: add(
           ran("t2", "wren crm emails --client example-dental", "Draft the emails", "34 drafts"),
         ),
       },
-      { at: 13_400, click: option("subj", "A plain reminder") },
+      { at: 13_000, click: mark("subj") },
+      { at: 14_000, click: option("subj", "a plain reminder") },
       {
         at: 18_400,
         do: all(add(say("34 drafts ready. The send waits for your yes in **To approve**.")), done),

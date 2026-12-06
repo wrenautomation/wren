@@ -272,26 +272,21 @@ function Commands({ parts }: { parts: readonly Part[] }) {
     ? `Running ${n === 1 ? "a command" : `${n} ${shell ? "commands" : "steps"}`}`
     : `${blockLabel(parts.map((x) => x.toolName ?? ""))}${bad ? `, ${bad} failed` : ""}`;
   return (
-    <Grow className="grid rounded-[12px] bg-(--ui-fill) shadow-[inset_0_0_0_1px_var(--ui-hair)]">
+    // a quiet line, no box: the reply's words lead; the work folds under it (AG-2, WA-1595)
+    <Grow className="grid">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-9 items-center gap-2 rounded-[12px] px-3 text-left text-[13px] text-(--ui-ink-2) transition-colors duration-150 hover:text-(--ui-ink)"
+        className="-mx-1.5 flex min-h-8 items-center gap-2 rounded-(--ui-radius) px-1.5 text-left text-[13px] text-(--ui-ink-3) transition-colors duration-150 hover:bg-(--ui-hover) hover:text-(--ui-ink-2)"
       >
         <Icon
           name="right"
           size={13}
           className={cx("flex-none transition-transform duration-200", open && "rotate-90")}
         />
-        <Icon
-          name={shell ? "terminal" : "list"}
-          size={14}
-          className="flex-none text-(--ui-active)"
-        />
-        <span className={cx("min-w-0 flex-1 font-medium wrap-anywhere", live && "ui-shimmer")}>
-          {label}
-        </span>
+        <Icon name={shell ? "terminal" : "list"} size={14} className="flex-none" />
+        <span className={cx("min-w-0 flex-1 wrap-anywhere", live && "ui-shimmer")}>{label}</span>
         {live ? (
           <Ring />
         ) : ms ? (
@@ -299,7 +294,7 @@ function Commands({ parts }: { parts: readonly Part[] }) {
         ) : null}
       </button>
       <Fold open={open}>
-        <div className="px-1.5 pb-2">
+        <div className="pt-1 pb-2">
           <Terminal parts={parts} />
         </div>
       </Fold>
@@ -519,9 +514,7 @@ export function Working() {
       role="status"
       className="flex min-h-7 items-center gap-2.5 text-[13.5px] [animation:ui-fade_.2s_.15s_both]"
     >
-      <span className="grid size-4 flex-none place-items-center">
-        <Ring />
-      </span>
+      {/* the shimmer is the live sign, as in the reference's "Continuing" (WA-1595) */}
       <span key={now} className="ui-shimmer min-w-0 wrap-anywhere [animation:ui-fade_.2s_both]">
         {now}
       </span>

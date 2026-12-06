@@ -30,6 +30,7 @@ import {
   Circle,
   CircleAlert,
   CircleCheck,
+  CircleDashed,
   CircleDot,
   CircleHelp,
   CircleX,
@@ -258,6 +259,7 @@ const ICONS = {
   selected: CircleCheck,
   /** a check not yet done (an open AC line) */
   unchecked: Circle,
+  blank: CircleDashed,
   /** shut to this viewer for now */
   lock: Lock,
   choices: ListChecks,

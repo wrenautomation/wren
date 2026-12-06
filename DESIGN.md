@@ -261,6 +261,7 @@ Source: `packages/ui/src/tailwind.css` (`--ui-radius`, `@theme` radius scale), `
 - **Control** `--ui-radius` 8 px: inputs, buttons, tags, chips, menu items, nav rows.
 - **Panel** `--ui-radius-panel` = min(2 x radius, radius + 4 px) = 12 px: frames, cards, bars, tiles.
 - **Sheet** `--ui-radius-sheet` = min(3 x radius, radius + 8 px) = 16 px: the window, dialogs, record panel, bottom sheets, popovers.
+- **Mark** `--ui-radius` / 4 = 2 px: a call's word inside a sentence (`.ui-mark`). It is a highlight on text, not a control.
 - Dots, step marks, the sheet grabber and the phone tab capsule stay fully round.
 - A look that sets `--ui-radius` re-derives all three.
 
@@ -396,6 +397,7 @@ The vocabulary. Every part uses these; none writes its own numbers. `motion.test
 |---|---|---|---|
 | press | scale | 0.97 (cards 0.985), 100 ms, on pointer-down | anything pressable (`.ui-press`, `Button`) |
 | enter | opacity 0 to 1, y 6 to 0 px, blur 4 to 0 px | 200 ms `--ui-ease` | content that arrives because of an act or new data (`Appear`, `.ui-enter`) |
+| arrive | opacity 0 to 1, y 4 to 0 px, blur 4 to 0 px | 480 ms `--ui-ease` | an agent's sentence or step that streams into a turn (`.ui-arrive`, `MOTION.arrive`) |
 | exit | opacity to 0, y to -4 px, blur to 2 px | 120 ms `--ui-leave` | the same content when it goes |
 | swap | old blurs out (2 px); new blurs in, scale 0.97 to 1 | out 100 ms, in 160 ms | a word, a value or a pane that changes in place (`Swap`) |
 | pop | opacity, scale 0.93 to 1, blur 3 to 0 px, from the trigger | 180 ms spring, bounce 0.15 | menus, popovers, toasts, a picked chip (`popProps`) |
@@ -426,12 +428,14 @@ Source: `agent-thread.tsx`, `agent-steps.tsx`, `agent-picks.tsx`, `agent-peeks.t
 - **Status names the work:** "Matching 400 people", never "Working" alone. It changes with `Swap` (AG-7).
 - **The composer** is one box: attachments above, tools under, Send at the end; Send becomes Stop in the same place while the agent runs. Messages sent during a run wait above it (`agent-queued.tsx`) (AG-10, AG-11, AG-13).
 - **The reading:** one ink-3 line above the composer says how the agent reads the request. A name the project lacks is flagged with the closest real names, one click each (AG-16, AG-17).
-- **A choice** is a row: the question, then its options as chips. One selected style for every pick: ink text on `--ui-fill` with an `--ui-edge` ring. Who set it is a small ink-3 word with a plain icon at the row's end: "You set", "Picked for you", "Open". No sparkle icon, no blue outline for the agent's pick (AG-18, AG-26).
-- **A pick the agent made** stays a switch during the run; a change shows "Applied" in green once the agent takes it (AG-24).
+- **A call is a word in the agent's sentence** ("…downloads the rows you see as CSV."), not a card or a row. The line under the word says who set it: dotted for the agent's pick, solid for yours, grey words on a faint line for an open blank. A click opens a popover under the word (a bottom sheet under 900 px): the question as its head, the options as chips, the agent's reason, and who set it as a small ink-3 word with a plain icon ("Picked for you", "You set", "Open: the agent goes on without it"). No sparkle icon, no blue outline for the agent's pick (AG-18, AG-26).
+- **Chips:** one selected style for every pick: ink text on `--ui-fill` with an `--ui-edge` ring; the fill slides to the new pick.
+- **A pick the agent made** stays a switch during the run. The word shimmers until the agent takes the change; then a green line under the sentence says what it redid (AG-24).
 - **A question** is a form in the turn: options, a write-in field, Skip; one at a time, at most four. Answered, it folds to a one-line receipt (AG-20, AG-21, AG-28).
-- **A blank** the agent left shows as a dashed slot with "Fill in the blank and I'll go on." (AG-23).
+- **A blank** the agent left is grey words in its sentence ("leaving out which columns"); while the turn runs it breathes. Its one field is in the word's popover. The bar over the composer only points at it: "Fill in the blank and I'll go on: which columns" (AG-23).
+- **Needs you:** the bar on top of the composer holds only what blocks the agent now: the one question it waits on, with its options in view, and the pointer to open blanks. Before Enter it is "Before you send": the reading and a missing name.
 - **Approvals:** a hard-to-undo act (send, spend, delete, publish) asks with Approve and Reject; a routine act runs and offers Undo (AG-30, AG-31; The Undo Rule).
-- **Motion:** a new turn and a receipt `Appear`; a status word and a pick `Swap`; the work's rows are `Leaves`; the panel slides (Motion, above).
+- **Motion:** a new turn and a receipt `Appear`; an agent's sentence `arrive`s; a status word and a pick `Swap`; the work's rows are `Leaves`; the panel slides (Motion, above).
 
 ## Loading
 

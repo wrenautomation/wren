@@ -90,7 +90,7 @@ function Cursor({ at, down }: { at: { x: number; y: number } | null; down: boole
       width="22"
       height="22"
       viewBox="0 0 22 22"
-      className="pointer-events-none absolute top-0 left-0 z-50 drop-shadow-[0_2px_4px_rgb(0_0_0/.3)] transition-[transform,opacity] duration-[650ms] ease-[cubic-bezier(.2,.8,.2,1)]"
+      className="pointer-events-none absolute top-0 left-0 z-60 drop-shadow-[0_2px_4px_rgb(0_0_0/.3)] transition-[transform,opacity] duration-[650ms] ease-[cubic-bezier(.2,.8,.2,1)]"
       style={{
         transform: at
           ? `translate(${at.x - 3}px, ${at.y - 2}px) scale(${down ? 0.86 : 1})`
@@ -420,32 +420,44 @@ function MiniTurn({ start }: { start: AgentMessage[] }) {
 const OFFER: PeekBlankData = {
   id: "offer",
   question: "The offer",
+  say: "Each draft is built around {}.",
+  slot: "which offer",
   hint: "For example, a cleaning at a set price",
   note: "I draft around it and put it in when you say.",
 };
 
-/** Picked for you: the agent's pick goes to the log at once; while the turn runs, another option there switches it, it lands, it says what it redid. */
+/** Picked for you: the agent's pick is a dotted word in its sentence; while the turn runs, the word's popover switches it, it lands, it says what it redid. */
 export const Choice: Story = {
   render: () => <MiniTurn start={turn(view("peek.choice", PEEK_CHOICE))} />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await expect(c.getByText("Picked for you")).toBeTruthy();
-    await userEvent.click(c.getByRole("button", { name: "Name" }));
-    await waitFor(() => expect(c.getByText("Lands at its next step")).toBeTruthy());
+    const page = within(canvasElement.ownerDocument.body); // the popover is in a portal
+    await userEvent.click(c.getByRole("button", { name: /^Sort: Newest\. Picked for you/ }));
+    await expect(await page.findByText("Picked for you")).toBeTruthy();
+    await userEvent.click(page.getByRole("button", { name: "Name" }));
+    await waitFor(() =>
+      expect(c.getByRole("button", { name: /^Sort: Name\. Lands at its next step/ })).toBeTruthy(),
+    );
     await waitFor(() => expect(c.getByText("Edited 1 query and 1 test.")).toBeTruthy(), {
       timeout: 2_000,
     });
   },
 };
 
-/** A blank the agent works around waits in the dock; Enter fills it into the live turn and sends it to the log. */
+/** A blank the agent works around is grey words in its sentence; the dock points at it. Its popover's field fills it into the live turn on Enter. */
 export const Blank: Story = {
   render: () => <MiniTurn start={turn(view("peek.blank", OFFER))} />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await userEvent.type(c.getByRole("textbox", { name: "The offer" }), "$99 cleaning{Enter}");
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(c.getByRole("region", { name: "Needs you" })).toBeTruthy();
+    await userEvent.click(c.getByRole("button", { name: /^The offer: open/ }));
+    await userEvent.type(
+      await page.findByRole("textbox", { name: "The offer" }),
+      "$99 cleaning{Enter}",
+    );
     await waitFor(() => expect(c.getByText("Put the offer in all 34 drafts.")).toBeTruthy());
-    await waitFor(() => expect(c.queryByRole("region", { name: "Waits on you" })).toBeNull());
+    await waitFor(() => expect(c.queryByRole("region", { name: "Needs you" })).toBeNull());
   },
 };
 
@@ -496,6 +508,8 @@ export const Dock: Story = {
           ...OFFER,
           id: "drop",
           question: "Columns to leave out",
+          say: "The export leaves out {}.",
+          slot: "which columns",
           hint: "Say if any column is internal",
           note: "I export every column until you say.",
         }),
@@ -524,7 +538,7 @@ export const DockBeforeSend: Story = {
   ),
 };
 
-/** The plan in the log: the goal, the agent's call, and a blank once filled. */
+/** The plan in the log: one sentence with the agent's call and a filled blank in place, then an open blank that sentence does not name. */
 export const Plan: Story = {
   render: () => {
     const Plan = PEEK_VIEWS["peek.plan"];
@@ -533,10 +547,12 @@ export const Plan: Story = {
         <Plan
           data={{
             goal: "A button on the people list that downloads the rows you see.",
+            say: "I'll add a button to the people list that downloads the rows you see as {fmt}, leaving out {drop}.",
             items: [
               {
                 kind: "choice",
                 ...PEEK_CHOICE,
+                id: "fmt",
                 question: "File type",
                 options: [{ label: "CSV" }, { label: "Excel (.xlsx)" }],
                 value: "CSV",
@@ -546,9 +562,16 @@ export const Plan: Story = {
                 kind: "blank",
                 id: "drop",
                 question: "Columns to leave out",
-                value: "Internal notes",
+                value: "internal notes",
               },
-              { kind: "blank", id: "open", question: "Not shown until filled" },
+              // open, and not in the goal's sentence: its own sentence after it
+              {
+                kind: "blank",
+                id: "file",
+                question: "File name",
+                say: "It saves the file as {}.",
+                slot: "what name",
+              },
             ],
           }}
         />
@@ -615,8 +638,10 @@ export const LogCopies: Story = {
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    // read-only: no chip switches anything
-    for (const b of c.getAllByRole("button", { name: "Name" })) await expect(b).toBeDisabled();
-    await expect(c.getByText("Never landed")).toBeTruthy();
+    const page = within(canvasElement.ownerDocument.body);
+    // read-only: the popover's chips switch nothing
+    await userEvent.click(c.getByRole("button", { name: /^Sort: Last reply\. Never landed/ }));
+    await expect(await page.findByText("Never landed")).toBeTruthy();
+    for (const b of page.getAllByRole("button", { name: "Name" })) await expect(b).toBeDisabled();
   },
 };

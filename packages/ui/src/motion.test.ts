@@ -18,6 +18,9 @@ describe("motion numbers", () => {
     expect(prop("enter-y")).toBe(MOTION.enter.y);
     expect(prop("enter-blur")).toBe(MOTION.enter.blur);
     expect(prop("enter")).toBe(MOTION.enter.ms);
+    expect(prop("arrive-y")).toBe(MOTION.arrive.y);
+    expect(prop("arrive-blur")).toBe(MOTION.arrive.blur);
+    expect(prop("arrive")).toBe(MOTION.arrive.ms);
     expect(prop("exit-blur")).toBe(MOTION.exit.blur);
     expect(prop("exit")).toBe(MOTION.exit.ms);
     expect(prop("swap-blur")).toBe(MOTION.swap.blur);
