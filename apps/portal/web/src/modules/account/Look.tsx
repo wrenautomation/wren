@@ -32,7 +32,7 @@ export function Look(props: PageProps) {
     <>
       <PageHeader
         title="Look"
-        lede="Your workspace's colors. Pick a preset, or start from your brand color or logo."
+        lede="Your workspace's colors, saved as you change them. Start from your brand color or logo."
       />
       {people.error && !people.data ? (
         <LoadFailed error={people.error} onRetry={people.retry} />

@@ -1,12 +1,13 @@
 /**
- * A workspace's look, edited: a preset, typed colors, or one brand color (palette-brand.ts),
- * with a live preview on the kit's own parts and, for a brand, its contrast report. It edits
- * what `readTheme` reads and hands it to `onSave`; who may save is the caller's business.
+ * A workspace's look as settings rows: Wren's colors, one brand color (palette-brand.ts) or typed
+ * colors, with a live preview on the kit's own parts and, for a brand, its contrast report. It
+ * edits what `readTheme` reads and hands it to `onSave`; who may save is the caller's business.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "./components/ui/input.js";
-import { Button, Tag } from "./controls.js";
-import { EditConflict, useEdit } from "./data/use-edit.js";
+import { Select } from "./components/ui/select.js";
+import { Button, Seg, Tag } from "./controls.js";
+import { Icon } from "./icons.js";
 import {
   type BrandInput,
   brandColorsOf,
@@ -18,9 +19,9 @@ import {
   readBrand,
   VARIANTS,
 } from "./palette-brand.js";
+import { SettingsGroup, SettingsRow } from "./preferences.js";
 import {
-  LOOK_NAMES,
-  LOOK_NOTES,
+  lookInScheme,
   PRESETS,
   type PresetName,
   RETIRED,
@@ -28,7 +29,6 @@ import {
   type Token,
   wholeVars,
 } from "./theme.js";
-import { toast } from "./toast.js";
 
 /** What `readTheme` reads: a preset's name, an object of tokens, or null for Wren's. */
 export type Look = string | Record<string, unknown> | null;
@@ -60,6 +60,7 @@ const NAMES: Partial<Record<Token | Ground, string>> = {
   "good-ink": "Good text",
   bad: "Bad",
   "warn-ink": "Wait text",
+  needs: "Needs-you text",
   wash: "row hover",
   band: "bands",
   fill: "counts",
@@ -77,16 +78,23 @@ const NAMES: Partial<Record<Token | Ground, string>> = {
 const nameOf = (t: Token | Ground) => NAMES[t] ?? t;
 
 const MODES: [Mode, string][] = [
-  ["preset", "Preset"],
-  ["brand", "From a brand color"],
-  ["manual", "Typed colors"],
+  ["preset", "Wren"],
+  ["brand", "Brand"],
+  ["manual", "Custom"],
 ];
 const CONTRAST_NAMES = ["Standard", "Medium", "High"];
+/** What each MCU scheme does to the page, in a few words. */
+const STYLE_HINTS: Record<BrandInput["variant"], string> = {
+  tonal_spot: "Calm surfaces, a touch of the color",
+  vibrant: "Bright, saturated surfaces",
+  expressive: "Hues turned away from the color",
+  fidelity: "Close to the color as given",
+  content: "Close to the color, softer",
+  neutral: "Near grey, the color in accents",
+  monochrome: "Grey only",
+};
 const words = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replace("_", " ");
 
-const LABEL = "flex flex-col gap-1.5 text-[13px] text-(--ui-ink-2)";
-const SELECT =
-  "h-8 w-full min-w-0 rounded-(--ui-radius) border border-(--ui-hair) bg-(--ui-paper) px-2 text-[13px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus-visible:border-(--ui-focus)";
 const ROW = "flex flex-wrap items-center gap-2";
 
 /** A stored look as the editor holds it; anything `readTheme` can't read is Wren's. */
@@ -100,7 +108,6 @@ export function lookOf(raw: unknown): Look {
 const modeOf = (l: Look): Mode =>
   l === null || typeof l === "string" ? "preset" : l.brand ? "brand" : "manual";
 type Named = PresetName;
-const NAMES_LIST = Object.keys(PRESETS) as PresetName[];
 /** A stored look's preset, retired names read as their heirs (readTheme's `RETIRED`). */
 const baseOf = (l: Look): Named | undefined => {
   const raw = typeof l === "string" ? l : l?.preset;
@@ -139,31 +146,38 @@ async function colorsOfImage(file: File): Promise<string[]> {
   g.drawImage(img, 0, 0, w, h);
   return brandColorsOf(g.getImageData(0, 0, w, h).data);
 }
+/** A color as the editor saves it: a hex, or any CSS color for a typed token. */
+const isColor = (v: string, hexOnly: boolean) =>
+  hexOnly
+    ? hex6(v) !== null
+    : hex6(v) !== null || (typeof CSS !== "undefined" && CSS.supports("color", v));
+
+/** Wren's accent is near black: a brand made from it is grey, so Wren's link blue starts it. */
+const brandStart = (accent: unknown) => {
+  const h = hex6(accent);
+  return h && h !== WREN_COLORS.accent ? h : "#3552d4";
+};
+
+/** Typing and dragging settle this long before a save: one write per pause, not per tick. */
+export const LOOK_SAVE_PAUSE_MS = 600;
 
 /**
- * The draft once a save of `sent` answers: `sent`, unless it changed since the save left from
- * `from` (his newer typing stays).
+ * A look's settings rows, saved as they change (one write per pause): Wren's colors, one brand
+ * color, or typed colors, with a live preview. Day and night are the Theme row's (`own`) or the
+ * workspace default's (`Default theme`, a client's look). Sits inside a `SettingsGroup`.
  */
-export function settledDraft(now: Look, from: Look, sent: Look): Look {
-  return now === from ? sent : now;
-}
-
 export function LookEditor({
   look,
   onSave,
+  own,
 }: {
   look: unknown;
-  /** Stores it; a throw shows its message. Null is the base look. */
+  /** Stores it; a throw shows its message. Null is Wren's look. */
   onSave: (look: Look) => Promise<unknown>;
+  /** The viewer's own look: the Theme row owns day and night; `dark` is what shows now. */
+  own?: { dark: boolean } | undefined;
 }) {
-  const names = NAMES_LIST;
-  const [saved, setSaved] = useState(() => lookOf(look));
-  // The look being made waits on the device until it's saved (a reload or another page keeps it).
-  const kept = useEdit("look:draft", JSON.stringify(saved));
-  const draft = useMemo(() => lookOf(JSON.parse(kept.value)), [kept.value]);
-  const setDraft = (d: Look) => kept.set(JSON.stringify(d));
-  /** Which button's save is running: the new look, or the reset (null). */
-  const [busy, setBusy] = useState<"save" | "reset" | null>(null);
+  const [draft, setDraft] = useState(() => lookOf(look));
   const [error, setError] = useState<string | null>(null);
   const [picks, setPicks] = useState<string[] | null>(null);
   const theme = useMemo(() => readTheme(draft ?? home), [draft]);
@@ -176,54 +190,84 @@ export function LookEditor({
     const b = draft && typeof draft === "object" && draft.brand ? readBrand(draft.brand) : null;
     return b ? brandTheme(b).report : null;
   }, [draft]);
-  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
+
+  // saves run one after another; the last one sent is what stays
+  const saved = useRef(JSON.stringify(lookOf(look)));
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; next: Look } | null>(null);
+  const send = (next: Look) => {
+    waiting.current = null;
+    chain.current = chain.current.then(async () => {
+      const json = JSON.stringify(next);
+      if (json === saved.current) return;
+      try {
+        await onSave(next);
+        saved.current = json;
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    });
+  };
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  /** A pick saves now; typing and dragging wait for a pause. */
+  const change = (next: Look, pause = false) => {
+    setDraft(next);
+    if (waiting.current) clearTimeout(waiting.current.timer);
+    if (!pause) return send(next);
+    waiting.current = { next, timer: setTimeout(() => sendRef.current(next), LOOK_SAVE_PAUSE_MS) };
+  };
+  // leaving the page mid-pause still saves
+  useEffect(
+    () => () => {
+      const w = waiting.current;
+      if (!w) return;
+      clearTimeout(w.timer);
+      sendRef.current(w.next);
+    },
+    [],
+  );
 
   const obj = () => (draft && typeof draft === "object" ? draft : {});
   const withBase = (p: Named | undefined) => (p && p !== "wren" ? { preset: p } : {});
+  const dark = own ? own.dark : base === "night";
+  // his own look wears the Theme row's scheme, as the shell does (`lookInScheme`)
+  const shown = useMemo(
+    () => (own ? readTheme(lookInScheme(draft, dark ? "dark" : "light")) : theme),
+    [own, draft, dark, theme],
+  );
   const toMode = (m: Mode) => {
     if (m === mode) return;
-    if (m === "preset") return setDraft(base === home ? null : base);
-    const color = (t: Token) => theme[t] ?? WREN_COLORS[t];
+    if (m === "preset") return change(base === home ? null : base);
+    // typed colors start from what shows now
+    const color = (t: Token) => shown[t] ?? WREN_COLORS[t];
     if (m === "manual")
-      return setDraft({
+      return change({
         ...withBase(base),
         ...Object.fromEntries(TYPED.map((t) => [t, color(t)])),
       });
-    setDraft({ ...withBase(base), brand: { color: hex6(color("accent")) ?? "#6a5a93" } });
+    change({
+      ...withBase(base),
+      brand: { color: brandStart(color("accent")), scheme: dark ? "dark" : "light" },
+    });
   };
-  const setBase = (p: Named) => {
-    const { preset: _, ...rest } = obj();
-    setDraft({ ...withBase(p), ...rest });
+  /** A client's default: the preset under the look and a brand's own scheme. */
+  const setDefault = (night: boolean) => {
+    const p: Named = night ? "night" : "wren";
+    if (draft === null || typeof draft === "string") return change(p === home ? null : p);
+    const { preset: _, ...rest } = draft;
+    const b = readBrand(rest.brand);
+    change({
+      ...withBase(p),
+      ...rest,
+      ...(b ? { brand: { ...b, scheme: night ? "dark" : "light" } } : {}),
+    });
   };
-  const setBrand = (patch: Partial<BrandInput>) =>
-    setDraft({ ...obj(), brand: { ...(brand ?? {}), ...patch } });
-  const setToken = (t: Token, v: string) => setDraft({ ...obj(), [t]: v });
+  const setBrand = (patch: Partial<BrandInput>, pause = false) =>
+    change({ ...obj(), brand: { ...(brand ?? {}), ...patch } }, pause);
+  const setToken = (t: Token, v: string) => change({ ...obj(), [t]: v }, true);
 
-  /** The draft as typed now, for a save that answers after more changes. */
-  const live = useRef(draft);
-  live.current = draft;
-  /** A save is out: a second press sends nothing. */
-  const flying = useRef(false);
-  const save = async (next: Look) => {
-    if (flying.current) return;
-    flying.current = true;
-    const from = live.current;
-    setBusy(next === null ? "reset" : "save");
-    setError(null);
-    try {
-      await onSave(next);
-      setSaved(next);
-      // Changed while it saved: what he typed since stays.
-      if (settledDraft(live.current, from, next) === next) kept.discard();
-      else kept.saved(JSON.stringify(next));
-      toast.success(next === null ? `Back to ${LOOK_NAMES[home]}` : "Look saved");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      flying.current = false;
-      setBusy(null);
-    }
-  };
   /** Counts images dropped: an older one's colors that decode late don't land. */
   const dropped = useRef(0);
   const fromImage = async (file: File | undefined) => {
@@ -237,97 +281,56 @@ export function LookEditor({
     if (mine === dropped.current) setPicks(got);
   };
 
-  return (
-    <div className="@container">
-      <div className="grid gap-6 @min-[760px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="grid content-start gap-4">
-          <fieldset className={`${ROW} border-0`} aria-label="How the look is made">
-            {MODES.map(([m, label]) => (
-              <Button
-                key={m}
-                size="dense"
-                tone={mode === m ? "primary" : "secondary"}
-                aria-pressed={mode === m}
-                onClick={() => toMode(m)}
-              >
-                {label}
-              </Button>
-            ))}
-          </fieldset>
-
-          {mode === "preset" ? (
-            <div className={ROW}>
-              {names.map((p) => (
-                <Button
-                  key={p}
-                  size="dense"
-                  tone={base === p ? "primary" : "secondary"}
-                  aria-pressed={base === p}
-                  onClick={() => setDraft(p === home ? null : p)}
-                >
-                  {LOOK_NAMES[p]}
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <label className={LABEL}>
-              Start from
-              <select
-                className={SELECT}
-                value={base}
-                onChange={(e) => setBase(e.target.value as Named)}
-              >
-                {names.map((p) => (
-                  <option key={p} value={p}>
-                    {LOOK_NAMES[p]}
-                  </option>
-                ))}
-              </select>
-              <span className="text-[12.5px]">Type, corners and spacing come from here.</span>
-            </label>
+  const rows = (
+    <>
+      {own ? null : (
+        <SettingsRow label="Default theme" note="What people see until they pick their own.">
+          {() => (
+            <Seg
+              label="Default theme"
+              value={dark ? "dark" : "light"}
+              items={[
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+              ]}
+              onChange={(v) => setDefault(v === "dark")}
+            />
           )}
+        </SettingsRow>
+      )}
+      <SettingsRow
+        label="Colors"
+        note={
+          own
+            ? "Wren's own, from one brand color, or each color typed. A client's workspace keeps its look."
+            : "Wren's own, from one brand color, or each color typed."
+        }
+      >
+        {() => (
+          <Seg<Mode>
+            label="Colors"
+            value={mode}
+            items={MODES.map(([value, label]) => ({ value, label }))}
+            onChange={toMode}
+          />
+        )}
+      </SettingsRow>
 
-          {mode === "brand" && brand ? (
-            <>
-              <ColorBox
-                label="Brand color"
-                value={brand.color}
-                onChange={(color) => setBrand({ color })}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <Pick
-                  label="Variant"
-                  value={brand.variant}
-                  options={VARIANTS.map((v) => [v, words(v)])}
-                  onChange={(variant) => setBrand({ variant })}
+      {brand ? (
+        <>
+          <SettingsRow label="Brand color" note="Every surface and chart is made from it.">
+            {(id) => (
+              <div className="flex flex-wrap items-center gap-2 @md:justify-end">
+                <ColorBox
+                  name={id}
+                  label="Brand color"
+                  hexOnly
+                  value={brand.color}
+                  onChange={(color) => setBrand({ color }, true)}
                 />
-                <Pick
-                  label="Chart colors"
-                  value={brand.harmony}
-                  options={HARMONIES.map((h) => [h, words(h)])}
-                  onChange={(harmony) => setBrand({ harmony })}
-                />
-                <Pick
-                  label="Contrast"
-                  value={String(brand.contrast)}
-                  options={CONTRASTS.map((c, i) => [String(c), CONTRAST_NAMES[i] ?? String(c)])}
-                  onChange={(c) => setBrand({ contrast: Number(c) })}
-                />
-                <Pick
-                  label="Scheme"
-                  value={brand.scheme}
-                  options={[
-                    ["light", "Light"],
-                    ["dark", "Dark"],
-                  ]}
-                  onChange={(scheme) => setBrand({ scheme })}
-                />
-              </div>
-              <div className={LABEL}>
-                From a logo
                 {/* The browser's own file box says "No file chosen"; a button says what it does. */}
-                <label className="inline-flex h-8 w-fit cursor-pointer items-center px-3 text-[13px] font-medium text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair)] hover:bg-(--ui-hover) has-focus-visible:outline-2 has-focus-visible:outline-(--ui-focus) has-focus-visible:outline-offset-2">
-                  Pick an image
+                <label className="inline-flex h-8 cursor-pointer items-center rounded-(--ui-radius) px-3 text-[13px] font-medium whitespace-nowrap text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair)] hover:bg-(--ui-hover) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--ui-focus)">
+                  From a logo
                   <input
                     type="file"
                     accept="image/*"
@@ -335,79 +338,110 @@ export function LookEditor({
                     onChange={(e) => void fromImage(e.target.files?.[0])}
                   />
                 </label>
-                <span className="text-[12.5px]">
-                  Read here in your browser. Nothing is uploaded.
-                </span>
               </div>
-              {picks === null ? null : picks.length ? (
-                <fieldset className={`${ROW} border-0`} aria-label="Colors from the logo">
-                  {picks.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setBrand({ color: c })}
-                      aria-pressed={brand.color === c}
-                      className="flex items-center gap-2 rounded-(--ui-radius) px-2 py-1 text-[13px] shadow-[inset_0_0_0_1px_var(--ui-hair)] hover:bg-(--ui-hover) aria-pressed:shadow-[inset_0_0_0_2px_var(--ui-ink)]"
-                    >
-                      <Swatch color={c} />
-                      {c}
-                    </button>
-                  ))}
-                </fieldset>
-              ) : (
-                <p className="text-[13px] text-(--ui-ink-2)">
-                  No color stands out in that image. Pick one by hand.
-                </p>
-              )}
-            </>
-          ) : null}
+            )}
+          </SettingsRow>
+          {picks === null ? null : (
+            <SettingsRow label="From the logo" note="Read in your browser. Nothing is uploaded.">
+              {(id) =>
+                picks.length ? (
+                  <fieldset
+                    aria-labelledby={id}
+                    className="flex flex-wrap gap-2 border-0 @md:justify-end"
+                  >
+                    {picks.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setBrand({ color: c })}
+                        aria-pressed={brand.color === c}
+                        className="flex items-center gap-2 rounded-(--ui-radius) px-2 py-1 font-mono text-[12.5px] shadow-[inset_0_0_0_1px_var(--ui-hair)] hover:bg-(--ui-hover) aria-pressed:shadow-[inset_0_0_0_2px_var(--ui-ink)]"
+                      >
+                        <Swatch color={c} />
+                        {c}
+                      </button>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <p className="text-[13px] text-(--ui-ink-2)">No color stands out. Pick one.</p>
+                )
+              }
+            </SettingsRow>
+          )}
+          <SettingsRow label="Contrast" note="High steps text and lines further from their ground.">
+            {() => (
+              <Seg
+                label="Contrast"
+                value={String(brand.contrast)}
+                items={CONTRASTS.map((c, i) => ({
+                  value: String(c),
+                  label: CONTRAST_NAMES[i] ?? String(c),
+                }))}
+                onChange={(c) => setBrand({ contrast: Number(c) })}
+              />
+            )}
+          </SettingsRow>
+          <SettingsRow label="Style" note="How much of the brand color the surfaces carry.">
+            {(id) => (
+              <Select
+                labelledBy={id}
+                className="@md:w-44"
+                value={brand.variant}
+                items={VARIANTS.map((v) => ({ value: v, label: words(v), hint: STYLE_HINTS[v] }))}
+                onChange={(variant) => setBrand({ variant })}
+              />
+            )}
+          </SettingsRow>
+          <SettingsRow label="Chart colors" note="The hues after the brand's, turned from it.">
+            {(id) => (
+              <Select
+                labelledBy={id}
+                className="@md:w-44"
+                value={brand.harmony}
+                items={HARMONIES.map((h) => ({ value: h, label: words(h) }))}
+                onChange={(harmony) => setBrand({ harmony })}
+              />
+            )}
+          </SettingsRow>
+        </>
+      ) : null}
 
-          {mode === "manual" ? (
-            <div className="grid grid-cols-2 gap-3 max-[420px]:grid-cols-1">
-              {TYPED.map((t) => (
+      {mode === "manual"
+        ? TYPED.map((t) => (
+            <SettingsRow key={t} inline label={nameOf(t)}>
+              {(id) => (
                 <ColorBox
-                  key={t}
+                  name={id}
                   label={nameOf(t)}
                   value={String(obj()[t] ?? theme[t] ?? WREN_COLORS[t] ?? "")}
                   onChange={(v) => setToken(t, v)}
                 />
-              ))}
-            </div>
-          ) : null}
+              )}
+            </SettingsRow>
+          ))
+        : null}
 
-          <div className={ROW}>
-            <Button
-              tone="primary"
-              size="dense"
-              busy={busy === "save"}
-              disabled={!!busy || !changed}
-              onClick={() => void save(draft)}
-            >
-              Save
-            </Button>
-            <Button
-              size="dense"
-              tone="secondary"
-              busy={busy === "reset"}
-              disabled={!!busy || saved === null}
-              onClick={() => void save(null)}
-            >
-              Reset to {LOOK_NAMES[home]}
-            </Button>
-            {changed ? <span className="text-[13px] text-(--ui-ink-2)">Not saved yet</span> : null}
-          </div>
-          <EditConflict
-            conflict={kept.conflict}
-            onKeepMine={kept.keepMine}
-            onTakeTheirs={kept.takeTheirs}
-            what="The saved look"
-          />
-          {error ? <p className="text-[13.5px] text-(--ui-bad)">{error}</p> : null}
+      {own && report ? (
+        <div className="py-4">
+          <Report lines={report} />
         </div>
-
-        <div className="grid content-start gap-4">
+      ) : null}
+      {error ? (
+        <p role="alert" className="py-3 text-[13.5px] text-(--ui-bad)">
+          Not saved: {error}
+        </p>
+      ) : null}
+    </>
+  );
+  // his own look: the whole app wears it as it saves, so the page is the preview
+  if (own) return rows;
+  return (
+    <div className="@container">
+      <div className="grid items-start gap-8 @min-[1000px]:grid-cols-[minmax(0,640px)_minmax(0,1fr)]">
+        <SettingsGroup title="Appearance">{rows}</SettingsGroup>
+        <div className="grid gap-4 @min-[1000px]:sticky @min-[1000px]:top-4">
           <div className="overflow-hidden rounded-(--ui-radius-panel) shadow-(--ui-raise)">
-            <Preview vars={wholeVars(theme)} />
+            <Preview vars={wholeVars(shown)} />
           </div>
           {report ? <Report lines={report} /> : null}
         </div>
@@ -416,61 +450,52 @@ export function LookEditor({
   );
 }
 
-function Pick<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: [T, string][];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <label className={LABEL}>
-      {label}
-      <select className={SELECT} value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map(([v, name]) => (
-          <option key={v} value={v}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/** The native color box beside its hex, either one sets it. */
+/**
+ * The native color box beside its hex, either one sets it. Text that is no color yet stays
+ * here, unsent.
+ */
 function ColorBox({
+  name,
   label,
   value,
+  hexOnly = false,
   onChange,
 }: {
+  /** The row label's id. */
+  name: string;
   label: string;
   value: string;
+  hexOnly?: boolean;
   onChange: (v: string) => void;
 }) {
+  const [text, setText] = useState(value);
+  // a value from outside (a logo pick, the picker) replaces the text
+  useEffect(() => {
+    setText((t) => (t === value || (hex6(t) && hex6(t) === hex6(value)) ? t : value));
+  }, [value]);
+  const type = (v: string) => {
+    setText(v);
+    if (isColor(v.trim(), hexOnly)) onChange(hexOnly ? (hex6(v) ?? v) : v.trim());
+  };
+  const bad = !isColor(text.trim(), hexOnly);
   return (
-    <label className={LABEL}>
-      {label}
-      <span className="flex items-center gap-2">
-        <input
-          type="color"
-          aria-label={`${label}, picker`}
-          value={hex6(value) ?? "#000000"}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-8 w-10 shrink-0 cursor-pointer border border-(--ui-hair) bg-transparent p-0.5"
-        />
-        <Input
-          value={value}
-          data-edit="look:draft"
-          spellCheck={false}
-          onChange={(e) => onChange(e.target.value)}
-          className="font-mono"
-        />
-      </span>
-    </label>
+    <span className="flex items-center gap-2">
+      <input
+        type="color"
+        aria-label={`${label}, picker`}
+        value={hex6(value) ?? "#000000"}
+        onChange={(e) => type(e.target.value)}
+        className="h-8 w-10 shrink-0 cursor-pointer rounded-(--ui-radius) border border-(--ui-hair) bg-transparent p-0.5"
+      />
+      <Input
+        aria-labelledby={name}
+        aria-invalid={bad || undefined}
+        value={text}
+        spellCheck={false}
+        onChange={(e) => type(e.target.value)}
+        className="h-8 min-h-0 w-[6.5rem] py-0 font-mono"
+      />
+    </span>
   );
 }
 
@@ -577,92 +602,48 @@ function Preview({ vars }: { vars: Record<string, string> }) {
     </div>
   );
 }
-
-/**
- * Every look as a card on the kit's own parts, each from a clean start (`BASE`), not from the
- * look the page wears. A press wears it at once; `current` is the one worn now.
- */
-export function ThemeGallery({
-  current,
-  onPick,
-}: {
-  current: unknown;
-  onPick: (look: Look) => Promise<unknown>;
-}) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const worn = baseOf(lookOf(current)) ?? (lookOf(current) === null ? home : undefined);
-  const wear = async (name: Named) => {
-    setBusy(name);
-    try {
-      await onPick(name === home ? null : name);
-      toast.success(`Wearing ${LOOK_NAMES[name]}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-  return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
-      {NAMES_LIST.map((name) => (
-        <div key={name} className="grid content-start gap-2">
-          <div className="pointer-events-none overflow-hidden rounded-(--ui-radius-panel) shadow-(--ui-raise) select-none">
-            <Preview vars={wholeVars(readTheme(name))} />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="min-w-0">
-              <span className="block text-[14px] font-medium">{LOOK_NAMES[name]}</span>
-              <span className="block text-[13px] text-(--ui-ink-2)">{LOOK_NOTES[name]}</span>
-            </span>
-            {worn === name ? (
-              <Tag tone="accent">Wearing</Tag>
-            ) : (
-              <Button
-                size="dense"
-                tone="secondary"
-                busy={busy === name}
-                disabled={!!busy}
-                onClick={() => void wear(name)}
-              >
-                Wear
-              </Button>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
+/** The brand's contrast pairs: one line that says how they did, the pairs on open. */
 function Report({ lines }: { lines: ContrastLine[] }) {
+  const stepped = lines.filter((l) => l.was).length;
   return (
-    <div>
-      <h3 className="mb-1 text-[13px] font-semibold">Contrast</h3>
-      {/* table-ok: a fixed two-column report, not a list. */}
-      <table className="w-full text-[13px]">
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] text-(--ui-ink-2) hover:text-(--ui-ink) [&::-webkit-details-marker]:hidden">
+        <Icon
+          name="right"
+          className="size-3.5 transition-transform duration-150 ease-(--ui-ease) group-open:rotate-90"
+        />
+        <span className="font-medium text-(--ui-ink)">Contrast check</span>
+        {stepped
+          ? `All ${lines.length} pass; ${stepped} stepped to pass`
+          : `All ${lines.length} pass`}
+      </summary>
+      {/* table-ok: a fixed three-column report, not a list. */}
+      <table className="mt-2 w-full text-[13px]">
         <tbody>
           {lines.map((l) => (
-            <tr key={`${l.text}/${l.on}`} className="border-b border-(--ui-hair)">
-              <td className="w-full py-1.5 pr-3">
+            <tr key={`${l.text}/${l.on}`}>
+              <td className="w-full py-1 pr-3">
                 {/* "Text on accent" already names its ground. */}
                 {l.text === "on-accent" && l.on === "accent"
                   ? nameOf(l.text)
                   : `${nameOf(l.text)} on ${nameOf(l.on).toLowerCase()}`}
               </td>
-              <td className="py-1.5 pr-3 text-right whitespace-nowrap">{l.ratio.toFixed(1)}:1</td>
-              <td className="py-1.5 whitespace-nowrap text-(--ui-ink-2)">
+              <td className="py-1 pr-3 text-right whitespace-nowrap tabular-nums">
+                {l.ratio.toFixed(1)}:1
+              </td>
+              <td className="py-1 whitespace-nowrap text-(--ui-ink-2)">
                 {l.was ? (
                   <span className="inline-flex items-center gap-1.5">
                     Stepped from <Swatch color={l.was} /> {l.was}
                   </span>
                 ) : (
-                  `Passes ${l.need}:1`
+                  `Needs ${l.need}:1`
                 )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </details>
   );
 }

@@ -74,6 +74,8 @@ export const MOVED: Readonly<Record<string, string>> = {
   "/variants/pick": "/variants/batches",
   "/variants/projects": "/explorer/vireo",
   "/variants/subjects": "/explorer/vireo",
+  // Colors and type folded into Preferences (WA-1603)
+  "/settings/look": "/settings/preferences",
 };
 
 /** A gone place → where its pages went: every page not above keeps its id there. */
@@ -131,7 +133,7 @@ export const CLIENT_MOVED: Readonly<Record<string, string>> = {
 /** Where Wren's own old page went, when a client keeps that address (its Back office › Look). */
 const WREN_MOVED: Readonly<Record<string, string>> = {
   "/office/experiments": "/settings/experiments",
-  "/office/look": "/settings/look",
+  "/office/look": "/settings/preferences",
 };
 
 /**

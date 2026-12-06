@@ -30,17 +30,13 @@ No PT line covers settings. Linear › Preferences (its docs shot, `linear.app/d
 | Group | Row | Control |
 |---|---|---|
 | Appearance | Theme: "Light, dark, or as your device is set" | Light / Dark / System |
-| | Text size: "Text in the page, not the sidebar" | Small / Normal / Large |
-| | Rows: "How tight lists and tables sit" | Roomy / Snug |
-| | Reduce motion: "Turns off slides and fades" | switch |
-| Sidebar | Sidebar: "Full, its icons, or a bar on top. \\ swaps it" | Full / Icons / Top bar |
-| | App's pages: "The open app's page list. ] hides it" | switch |
-| | Counts: "What waits in each app, beside its name" | switch |
-| | Frame: "The canvas around the window" | switch |
-| Workspace (Wren only) | Colors and type: "Wren's workspace look; a client's keeps theirs" | Customize → /settings/look |
+| | Colors (Wren only): "Wren's own, from one brand color, or each color typed" | Wren / Brand / Custom |
+| | Brand: Brand color, Contrast, Style, Chart colors, then "Contrast check: All 9 pass" (opens to the pairs) | color box + hex + From a logo; Standard / Medium / High; Select; Select |
+| | Custom: one row per color (Ground, Cards, Text, Second text, Accent, Text on accent, Good, Bad) | color box + hex |
+| Layout | Text size, Rows, Sidebar, App's pages, Counts, Frame, Reduce motion | as before |
 | Keyboard | Shortcuts: "Every key the portal knows" | Show keys |
 
-Under the groups: "Reset to defaults", disabled while nothing differs. A client's Your settings page draws the same groups (no Workspace group).
+Under the groups: "Reset to defaults", disabled while nothing differs. A client's Your settings page draws the same groups without Colors. A client's Look page (Account, and the Clients app's record) draws the same colour rows under "Default theme" (Light / Dark), with a preview pane beside them.
 
 Dropped with the popover: the "Open <app> by itself" link (the `|` key stays, listed in All keys).
 
@@ -61,3 +57,4 @@ Dropped with the popover: the "Open <app> by itself" link (the `|` key stays, li
 
 - 12-06: Draft and build. Decision A. Precedent Linear Preferences.
 - 12-06: On/off rows are switches (Base UI `Switch`, Linear's control), not On/Off segments; a switch stays at the row's right at 390. Motion became "Reduce motion". `lookInScheme` writes `scheme` itself: the Light preset has none, so a page that was dark kept `data-scheme="dark"`. The file is `preferences.tsx`: `settings.ts` already names a part's settings in words.
+- 12-06 (WA-1603): William: "colors and type shoudl get folded into prefrences ... aggressively reorganize this". The Colors and type page is gone; `/settings/look` moves to `/settings/preferences`. With Theme owning day and night, the Light/Night presets and a brand's own scheme were the Theme row again: Colors is now Wren / Brand / Custom. Saves follow the page: a pick saves at once, typing and dragging save after a 600 ms pause (one write, not one per drag tick); text that is no color yet stays unsent. No Save button, no draft store (`settledDraft` and its test went). On his own page the app wears each save, so there is no preview card; a client's Look page keeps one, sticky beside the rows. Groups regrouped: Appearance (theme, colors), Layout (text, rows, sidebar, motion), Keyboard. Native selects became a shared Base UI `Select` (`components/ui/select.tsx`) with a hint per option. `ThemeGallery` had no user and went.

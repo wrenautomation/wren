@@ -5,7 +5,7 @@
  */
 import { type ReactNode, useId } from "react";
 import { Switch } from "./components/ui/switch.js";
-import { Button, ButtonLink, Seg } from "./controls.js";
+import { Button, Seg } from "./controls.js";
 import type { Scheme } from "./display.js";
 import { displayDiff } from "./display.js";
 import { cx } from "./format.js";
@@ -95,8 +95,8 @@ export function DisplaySettings({
   onKeys,
 }: {
   control: DisplayControl;
-  /** Where the workspace's own colors and type are set: Wren's workspace only. */
-  look?: string | undefined;
+  /** The workspace's colors (`LookEditor` with `own`), under Theme: Wren's workspace only. */
+  look?: ReactNode;
   onKeys?: (() => void) | undefined;
 }) {
   const { display: d, set, dark } = control;
@@ -116,6 +116,10 @@ export function DisplaySettings({
             />
           )}
         </SettingsRow>
+        {look}
+      </SettingsGroup>
+
+      <SettingsGroup title="Layout">
         <SettingsRow label="Text size" note="Text in the page. The sidebar keeps its size.">
           {() => (
             <Seg
@@ -143,12 +147,6 @@ export function DisplaySettings({
             />
           )}
         </SettingsRow>
-        <SettingsRow inline label="Reduce motion" note="Turns off slides and fades.">
-          {on("Reduce motion", d.motion === "less", (v) => set({ motion: v ? "less" : "system" }))}
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup title="Sidebar">
         <SettingsRow
           label="Sidebar"
           note={
@@ -191,22 +189,10 @@ export function DisplaySettings({
         >
           {on("Frame", d.frame, (frame) => frameChange(() => set({ frame })))}
         </SettingsRow>
+        <SettingsRow inline label="Reduce motion" note="Turns off slides and fades.">
+          {on("Reduce motion", d.motion === "less", (v) => set({ motion: v ? "less" : "system" }))}
+        </SettingsRow>
       </SettingsGroup>
-
-      {look ? (
-        <SettingsGroup title="Workspace">
-          <SettingsRow
-            label="Colors and type"
-            note="Wren's workspace look. A client's keeps theirs."
-          >
-            {() => (
-              <ButtonLink href={look} tone="secondary" size="sm">
-                Customize
-              </ButtonLink>
-            )}
-          </SettingsRow>
-        </SettingsGroup>
-      ) : null}
 
       {onKeys ? (
         <SettingsGroup title="Keyboard">

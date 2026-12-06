@@ -54,7 +54,8 @@ describe("movedTo", () => {
   });
 
   it("sends Wren's old Back office settings to Settings; a client's Look stays", () => {
-    expect(movedTo("/office/look", WREN)).toBe("/settings/look");
+    expect(movedTo("/office/look", WREN)).toBe("/settings/preferences");
+    expect(movedTo("/settings/look", WREN)).toBe("/settings/preferences");
     expect(movedTo("/office/experiments?x=1", WREN)).toBe("/settings/experiments?x=1");
     expect(movedTo("/office/look", CLIENT)).toBeNull();
     expect(heldByClient("/office/look")).toBe(true);

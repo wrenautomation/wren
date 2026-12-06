@@ -51,10 +51,4 @@ export const ThemeFlip: StoryObj = {
   },
 };
 
-export const Look = pageAt("/settings/look", {
-  empty: false,
-  me: ADMIN,
-  check: shows("Colors and type", "Save"),
-});
-
 export const Experiments = pageAt("/settings/experiments", { empty: false, me: ADMIN });

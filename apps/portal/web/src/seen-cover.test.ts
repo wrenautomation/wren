@@ -30,7 +30,6 @@ const NOTHING_IN_VIEW: Record<string, string> = {
   "/office/mail": "a settings form; the page line names it",
   "/office/you": "a settings form; the page line names it",
   "/office/look": "a client's look form; the page line names it",
-  "/settings/look": "a settings form; the page line names it",
   "/settings/experiments": "a settings form; the page line names it",
   "/settings/preferences": "his own frame and theme; the page line names it",
 };

@@ -407,7 +407,7 @@ export {
   paramsOf,
   searchOf,
 } from "./list-search.js";
-export { type Look, LookEditor, lookOf, ThemeGallery } from "./look.js";
+export { type Look, LookEditor, lookOf } from "./look.js";
 export {
   hostMark,
   lineColor,

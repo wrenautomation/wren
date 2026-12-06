@@ -1,27 +1,20 @@
-/** Settings for the person signed in: preferences, Wren's look, experiments. */
+/** Settings for the person signed in: preferences (Wren's colors among them), experiments. */
 import type { Module } from "../../module.js";
 import { Preferences } from "./Display.js";
 import { Experiments } from "./Experiments.js";
-import { MyLook } from "./Look.js";
 
 export const settings: Module = {
   id: "settings",
   name: "Settings",
   icon: "sliders",
-  blurb: "Theme, text, sidebar, and Wren's colors and type.",
+  blurb: "Theme, colors, text and sidebar.",
   requires: { audience: "team" },
   pages: [
     {
       id: "preferences",
       label: "Preferences",
-      about: "Theme, text, sidebar and keys. Only you see these.",
+      about: "Theme, colors, layout and keys. Only you see these.",
       Page: Preferences,
-    },
-    {
-      id: "look",
-      label: "Colors and type",
-      about: "Colors and type in Wren's workspace.",
-      Page: MyLook,
     },
     {
       id: "experiments",
