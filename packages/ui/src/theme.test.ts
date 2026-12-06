@@ -6,6 +6,7 @@ import {
   BASE,
   dropPreloadedLook,
   GLASS,
+  lookInScheme,
   NIGHT_LINES,
   PRESETS,
   type PresetName,
@@ -481,5 +482,30 @@ describe("retired looks and the glass", () => {
   it("never takes a fetch in a backdrop", () => {
     expect(readTheme({ backdrop: "url(https://x.test/a.png)" }).backdrop).toBeUndefined();
     expect(readTheme({ backdrop: "image-set('a.png' 1x)" }).backdrop).toBeUndefined();
+  });
+});
+
+describe("lookInScheme", () => {
+  it("swaps a preset, or none, for Light or Night", () => {
+    expect(readTheme(lookInScheme(undefined, "dark"))).toEqual(readTheme("night"));
+    expect(readTheme(lookInScheme("night", "light"))).toEqual({ scheme: "light" });
+    expect(readTheme(lookInScheme({ preset: "wren", radius: "4px" }, "dark"))).toMatchObject({
+      scheme: "dark",
+      radius: "4px",
+    });
+  });
+
+  it("keeps a brand's colour in the other scheme", () => {
+    const brand = { color: "#2f6fd6", scheme: "light" };
+    const night = readTheme(lookInScheme({ brand }, "dark"));
+    expect(night.scheme).toBe("dark");
+    expect(night.paper).not.toBe(readTheme({ brand }).paper);
+    expect(readTheme(lookInScheme({ brand: { ...brand, scheme: "dark" } }, "light"))).toEqual(
+      readTheme({ brand, preset: "wren" }),
+    );
+  });
+
+  it("beats a typed scheme", () => {
+    expect(readTheme(lookInScheme({ scheme: "light" }, "dark")).scheme).toBe("dark");
   });
 });

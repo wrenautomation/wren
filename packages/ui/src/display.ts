@@ -1,7 +1,7 @@
 /**
  * How a viewer sets the frame for himself, kept in his prefs (`DISPLAY_PREF`): the sidebar's and
  * the page column's widths, either folded away, how tight rows sit, the text size, the canvas
- * around the window, the counts, the motion. Pure, so the server's copy and the browser's read
+ * around the window, the counts, the motion, day or night. Pure, so the server's copy and the browser's read
  * the same way (designs/2026-10-11-portal-polish.md).
  */
 
@@ -12,6 +12,8 @@ export const LOOK_PREF = "look";
 export type Density = "roomy" | "snug";
 export type TextSize = "small" | "normal" | "large";
 export type Motion = "system" | "less";
+/** Day or night over any look; `system` follows the device. */
+export type Scheme = "light" | "dark" | "system";
 /** The sidebar on a computer: full, folded to its icons, or none (a top bar holds the app's pages). */
 export type Sidebar = "full" | "icons" | "top";
 
@@ -29,6 +31,8 @@ export interface Display {
   /** What waits in each app, beside it in the sidebar. */
   counts: boolean;
   motion: Motion;
+  /** Null: the look's own scheme. */
+  scheme: Scheme | null;
   /** Per app id: opened by itself (true) or in Wren (false), over the app's own default. */
   apart: Readonly<Record<string, boolean>>;
 }
@@ -43,6 +47,7 @@ export const DISPLAY: Display = {
   frame: true,
   counts: true,
   motion: "system",
+  scheme: null,
   apart: {},
 };
 
@@ -56,6 +61,7 @@ const DENSITIES: readonly Density[] = ["roomy", "snug"];
 const TEXTS: readonly TextSize[] = ["small", "normal", "large"];
 const MOTIONS: readonly Motion[] = ["system", "less"];
 const SIDEBARS: readonly Sidebar[] = ["full", "icons", "top"];
+const SCHEMES: readonly Scheme[] = ["light", "dark", "system"];
 
 const clamp = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)));
 const width = (v: unknown, lo: number, hi: number, d: number) =>
@@ -83,6 +89,7 @@ export function readDisplay(v: unknown): Display {
     frame: flag(o.frame, DISPLAY.frame),
     counts: flag(o.counts, DISPLAY.counts),
     motion: oneOf(o.motion, MOTIONS, DISPLAY.motion),
+    scheme: SCHEMES.includes(o.scheme as Scheme) ? (o.scheme as Scheme) : null,
     apart: flags(o.apart),
   };
 }

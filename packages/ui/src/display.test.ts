@@ -79,3 +79,12 @@ describe("dragged", () => {
     expect(dragged(250.4, SIDE)).toEqual({ width: 250, shut: false });
   });
 });
+
+describe("scheme", () => {
+  it("keeps light, dark or system; anything else is the look's own", () => {
+    expect(readDisplay({ scheme: "dark" }).scheme).toBe("dark");
+    expect(readDisplay({ scheme: "system" }).scheme).toBe("system");
+    expect(readDisplay({ scheme: "dim" }).scheme).toBeNull();
+    expect(displayDiff({ ...DISPLAY, scheme: "light" })).toEqual({ scheme: "light" });
+  });
+});

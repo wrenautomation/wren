@@ -230,7 +230,7 @@ Source: `packages/ui/src/layout.tsx`, `shell.tsx`, `frame.tsx`, `display.ts`, `t
 - **Segmented control** (`frame.tsx`, `phone.tsx`; artifact `.seg`): fill ground, radius 10, 3 px padding, gap 2 px. Buttons 13.5 px, padding 6 px 12 px, radius `3px 9px 3px 9px`. The choice on screen is paper, ink, 600, `--ui-raise`. Focus is a 2 px focus outline, 1 px offset.
 - **Section:** a framed panel (artifact `.panel`) with its title on the paper: no band, no rule. Framed sections stack 28 px apart. `plain` drops the frame; sibling plain sections stack 40 px apart.
 - **Fieldset:** a frame whose legend is the head strip (group label). Body is a grid, gap 16, padding 16.
-- **Display settings** (`display.ts`): sidebar and pages widths, rows roomy or snug, text small, normal or large (zooms `main` only), canvas frame on or off, counts on or off, motion full or less.
+- **Display settings** (`display.ts`): sidebar and pages widths, rows roomy or snug, text small, normal or large (zooms `main` only), canvas frame on or off, counts on or off, motion full or less, scheme light, dark, system or the look's own (`lookInScheme` in `theme.tsx` forces it over any look; a brand keeps its colour). Set on one Preferences page (`preferences.tsx`, after Linear: titled groups, each one hairline frame of rows, label and note left, control right; a switch stays right at every width). The sidebar's foot has a sun/moon button, no Layout popover.
 - **Resizers** sit on panel edges: drag, arrows, Enter folds, double-click resets. Sidebar 184 to 360 px (folds under 140). Pages 160 to 320 px (hides under 110).
 - **Phone** is `max-width: 900px` (`PHONE` in `phone-shell.tsx`). The window goes flush (no margin, radius or shadow). Body ground is paper.
 

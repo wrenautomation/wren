@@ -112,6 +112,7 @@ export {
 } from "./charts/index.js";
 export { Input } from "./components/ui/input.js";
 export { Skeleton } from "./components/ui/skeleton.js";
+export { Switch } from "./components/ui/switch.js";
 export { Textarea } from "./components/ui/textarea.js";
 export { useConfirm } from "./confirm.js";
 export {
@@ -197,6 +198,7 @@ export {
   isApart,
   LOOK_PREF,
   readDisplay,
+  type Scheme,
 } from "./display.js";
 export {
   type DraftEditor,
@@ -303,7 +305,6 @@ export { RecordForm } from "./form.js";
 export { ago, cx, hostOf, initials, money, month, num, short, soon, waited } from "./format.js";
 export {
   type DisplayControl,
-  DisplayPanel,
   FRAME_KEYS,
   frameChange,
   Key,
@@ -471,6 +472,7 @@ export {
   type PinKind,
   type PinPlace,
 } from "./pin-board/index.js";
+export { DisplaySettings, SettingsGroup, SettingsRow } from "./preferences.js";
 export {
   DeviceFrame,
   FeedPost,
@@ -607,7 +609,6 @@ export {
   type Wrote,
   writeThrough,
 } from "./save/index.js";
-export { SegPill, Steady, useGoing } from "./seg.js";
 export {
   NOT_SET,
   type SettingField,
@@ -693,6 +694,7 @@ export {
   GLASS,
   LOOK_NAMES,
   LOOK_NOTES,
+  lookInScheme,
   PRESETS,
   type PresetName,
   RETIRED,

@@ -7,7 +7,7 @@ export function MyLook() {
   return (
     <>
       <PageHeader
-        title="Look"
+        title="Colors and type"
         lede="Colors and type in Wren's workspace. A client's workspace keeps the client's look."
       />
       {!look?.ready ? (

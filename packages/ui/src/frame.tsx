@@ -1,6 +1,6 @@
 /**
  * The frame as the viewer sets it (`display.ts`): kept in his prefs and mirrored in the browser
- * so the first paint is already his; the edge he drags a panel by; the Layout panel; and the
+ * so the first paint is already his; the edge he drags a panel by; and the
  * keys sheet on ?, which lists the frame's keys and each page's own (designs/2026-10-11-portal-polish.md).
  */
 import {
@@ -24,7 +24,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./components/ui/dialog.js";
-import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover.js";
 import { Seg } from "./controls.js";
 import { usePref } from "./customize.js";
 import {
@@ -37,7 +36,6 @@ import {
 } from "./display.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
-import { Icon } from "./icons.js";
 import { GROUP_LABEL } from "./layout.js";
 import type { KeepApi } from "./list-bar.js";
 
@@ -77,6 +75,8 @@ export interface DisplayControl {
   display: Display;
   /** Changes some of it; null puts every default back. */
   set: (patch: Partial<Display> | null) => void;
+  /** The scheme on screen now, his or the look's: the shell knows it. */
+  dark?: boolean | undefined;
 }
 
 const FrameContext = createContext<DisplayControl | null>(null);
@@ -381,7 +381,7 @@ export function Resizer({
   );
 }
 
-/** A choice of a few, side by side: radios under the hood, so the arrows and a reader work. */
+/** A choice of a few, side by side, under its label: a popover's setting (records columns). */
 export function Segmented<T extends string>({
   label,
   value,
@@ -406,162 +406,5 @@ export function Segmented<T extends string>({
         onChange={onChange}
       />
     </div>
-  );
-}
-
-const onOff = [
-  ["on", "On"],
-  ["off", "Off"],
-] as const;
-
-/** Every frame setting, in one column: the Layout popover and a settings page both draw it. */
-export function DisplayPanel({
-  control,
-  more,
-  onKeys,
-}: {
-  control: DisplayControl;
-  /** Below the settings: a link to his own look, where there is one. */
-  more?: ReactNode;
-  onKeys?: (() => void) | undefined;
-}) {
-  const { display: d, set } = control;
-  return (
-    <div className="grid gap-4">
-      {/* Three choices: a row of its own, so "Top bar" never clips. */}
-      <Segmented
-        label="Sidebar"
-        value={d.sidebar}
-        options={[
-          ["full", "Full"],
-          ["icons", "Icons"],
-          ["top", "Top bar"],
-        ]}
-        onChange={(v) => frameChange(() => set({ sidebar: v }))}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Segmented
-          label="App's pages"
-          value={d.pagesShut ? "off" : "on"}
-          options={[
-            ["on", "Shown"],
-            ["off", "Hidden"],
-          ]}
-          onChange={(v) => set({ pagesShut: v === "off" })}
-        />
-        <Segmented
-          label="Rows"
-          value={d.density}
-          options={[
-            ["roomy", "Roomy"],
-            ["snug", "Snug"],
-          ]}
-          onChange={(density) => set({ density })}
-        />
-      </div>
-      <Segmented
-        label="Text"
-        value={d.text}
-        options={[
-          ["small", "Small"],
-          ["normal", "Normal"],
-          ["large", "Large"],
-        ]}
-        onChange={(text) => set({ text })}
-      />
-      <div className="grid grid-cols-3 gap-3">
-        <Segmented
-          label="Frame"
-          value={d.frame ? "on" : "off"}
-          options={onOff}
-          onChange={(v) => set({ frame: v === "on" })}
-        />
-        <Segmented
-          label="Counts"
-          value={d.counts ? "on" : "off"}
-          options={onOff}
-          onChange={(v) => set({ counts: v === "on" })}
-        />
-        <Segmented
-          label="Motion"
-          value={d.motion === "less" ? "off" : "on"}
-          options={[
-            ["on", "Full"],
-            ["off", "Less"],
-          ]}
-          onChange={(v) => set({ motion: v === "off" ? "less" : "system" })}
-        />
-      </div>
-      <p className="text-[12.5px] text-(--ui-ink-2)">
-        Drag a panel's edge to size it. <Key>[</Key> folds the sidebar, <Key>{"\\"}</Key> swaps it
-        for a bar on top, <Key>]</Key> hides the pages, <Key>|</Key> opens the app by itself.
-      </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--ui-hair) pt-3 text-[13px]">
-        {more}
-        {onKeys ? (
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 text-(--ui-ink-2) underline decoration-(--ui-ink-3) underline-offset-[0.24em] hover:text-(--ui-ink)"
-            onClick={onKeys}
-          >
-            <Icon name="keys" size={14} />
-            All keys
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className="ml-auto border-0 bg-transparent p-0 text-(--ui-ink-2) underline decoration-(--ui-ink-3) underline-offset-[0.24em] hover:text-(--ui-ink) disabled:no-underline disabled:opacity-50"
-          disabled={!displayDiff(d)}
-          onClick={() => set(null)}
-        >
-          Reset
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** The Layout button and its popover, at the sidebar's foot. */
-export function DisplayButton({
-  control,
-  more,
-  onKeys,
-  compact = false,
-}: {
-  control: DisplayControl;
-  more?: ReactNode;
-  onKeys?: () => void;
-  /** The icon alone: a folded sidebar. */
-  compact?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        className={cx(
-          "inline-flex h-8 items-center gap-1.5 rounded-(--ui-radius) border-0 bg-transparent px-2 text-[13px] font-medium text-(--ui-ink-2) transition-colors duration-150 ease-(--ui-ease) hover:bg-(--ui-hover) hover:text-(--ui-ink) data-[popup-open]:bg-(--ui-hover) data-[popup-open]:text-(--ui-ink)",
-          compact && "w-8 justify-center px-0",
-        )}
-        aria-label={compact ? "Layout" : undefined}
-        {...(compact ? tipProps("Layout", { side: "right", as: "none" }) : {})}
-      >
-        <Icon name="sliders" />
-        {compact ? null : "Layout"}
-      </PopoverTrigger>
-      <PopoverContent side="right" align="end" sideOffset={10} className="w-[340px] p-4">
-        <DisplayPanel
-          control={control}
-          more={more}
-          onKeys={
-            onKeys
-              ? () => {
-                  setOpen(false);
-                  onKeys();
-                }
-              : undefined
-          }
-        />
-      </PopoverContent>
-    </Popover>
   );
 }

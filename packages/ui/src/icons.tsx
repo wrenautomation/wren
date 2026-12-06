@@ -80,6 +80,7 @@ import {
   Mic,
   Minimize2,
   Minus,
+  Moon,
   MousePointerClick,
   Newspaper,
   OctagonX,
@@ -115,6 +116,7 @@ import {
   SquarePlus,
   SquareTerminal,
   Star,
+  Sun,
   Tag,
   Target,
   ThumbsDown,
@@ -223,6 +225,9 @@ const ICONS = {
   attach: Paperclip,
   help: CircleHelp,
   keys: Keyboard,
+  // Day and night: the sidebar's switch.
+  sun: Sun,
+  moon: Moon,
   // The Inbox queues' marks (overview E): an issue, a mention, an ask for access.
   alert: CircleAlert,
   at: AtSign,

@@ -23,6 +23,7 @@ import {
   LOOK_PREF,
   LoadFailed,
   Loading,
+  lookInScheme,
   moved,
   type NavArea,
   type NavItem,
@@ -34,6 +35,7 @@ import {
   type RailPins,
   type RailPref,
   readTheme,
+  type Scheme,
   ShowRawErrors,
   SnippetsProvider,
   type SnippetsSource,
@@ -49,7 +51,7 @@ import {
   withGlass,
 } from "@wren/ui";
 import { preloadMetro } from "@wren/ui/metro";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { whoAt } from "./access.js";
 import { call, ME_CHANGED, type Me, signOutUrl, viewing } from "./api.js";
 import { AppsProvider } from "./apps-context.js";
@@ -84,9 +86,6 @@ import { appTotal, useWaiting } from "./waiting.js";
 const WORKSPACE_KEY = "wren.portal.workspace";
 /** The look last shown, painted by public/look.js before `me` answers on the next load. */
 const LOOK_KEY = "wren.portal.look";
-/** A link under the Layout settings. */
-const MORE_LINK =
-  "text-(--ui-ink-2) underline decoration-(--ui-ink-3) underline-offset-[0.24em] hover:text-(--ui-ink)";
 
 const pathOf = (m: Module, p: ModulePage) => `/${m.id}/${p.id}`;
 /** A tab's link: a filter across both pages (Content's platform) goes along. */
@@ -253,16 +252,28 @@ function place(path: string[], apps: Module[], known: boolean, team = false): Pl
   return known ? { kind: "go", to: home } : { kind: "wait" };
 }
 
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+const onDeviceScheme = (fn: () => void) => {
+  const q = matchMedia(DARK_QUERY);
+  q.addEventListener("change", fn);
+  return () => q.removeEventListener("change", fn);
+};
+const deviceDark = () => matchMedia(DARK_QUERY).matches;
+
 /**
- * The workspace's look (`clients.look`), or Wren's. `?theme=night` tries a preset over it and
- * remembers the try; `?theme=` drops the try.
+ * The workspace's look (`clients.look`), or Wren's, in his day or night (`scheme`; `system`
+ * follows the device). `?theme=night` tries a preset over it and remembers the try; `?theme=`
+ * drops the try.
  */
-function useLook(params: URLSearchParams, look: unknown): Theme {
+function useLook(params: URLSearchParams, look: unknown, scheme: Scheme | null): Theme {
   const asked = params.get("theme");
   useEffect(() => {
     if (asked !== null) keep(THEME_KEY, asked);
   }, [asked]);
-  return readTheme((asked ?? recall(THEME_KEY)) || look);
+  const device = useSyncExternalStore(onDeviceScheme, deviceDark, () => false);
+  const want = scheme === "system" ? (device ? "dark" : "light") : scheme;
+  const raw = (asked ?? recall(THEME_KEY)) || look;
+  return readTheme(want ? lookInScheme(raw, want) : raw);
 }
 
 export function App() {
@@ -437,6 +448,7 @@ export function App() {
   const look = useLook(
     route.params,
     wren ? myLook.value : clients.find((c) => c.id === current?.id)?.look,
+    display.display.scheme,
   );
   // Wren's own workspace wears the glass over its look; a client's never does (D4a).
   const theme = wren ? withGlass(look) : look;
@@ -753,24 +765,6 @@ export function App() {
             page={open ? pathOf(open.module, open.page) : "/"}
             theme={theme}
             display={display}
-            customize={
-              <>
-                {wren && !alone ? (
-                  <a className={MORE_LINK} href="/settings/look">
-                    Colors and type
-                  </a>
-                ) : null}
-                {open && team && flipApart && !alone ? (
-                  <button
-                    type="button"
-                    className={MORE_LINK}
-                    onClick={() => frameChange(flipApart)}
-                  >
-                    Open {open.module.product ?? open.module.name} by itself
-                  </button>
-                ) : null}
-              </>
-            }
             onApart={team ? flipApart : undefined}
             onGo={navigate}
             at={`${location.pathname}${location.search}`}

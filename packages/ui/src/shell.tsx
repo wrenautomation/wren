@@ -24,7 +24,6 @@ import { WritesIndicator } from "./data/status.js";
 import { DISPLAY, type Display, displayVars, SIDE } from "./display.js";
 import { cx, num, short } from "./format.js";
 import {
-  DisplayButton,
   type DisplayControl,
   FrameProvider,
   frameChange,
@@ -207,7 +206,6 @@ export function AppShell({
   fill = false,
   wallpaper = false,
   display,
-  customize,
   onGo,
   at,
   deep = false,
@@ -250,10 +248,8 @@ export function AppShell({
   fill?: boolean | undefined;
   /** Under pills: no window card; the page lays its own cards on the wallpaper (Today, Tasks). */
   wallpaper?: boolean | undefined;
-  /** How he set the frame; left out, the defaults and no Layout button. */
+  /** How he set the frame; left out, the defaults and no frame buttons. */
   display?: DisplayControl | undefined;
-  /** Under the Layout settings: a link to his own look. */
-  customize?: ReactNode;
   /** Opens a page in the app, for ⌥↑ and ⌥↓. */
   onGo?: ((href: string) => void) | undefined;
   /** The address on screen, search and all: a phone keeps each tab's walk by it. */
@@ -314,6 +310,8 @@ export function AppShell({
   const host = () => root.current;
   const logo = !!brand.stamp;
   const named = !side && !twin;
+  const dark = theme?.scheme === "dark";
+  const frame = display ? { ...display, dark } : null;
   const custom = display ? (
     <>
       {nav ? (
@@ -333,7 +331,18 @@ export function AppShell({
           <Icon name={side ? "panel-top" : "panel"} />
         </button>
       ) : null}
-      <DisplayButton control={display} more={customize} onKeys={() => setKeys(true)} compact />
+      <button
+        type="button"
+        className={ICON_BUTTON}
+        aria-label={dark ? "Light theme" : "Dark theme"}
+        onClick={() => frameChange(() => display.set({ scheme: dark ? "light" : "dark" }))}
+        {...tipProps(dark ? "Light theme" : "Dark theme", {
+          side: side ? "right" : "bottom",
+          as: "none",
+        })}
+      >
+        <Icon name={dark ? "sun" : "moon"} />
+      </button>
     </>
   ) : null;
   return (
@@ -620,7 +629,7 @@ export function AppShell({
               {app && !bleed ? (
                 <AppCrumb app={app} pins={pins} display={display} top={!side} tabs={pilled} />
               ) : null}
-              <FrameProvider value={display ?? null}>{children}</FrameProvider>
+              <FrameProvider value={frame}>{children}</FrameProvider>
             </main>
             {/* Offline, or writes not yet answered: one mark for the whole portal. */}
             <WritesIndicator

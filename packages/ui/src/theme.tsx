@@ -345,6 +345,19 @@ export function readTheme(raw: unknown): Theme {
   return theme;
 }
 
+/**
+ * A stored look (anything `readTheme` reads) forced to day or night: a preset becomes Light or
+ * Night, a brand keeps its colour in the other scheme. Typed tokens still win (WA-1602).
+ */
+export function lookInScheme(raw: unknown, scheme: "light" | "dark"): unknown {
+  const preset: PresetName = scheme === "dark" ? "night" : "wren";
+  const o =
+    raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const brand = o.brand && typeof o.brand === "object" ? { brand: { ...o.brand, scheme } } : {};
+  // `scheme` typed too: Light has none, and a page that was dark must hear it
+  return { ...o, preset, scheme, ...brand };
+}
+
 function preset(name: unknown): Theme {
   if (typeof name !== "string") return {};
   const n = Object.hasOwn(RETIRED, name) ? RETIRED[name] : name;
