@@ -2,13 +2,10 @@ import type { Decorator, Preview } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
 import { QUERIES } from "../src/data/query.js";
+import { GranuleBar } from "../src/granule/bar.js";
 import { HintLayer } from "../src/hint-layer.js";
 import { PRESETS, type Theme, usePageTheme, withGlass } from "../src/theme.js";
-import { listenForTune } from "../src/tune.js";
 import { Feedback } from "./feedback.js";
-
-// Granule frames a story and posts live knob values while you drag (src/tune.ts)
-if (window.parent !== window) listenForTune();
 
 /**
  * The frame every story renders in, shared by each Storybook (`@wren/ui/storybook/frame`): the
@@ -66,7 +63,11 @@ function Frame({
       {/* Dev only: a build, a shot or a story test never draws it. */}
       {/* webdriver: shoot.mjs and probes run dev Storybook; the toolbar sits on the agent circle */}
       {import.meta.env.MODE === "development" && !navigator.webdriver ? (
-        <Feedback story={id} />
+        <>
+          <Feedback story={id} />
+          {/* above the "Send notes to" picker (feedback.tsx) */}
+          <GranuleBar at={{ left: 12, bottom: 52 }} />
+        </>
       ) : null}
     </QueryClientProvider>
   );

@@ -173,7 +173,8 @@
     "./workflows": "./src/workflows.ts",
     "./html": "./src/html.ts",
     "./http": "./src/http.ts",
-    "./paths": "./src/paths.ts"
+    "./paths": "./src/paths.ts",
+    "./tune": "./src/tune.ts"
   },
   "scripts": {
     "test:integration": "vitest run test/integration",

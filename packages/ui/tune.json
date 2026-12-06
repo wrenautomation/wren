@@ -1,9 +1,9 @@
 {
-  "about": "Granule knobs for @wren/ui (vireo/designs/2026-12-06-studio.md). Set through the portal (Granule) or `wren tune set`; src/tune.css is made from this file.",
+  "about": "Granule knobs for @wren/ui (vireo/designs/2026-12-06-studio.md). Set through the Granule bar (a dev server) or `wren tune set`; src/tune.css is made from this file.",
   "css": "src/tune.css",
   "knobs": {
     "motion.press.scale": {
-      "value": 0.97,
+      "value": 0.98,
       "start": 0.97,
       "schema": {
         "type": "number",
@@ -14,10 +14,11 @@
       "label": "Scale",
       "group": "Press",
       "css": "--ui-motion-press-scale",
-      "by": "agent"
+      "by": "william@wrenautomation.com",
+      "at": "2026-12-06T22:17:57.611Z"
     },
     "motion.press.cardScale": {
-      "value": 0.985,
+      "value": 0.97,
       "start": 0.985,
       "schema": {
         "type": "number",
@@ -27,10 +28,11 @@
       },
       "label": "Card scale",
       "group": "Press",
-      "by": "agent"
+      "by": "william@wrenautomation.com",
+      "at": "2026-12-06T22:18:13.043Z"
     },
     "motion.press.iconScale": {
-      "value": 0.92,
+      "value": 0.925,
       "start": 0.92,
       "schema": {
         "type": "number",
@@ -41,8 +43,8 @@
       "label": "Icon scale",
       "group": "Press",
       "css": "--ui-motion-press-icon",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
+      "by": "william@wrenautomation.com",
+      "at": "2026-12-06T22:18:10.103Z"
     },
     "motion.press.ms": {
       "value": 100,
@@ -60,7 +62,7 @@
       "by": "agent"
     },
     "motion.state.ms": {
-      "value": 150,
+      "value": 400,
       "start": 150,
       "schema": {
         "type": "number",
@@ -72,9 +74,8 @@
       "label": "Time",
       "group": "State change",
       "css": "--ui-motion-state",
-      "by": "agent",
-      "why": "hover, colour and fill changes; was a literal 150 to 300 ms per part (WA-1610)",
-      "at": "2026-12-06T21:36:46.889Z"
+      "by": "william@wrenautomation.com",
+      "at": "2026-12-06T22:18:01.317Z"
     },
     "motion.enter.y": {
       "value": 6,

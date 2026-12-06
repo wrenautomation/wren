@@ -44,16 +44,6 @@ export type { Connection, CredentialKind, Setup } from "./setup.js";
 export { SETUPS, setupNamed } from "./setups.js";
 export { localToken, TOKEN_FILE } from "./token.js";
 export {
-  AGENT,
-  cssOf,
-  type Knob,
-  readTune,
-  setKnob,
-  type TuneDoc,
-  TuneError,
-  writeKnob,
-} from "./tune.js";
-export {
   inWorkspace,
   RECIPE,
   WORKSPACE_NAME,

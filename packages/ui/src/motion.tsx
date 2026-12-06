@@ -29,7 +29,7 @@ export const FADE = { duration: 0.2, ease: "linear" } as const;
 /**
  * The motion vocabulary (designs/2026-12-05-design-palette.md, D3): one set of numbers for every
  * part. The numbers live in `tune.json` as Granule knobs (vireo/designs/2026-12-06-studio.md);
- * `tune.css` holds the CSS half as `--ui-motion-*`. A live value from the Granule page updates
+ * `tune.css` holds the CSS half as `--ui-motion-*`. A live value from the Granule bar updates
  * this object in place, so the next animation uses it. Blur stays small (FR-8).
  */
 const m = (key: string) => tuned(`motion.${key}`);

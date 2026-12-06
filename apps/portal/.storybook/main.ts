@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { granule } from "@wren/ui/granule/vite";
 import { codeInspectorPlugin } from "code-inspector-plugin";
 import { mergeConfig, type Plugin, runnerImport } from "vite";
 import { nodeStubs } from "../web/node-stubs.js";
@@ -91,7 +92,10 @@ const config: StorybookConfig = {
         nodeStubs,
         dictateOff,
         recordTypes,
-        ...(configType === "DEVELOPMENT" ? [codeInspectorPlugin({ bundler: "vite" })] : []),
+        // Granule's save route and hot knobs (packages/ui/src/granule, WA-1615)
+        ...(configType === "DEVELOPMENT"
+          ? [codeInspectorPlugin({ bundler: "vite" }), granule()]
+          : []),
         react(),
         tailwindcss(),
       ],

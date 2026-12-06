@@ -1,9 +1,9 @@
-/* Made from tune.json by Granule (wren tune set, the relay). Do not edit. */
+/* Made from tune.json by Granule (wren tune set, the Granule bar). Do not edit. */
 :root {
-  --ui-motion-press-scale: 0.97; /* motion.press.scale */
-  --ui-motion-press-icon: 0.92; /* motion.press.iconScale */
+  --ui-motion-press-scale: 0.98; /* motion.press.scale */
+  --ui-motion-press-icon: 0.925; /* motion.press.iconScale */
   --ui-motion-press: 100ms; /* motion.press.ms */
-  --ui-motion-state: 150ms; /* motion.state.ms */
+  --ui-motion-state: 400ms; /* motion.state.ms */
   --ui-motion-enter-y: 6px; /* motion.enter.y */
   --ui-motion-enter-blur: 4px; /* motion.enter.blur */
   --ui-motion-enter: 180ms; /* motion.enter.ms */

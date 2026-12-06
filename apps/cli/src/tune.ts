@@ -4,7 +4,7 @@
  * People tune through the portal (the relay's tune route). JSON out.
  */
 import { resolve } from "node:path";
-import { AGENT, readTune, TuneError, writeKnob } from "@wren/agent";
+import { AGENT, readTune, TuneError, writeKnob } from "@wren/core/tune";
 import type { Command } from "commander";
 
 const print = (v: unknown) => console.log(JSON.stringify(v, null, 2));

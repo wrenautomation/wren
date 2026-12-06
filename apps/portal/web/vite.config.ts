@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { granule } from "@wren/ui/granule/vite";
 import { defineConfig, type Plugin, type Rollup } from "vite";
 import { BUILD_FILE, BUILD_META } from "../src/build.js";
 import { nodeStubs } from "./node-stubs.js";
@@ -167,7 +168,8 @@ export default defineConfig(({ command }) => ({
     ownOrtWasm,
     serverOnly,
     buildId(),
-    ...(command === "serve" ? [nodeStubs, worker()] : []),
+    // granule: the Granule bar's save route and hot knobs (WA-1615)
+    ...(command === "serve" ? [nodeStubs, worker(), granule()] : []),
   ],
   // The dev mark (src/dev-banner.tsx): the dev server only.
   ...(command === "serve"

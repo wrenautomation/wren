@@ -22,7 +22,7 @@ import { realpath, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { homedir, tmpdir } from "node:os";
-import { basename, extname, isAbsolute, join, resolve, sep } from "node:path";
+import { basename, extname, isAbsolute, join, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { type WebSocket, WebSocketServer } from "ws";
 import { commandsFor, commandsIn, EFFORTS, inbound, modeAllowed, outbound } from "./filter.js";
@@ -38,7 +38,6 @@ import {
 import { RUN_ENV, type Run } from "./runs.js";
 import { type CommandStore, type Ledger, memoryCommands, memoryLedger } from "./sessions.js";
 import type { Setup } from "./setup.js";
-import { readTune, TuneError, writeKnob } from "./tune.js";
 import { inWorkspace, type Workspace } from "./workspace.js";
 
 /** What the page sent: the auth frame's token (or a bearer) and its Origin, if any. */
@@ -117,7 +116,6 @@ const FILE_PATH = /^\/s\/([\w-]+)\/file$/;
 const COMMANDS_PATH = /^\/s\/([\w-]+)\/commands$/;
 const CONTEXT_PATH = /^\/s\/([\w-]+)\/context$/;
 const RUNS_PATH = /^\/s\/([\w-]+)\/runs(?:\/([\w-]+)(\/stop)?)?$/;
-const TUNE_PATH = /^\/s\/([\w-]+)\/tune$/;
 const RUN_MS = 45 * 60_000;
 const PROBE_MS = 20_000;
 /** The command probe: the full list, cut per person when read. */
@@ -698,7 +696,6 @@ export function relay(o: RelayOptions): {
     }
     const url = new URL(req.url ?? "/", "http://relay");
     if (RUNS_PATH.test(url.pathname)) return runsRoute(req, res, url);
-    if (TUNE_PATH.test(url.pathname)) return tuneRoute(req, res, url);
     if (req.method === "POST" && FILES_PATH.test(url.pathname)) return upload(req, res, url);
     if (req.method === "PATCH") return rename(req, res, url);
     if (req.method !== "GET") return send(res, 405, { error: "GET only" });
@@ -860,50 +857,6 @@ export function relay(o: RelayOptions): {
     log(`${setup.name}: ${person.who} queued run ${run.id}`);
     pump();
     return send(res, 202, run);
-  }
-
-  /** Granule knobs (tune.ts): `?path=` a `tune.json`; GET reads it, POST `{key, value, why?}`
-   * sets one knob as the person. The owner only: it writes into a repo. */
-  async function tuneRoute(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
-    const setup = setupOf(TUNE_PATH.exec(url.pathname)?.[1]);
-    if (!setup) return send(res, 404, { error: "not found" });
-    const credential = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1];
-    const person = credential
-      ? await authorize({ credential, origin: req.headers.origin, setup }).catch(() => null)
-      : null;
-    if (!person) return send(res, 401, { error: "not allowed to open this setup" });
-    if (!person.owner) return send(res, 403, { error: "only the owner tunes" });
-    // relative: from the workspace root (`wren/packages/ui/tune.json`), so pages name no home folder
-    const raw = url.searchParams.get("path") ?? "";
-    const path = raw.startsWith("~/")
-      ? join(homedir(), raw.slice(2))
-      : isAbsolute(raw)
-        ? raw
-        : resolve(o.launch.root, raw);
-    if (!raw || basename(path) !== "tune.json")
-      return send(res, 400, { error: "a path to a tune.json is needed" });
-    try {
-      if (req.method === "GET") return send(res, 200, await readTune(path));
-      if (req.method !== "POST") return send(res, 405, { error: "GET or POST" });
-      let body = "";
-      for await (const chunk of req) {
-        body += chunk;
-        if (body.length > 4096) return send(res, 413, { error: "too long" });
-      }
-      const b = JSON.parse(body) as { key?: unknown; value?: unknown; why?: unknown };
-      if (typeof b.key !== "string" || typeof b.value !== "number")
-        return send(res, 400, { error: "{key, value} is needed" });
-      const why = typeof b.why === "string" ? b.why.slice(0, 500) : undefined;
-      const knob = await writeKnob(path, b.key, b.value, person.who, why);
-      log(`${setup.name}: ${person.who} tuned ${b.key} = ${b.value}`);
-      return send(res, 200, { key: b.key, knob });
-    } catch (e) {
-      if (e instanceof TuneError) return send(res, 400, { error: e.message });
-      if ((e as NodeJS.ErrnoException).code === "ENOENT")
-        return send(res, 404, { error: "no such file" });
-      log(`${setup.name}: tune failed: ${e instanceof Error ? e.message : e}`);
-      return send(res, 500, { error: "could not tune" });
-    }
   }
 
   /** `{title}` for one of the person's own sessions; an empty title is refused. */

@@ -717,12 +717,12 @@ export {
 } from "./timeline.js";
 export {
   applyTune,
-  listenForTune,
+  followTuneFile,
   onTune,
+  onTuneFile,
   TUNE,
   type TuneFile,
   type TuneKnob,
-  type TuneMessage,
   tuned,
 } from "./tune.js";
 export {

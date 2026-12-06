@@ -26,7 +26,6 @@ const PLACES = [
   { label: "Explorer", app: "explorer", area: "work", build: "testing" },
   { label: "Research", app: "research", area: "work", build: "testing" },
   { label: "Variants", app: "variants", area: "work", build: "main" },
-  { label: "Granule", app: "granule", area: "work", build: "main" },
   { label: "Studio", app: "studio", area: "work", build: "testing" },
   { label: "Canon", app: "canon", area: "work", build: "main" },
   { label: "Aerie", app: "aerie", area: "work", build: "testing" },

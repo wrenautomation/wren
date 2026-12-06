@@ -13,6 +13,8 @@
     "./theme": "./src/theme.tsx",
     "./components/ui/*": "./src/components/ui/*.tsx",
     "./toast": "./src/toast.ts",
+    "./granule/bar": "./src/granule/bar.tsx",
+    "./granule/vite": "./src/granule/vite.ts",
     "./storybook/frame": "./.storybook/frame.tsx",
     "./storybook/intro": "./.storybook/intro.tsx",
     "./storybook/tests": "./.storybook/story-tests.ts",

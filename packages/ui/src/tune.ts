@@ -1,32 +1,16 @@
 /**
  * Granule knobs at runtime (vireo/designs/2026-12-06-studio.md). `tune.json` is "now"; a part reads
- * a value with `tuned(key)`. The Granule page posts `{granule: "set", key, value}` into the story's
- * frame while you drag: `listenForTune` applies it live (the knob's custom property, and every
- * `onTune` reader) with no reload. A release writes the file; hot reload then carries it.
+ * a value with `tuned(key)`. The Granule bar (granule/bar.tsx) applies a value live while you drag
+ * (`applyTune`: the knob's custom property and every `onTune` reader). A saved file comes back as
+ * the dev server's hot event (`followTuneFile`), never a reload.
  */
+import type { TuneDoc as TuneFile, Knob as TuneKnob } from "@wren/core/tune";
 import file from "../tune.json";
+import { TUNE_EVENT } from "./granule/route.js";
 
-export interface TuneKnob {
-  value: number;
-  start: number;
-  schema: { type: "number"; minimum: number; maximum: number; multipleOf?: number };
-  unit?: string;
-  label?: string;
-  group?: string;
-  css?: string;
-  by: string;
-  why?: string;
-  at?: string;
-  prev?: { value: number; by: string };
-}
+export type { TuneFile, TuneKnob };
 
-export interface TuneFile {
-  about?: string;
-  css?: string;
-  knobs: Record<string, TuneKnob>;
-}
-
-export const TUNE = file as TuneFile;
+export const TUNE = file as unknown as TuneFile;
 
 /** A knob's value now. An unknown key is a build bug: it throws. */
 export function tuned(key: string): number {
@@ -54,27 +38,34 @@ export function applyTune(key: string, value: number): void {
   for (const fn of readers) fn(key, value);
 }
 
-export interface TuneMessage {
-  granule: "set";
-  key: string;
-  value: number;
+type Listener = () => void;
+const listeners = new Set<Listener>();
+
+/** Any change to a knob: its value or who set it. Answers the unsubscribe. */
+export function onTuneFile(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }
 
-const isTune = (d: unknown): d is TuneMessage =>
-  typeof d === "object" &&
-  d !== null &&
-  (d as TuneMessage).granule === "set" &&
-  typeof (d as TuneMessage).key === "string" &&
-  typeof (d as TuneMessage).value === "number";
+/** The file as the dev server sent it: each knob's record, a changed value applied. */
+export function takeTuneFile(doc: TuneFile): void {
+  for (const [key, k] of Object.entries(doc.knobs)) {
+    const was = TUNE.knobs[key]?.value;
+    TUNE.knobs[key] = { ...k, value: was ?? k.value };
+    if (was !== k.value) applyTune(key, k.value);
+  }
+  for (const fn of listeners) fn();
+}
 
-/** In a frame the Granule page opens (Storybook's preview). Answers the unsubscribe. */
-export function listenForTune(): () => void {
-  if (typeof window === "undefined") return () => {};
-  const on = (e: MessageEvent) => {
-    // only the page that framed us; values are bounded numbers, nothing runs
-    if (e.source !== window.parent || !isTune(e.data)) return;
-    applyTune(e.data.key, e.data.value);
-  };
-  window.addEventListener("message", on);
-  return () => window.removeEventListener("message", on);
+interface Hot {
+  on(event: string, fn: (data: TuneFile) => void): void;
+  off(event: string, fn: (data: TuneFile) => void): void;
+}
+
+/** Dev server only: each `tune.json` write (the bar, `wren tune set`) lands with no reload. */
+export function followTuneFile(): () => void {
+  const hot = (import.meta as ImportMeta & { hot?: Hot }).hot;
+  if (!hot) return () => {};
+  hot.on(TUNE_EVENT, takeTuneFile);
+  return () => hot.off(TUNE_EVENT, takeTuneFile);
 }

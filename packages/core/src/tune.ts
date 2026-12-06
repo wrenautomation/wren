@@ -1,7 +1,7 @@
 /**
  * Granule knobs on disk (vireo/designs/2026-12-06-studio.md, Decision 3): `tune.json` holds "now";
  * `css` names a file made from it, one custom property per knob that has `css`.
- * Writers: the relay's tune route (a person) and `wren tune set` (the agent). No locks: an agent
+ * Writers: the Granule bar's dev route (a person, @wren/ui/granule/vite) and `wren tune set` (the agent). No locks: an agent
  * write over a person's value keeps it in `prev` with a why, so the page can offer it back.
  */
 import { readFile, rename, writeFile } from "node:fs/promises";
@@ -66,7 +66,7 @@ export function cssOf(doc: TuneDoc): string {
   const lines = Object.entries(doc.knobs)
     .filter(([, k]) => k.css)
     .map(([key, k]) => `  ${k.css}: ${cssValue(k)}; /* ${key} */`);
-  return `/* Made from tune.json by Granule (wren tune set, the relay). Do not edit. */\n:root {\n${lines.join("\n")}\n}\n`;
+  return `/* Made from tune.json by Granule (wren tune set, the Granule bar). Do not edit. */\n:root {\n${lines.join("\n")}\n}\n`;
 }
 
 export async function readTune(path: string): Promise<TuneDoc> {
