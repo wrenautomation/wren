@@ -4,7 +4,7 @@
  * Source: designs/2026-10-20-design-language/design-language.src.html, `--spring`, `--ease`.
  */
 import { AnimatePresence, type MotionProps, motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type BusySize, Ring } from "./busy.js";
 import { cx } from "./format.js";
 import { onTune, tuned } from "./tune.js";
@@ -17,6 +17,10 @@ export const EASE = [0.16, 1, 0.3, 1] as const;
 export const LEAVE = [0.32, 0.72, 0, 1] as const;
 /** A room that opens or shuts round content that is already in or out: in-out, so its edge never jumps a frame. */
 export const SETTLE = [0.65, 0, 0.35, 1] as const;
+/** `--ui-expo`: a move or size change that settles (Agentation, design-palette D6). */
+export const EXPO = [0.19, 1, 0.22, 1] as const;
+/** `--ui-back`: a popup that lands with a short overshoot (Agentation). */
+export const BACK = [0.34, 1.56, 0.64, 1] as const;
 /** A size or place change: 0.3 s on the spring. */
 export const MOVE = { duration: 0.3, ease: SPRING };
 /** A fade: 0.2 s. */
@@ -31,9 +35,21 @@ export const FADE = { duration: 0.2, ease: "linear" } as const;
 const m = (key: string) => tuned(`motion.${key}`);
 export const MOTION = {
   /** pointer-down on anything pressable (MV-13) */
-  press: { scale: m("press.scale"), cardScale: m("press.cardScale"), ms: m("press.ms") },
-  /** content that arrives because of an act or new data */
-  enter: { y: m("enter.y"), blur: m("enter.blur"), ms: m("enter.ms") },
+  press: {
+    scale: m("press.scale"),
+    cardScale: m("press.cardScale"),
+    /** an icon alone: smaller, so it gives more */
+    iconScale: m("press.iconScale"),
+    ms: m("press.ms"),
+  },
+  /** content that arrives because of an act or new data; fade, then blur, then rise settle (D6) */
+  enter: {
+    y: m("enter.y"),
+    blur: m("enter.blur"),
+    ms: m("enter.ms"),
+    blurMs: m("enter.blurMs"),
+    riseMs: m("enter.riseMs"),
+  },
   /** agent text landing in a thread: slow enough to see (turn peeks reference, 520 ms) */
   arrive: { y: m("arrive.y"), blur: m("arrive.blur"), ms: m("arrive.ms") },
   /** the same content leaving: quicker, a hair up (MO-7) */
@@ -46,7 +62,27 @@ export const MOTION = {
     inMs: m("swap.inMs"),
   },
   /** a popover, toast or picked chip, from its trigger (MV-12, MV-14) */
-  pop: { scale: m("pop.scale"), blur: m("pop.blur"), ms: m("pop.ms"), bounce: m("pop.bounce") },
+  pop: {
+    scale: m("pop.scale"),
+    blur: m("pop.blur"),
+    y: m("pop.y"),
+    ms: m("pop.ms"),
+    bounce: m("pop.bounce"),
+  },
+  /** hover text: the first waits, the next ones show at once while warm (MO-31, MV-10) */
+  hint: {
+    delayMs: m("hint.delayMs"),
+    warmMs: m("hint.warmMs"),
+    ms: m("hint.ms"),
+    scale: m("hint.scale"),
+    blur: m("hint.blur"),
+  },
+  /** a count that changes: the old one rolls out, the new one in from the other side (MO-3) */
+  roll: { ms: m("roll.ms"), blur: m("roll.blur") },
+  /** a commit landed: squeeze, overshoot, rest */
+  confirm: { down: m("confirm.down"), up: m("confirm.up"), ms: m("confirm.ms") },
+  /** the same thing changing size */
+  morph: { ms: m("morph.ms") },
   /** a list's other items closing the gap */
   settle: { ms: m("settle.ms") },
   /** side panel and sheets: no blur on a big surface */
@@ -96,7 +132,11 @@ export function appearProps(still: boolean): Presence {
       filter: blur(MOTION.exit.blur),
       transition: { duration: s(MOTION.exit.ms), ease: LEAVE },
     },
-    transition: { duration: s(MOTION.enter.ms), ease: EASE },
+    transition: {
+      opacity: { duration: s(MOTION.enter.ms), ease: EASE },
+      filter: { duration: s(MOTION.enter.blurMs), ease: EASE },
+      y: { duration: s(MOTION.enter.riseMs), ease: EXPO },
+    },
   };
 }
 
@@ -312,24 +352,46 @@ export function Leaves<T>({
 }
 
 /**
- * A count that changes: the new number rises in once (`ui-rise` keyframes), never on the first
- * draw (MO-3). Board lanes, the Decisions head.
+ * A count that changes rolls (MO-3): up, the old number leaves upward and the new one comes from
+ * below; down, the other way. Blur hides the overlap. Never on the first draw. Board lanes, the
+ * Decisions head. Still: a short cross-fade.
  */
-export function RisingNumber({ n, className }: { n: number; className?: string | undefined }) {
-  const first = useRef(n);
-  const moved = useRef(false);
-  if (n !== first.current) moved.current = true;
+export function RollingNumber({ n, className }: { n: number; className?: string | undefined }) {
+  const still = useStill();
+  // the last number on screen, set after commit (a render may run twice)
+  const last = useRef(n);
+  const dir = n >= last.current ? 1 : -1;
+  useEffect(() => {
+    last.current = n;
+  }, [n]);
+  const off = (sign: number) =>
+    still ? {} : { y: `${110 * sign}%`, filter: blur(MOTION.roll.blur) };
+  const time = { duration: s(still ? MOTION.lessMs : MOTION.roll.ms), ease: LEAVE };
   return (
     <b
-      key={n}
       className={cx(
-        "inline-block tabular-nums",
-        // 200 ms: a routine change stays under 300 (MV-9); `ui-rise` is 350 for Steps
-        moved.current && "animate-[ui-rise_200ms_var(--ui-ease)_both] motion-reduce:animate-none",
+        "relative inline-grid overflow-clip tabular-nums [overflow-clip-margin:4px]",
         className,
       )}
     >
-      {n}
+      <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+        <motion.span
+          key={n}
+          className="[grid-area:1/1]"
+          custom={dir}
+          variants={{
+            from: (d: number) => ({ opacity: 0, ...off(d) }),
+            rest: { opacity: 1, y: 0, filter: blur(0) },
+            gone: (d: number) => ({ opacity: 0, ...off(-d) }),
+          }}
+          initial="from"
+          animate="rest"
+          exit="gone"
+          transition={time}
+        >
+          {n}
+        </motion.span>
+      </AnimatePresence>
     </b>
   );
 }

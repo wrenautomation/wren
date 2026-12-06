@@ -43,7 +43,7 @@ import {
 import { Skeleton } from "./components/ui/skeleton.js";
 import { CHIP } from "./filter-bar.js";
 import { Icon } from "./icons.js";
-import { RisingNumber } from "./motion.js";
+import { RollingNumber } from "./motion.js";
 import { Pill } from "./rows.js";
 import { TabBar } from "./tab-bar.js";
 import { scrollerOf, useLines } from "./table.js";
@@ -533,7 +533,7 @@ function Lane<T>({
           )}
         >
           <Icon name="down" size={15} className="-rotate-90 [stroke-width:1.8]" />
-          <RisingNumber n={lane.cards.length} className={lane.color ? LANE_COUNT : QUIET_COUNT} />
+          <RollingNumber n={lane.cards.length} className={lane.color ? LANE_COUNT : QUIET_COUNT} />
           <LaneName lane={lane} className="whitespace-nowrap [writing-mode:vertical-rl]" />
         </button>
       ) : (
@@ -548,7 +548,10 @@ function Lane<T>({
             <Icon name="down" size={15} className="shrink-0 [stroke-width:1.8]" />
             {/* long names wrap: whole text, no clip */}
             <LaneName lane={lane} className="min-w-0 shrink [overflow-wrap:anywhere]" />
-            <RisingNumber n={lane.cards.length} className={lane.color ? LANE_COUNT : QUIET_COUNT} />
+            <RollingNumber
+              n={lane.cards.length}
+              className={lane.color ? LANE_COUNT : QUIET_COUNT}
+            />
           </button>
           <div
             ref={setScroll}

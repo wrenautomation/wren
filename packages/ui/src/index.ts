@@ -431,7 +431,7 @@ export {
   MOVE,
   popProps,
   RingSlot,
-  RisingNumber,
+  RollingNumber,
   SPRING,
   Swap,
   useStill,

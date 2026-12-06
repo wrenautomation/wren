@@ -70,6 +70,46 @@ Reduced motion: no translate, scale or blur; a 120 ms opacity fade stays, so fee
 
 **Picked B** (`corners.test.ts`). The same test fails the sparkle icon in agent parts and the shell; Anton's mark (`agent`) replaces it.
 
+## D6. Agentation's motion (WA-1612)
+
+William, 12-06: "agentation has clean ui animations (the ease in ease out / user feedback) it feels quite seamless adopt that into wren motion. so i want blur effects where applicable, everything to have an intentional animation behind it." Source: agentation 3.1.2's CSS (`node_modules/agentation/dist`). We port its numbers and write our own keyframes (it is PolyForm Shield; wren is public).
+
+What makes it feel smooth:
+1. **Split timings.** Opacity lands first, blur clears next, the move settles last: its toolbar fades in 240 ms, unblurs in 300 ms and scales in 420 ms. The eye reads it as one object coming into focus.
+2. **Two curves.** Moves on a strong expo-out, `cubic-bezier(0.19, 1, 0.22, 1)` (`--ui-expo`); popups on a short overshoot, `cubic-bezier(0.34, 1.56, 0.64, 1)` (`--ui-back`).
+3. **Quick exits.** In 200 to 300 ms, out in 135 to 150 ms.
+4. **Firm press.** An icon button shrinks to 0.92 in 100 ms.
+5. **Warm tooltips.** The first waits 850 ms; the next ones open at once.
+6. **Counts roll.** A number moves out by 110% of its height and the new one comes in from the other side, 250 ms.
+7. **Commit squish.** A confirm goes 1 → 0.94 → 1.06 → 1 in 220 ms.
+
+Every number below is a Granule knob (`packages/ui/tune.json`), so William tunes them by hand.
+
+| Part | Now | New | Seen | Purpose |
+|---|---|---|---|---|
+| Content that enters (`Appear`, `.ui-enter`) | one 200 ms timing | fade 180, blur 240, rise 300 ms on `--ui-expo` | tens a day | arrival |
+| Exit | 120 ms | 140 ms, `LEAVE` | tens a day | gone, quickly |
+| Icon button press | none | scale 0.92, 100 ms | tens a day | feedback |
+| Text button press | 3 px sink (artifact) | unchanged: the artifact wins (source 1) | tens a day | feedback |
+| Menu, popover, select | zoom and slide 100 to 200 ms | from the trigger: scale 0.95, y 4, blur 3 → rest, 200 ms `--ui-back`; out 140 ms | tens a day | where it came from |
+| Dialog | zoom 150 ms | scale 0.96, blur 4 → rest, 240 ms `--ui-back`; out 140 ms | occasional | focus |
+| Tooltip (`hint`) | wait 400, fade 120 ms | wait 850 (MO-31), warm 300; scale 0.95, y 4, blur 2 → rest, 120 ms; a warm one shows with no motion (MV-10) | tens a day | explanation |
+| A count that changes | instant | rolls, 250 ms `LEAVE`, blur 2 | tens a day | a value changed (MO-3) |
+| Confirm (a pick, an approve) | none or MO-18 pop | squish 1 → 0.94 → 1.06 → 1, 220 ms | tens a day | a commit landed |
+| Size change (a pill, a segmented thumb) | various | 360 ms `--ui-expo` | tens a day | the same thing, resized |
+
+Clashes, each settled by William's call ("adopt that"):
+- The popup overshoot breaks MV-23 (no bounce on a menu that fades in). Agentation's feel depends on it. The curve is one constant, so undoing it is one line.
+- The 300 ms rise and 360 ms morph sit at or past MV-9's 300 ms cap, which is still an open question (`conflict-ui-motion-duration-cap`). Both are knobs.
+
+Not adopted: its entrance spin (`rotate(90deg)`), and scale 0.4 to 0 starts (MV-12) except inside a part that grows.
+
+Reduced motion: the artifact's rule holds (source 1): CSS motion stops outright, the new classes too (`tailwind.css`, `prefers-reduced-motion` and `data-motion="less"`). JS parts (`Appear`, `RollingNumber`, `popProps`) keep a `lessMs` fade. This beats MO-27 and MV-35, and D3's "a 120 ms fade stays" holds for the JS parts only.
+
+Icon press: scale only, on the press token; the icon sizes drop the text button's 1 px sink.
+
+Order: vocabulary and knobs, then the shared parts above, then the hard-coded spots (WA-1610). The `agent-*` parts are wren v2's: they get this table.
+
 ## Proof
 
 - Story shots of every `Foundations/*` story at 390 and 1280, light and night, glass on and off.
@@ -83,3 +123,4 @@ Reduced motion: no translate, scale or blur; a 120 ms opacity fade stays, so fee
 ## Log
 
 - 12-05: D1 picked A, D2 picked B, D3 numbers from the research (Emil Kowalski, Motion docs, Apple WWDC23 springs, Material 3), D5 picked B. Built: `MOTION` and `Appear`, `Swap`, `popProps` in `motion.tsx`; `--ui-motion-*`, `.ui-enter`, `.ui-press`; stories `Foundations/Palette` and `Foundations/Motion`; DESIGN.md brought to Raycast light, with new Motion and Agent surfaces sections. Each motion story filmed and read frame by frame.
+- 12-06: D6, Agentation's motion, from William's call (WA-1612).

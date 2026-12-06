@@ -91,19 +91,23 @@ describe("hintFlow", () => {
     let now = 0;
     const timers: { at: number; fn: () => void }[] = [];
     const log: string[] = [];
-    const flow = hintFlow<string>({
-      now: () => now,
-      after: (ms, fn) => {
-        const t = { at: now + ms, fn };
-        timers.push(t);
-        return () => {
-          const i = timers.indexOf(t);
-          if (i >= 0) timers.splice(i, 1);
-        };
+    const flow = hintFlow<string>(
+      {
+        now: () => now,
+        after: (ms, fn) => {
+          const t = { at: now + ms, fn };
+          timers.push(t);
+          return () => {
+            const i = timers.indexOf(t);
+            if (i >= 0) timers.splice(i, 1);
+          };
+        },
+        show: (t) => log.push(`show ${t}`),
+        hide: () => log.push("hide"),
       },
-      show: (t) => log.push(`show ${t}`),
-      hide: () => log.push("hide"),
-    });
+      400,
+      300,
+    );
     const tick = (ms: number) => {
       now += ms;
       for (const t of timers.filter((x) => x.at <= now)) {

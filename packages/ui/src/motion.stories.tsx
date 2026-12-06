@@ -1,8 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AnimatePresence, motion } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
-import { Button, Tag } from "./controls.js";
-import { Appear, EASE, LEAVE, Leaves, MOTION, popProps, Swap, useStill } from "./motion.js";
+import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
+import { Button, IconButton, Tag } from "./controls.js";
+import { tipProps } from "./hint.js";
+import {
+  Appear,
+  EASE,
+  LEAVE,
+  Leaves,
+  MOTION,
+  popProps,
+  RollingNumber,
+  Swap,
+  useStill,
+} from "./motion.js";
 
 /**
  * Wren's motion vocabulary (designs/2026-12-05-design-palette.md, D3), played by the shared parts
@@ -257,6 +268,46 @@ const TUNE_LINES = [
 const TUNE_WORDS = ["Drafting", "Checking", "Sending", "Done"];
 
 /**
+ * `.ui-pop` on a loop, no Base UI: the attributes a menu gets as it opens and closes. A real menu
+ * would take focus each beat and turns into a sheet below 900 px.
+ */
+function PopReplay({ open }: { open: boolean }) {
+  const [phase, setPhase] = useState<"gone" | "start" | "shown" | "end">(open ? "shown" : "gone");
+  useLayoutEffect(() => {
+    if (open) {
+      setPhase("start");
+      // one frame at the start values, so the transition has a from
+      const f = requestAnimationFrame(() => requestAnimationFrame(() => setPhase("shown")));
+      return () => cancelAnimationFrame(f);
+    }
+    setPhase((p) => (p === "gone" ? p : "end"));
+    const t = setTimeout(() => setPhase("gone"), MOTION.exit.ms);
+    return () => clearTimeout(t);
+  }, [open]);
+  return (
+    <div className="relative h-28">
+      <Button tone="secondary" aria-expanded={open}>
+        File type
+      </Button>
+      {phase === "gone" ? null : (
+        <div
+          data-side="bottom"
+          {...(phase === "start" ? { "data-starting-style": "" } : {})}
+          {...(phase === "end" ? { "data-ending-style": "" } : {})}
+          style={{ transformOrigin: "top left" }}
+          className="ui-pop absolute top-10 left-0 z-10 grid w-48 gap-0.5 rounded-(--ui-radius-panel) bg-(--ui-paper) p-1 text-[13px] shadow-(--ui-float)"
+        >
+          <span className="rounded-[calc(var(--ui-radius-panel)-4px)] bg-(--ui-hover) px-2 py-1.5">
+            CSV
+          </span>
+          <span className="px-2 py-1.5">Excel (.xlsx)</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Granule's first part (vireo/designs/2026-12-06-studio.md): every token plays on a loop, so a knob
  * you drag shows on the next beat with no click. The beat waits for the slowest entrance.
  */
@@ -320,6 +371,31 @@ export const Tune: Story = {
               </motion.span>
             ) : null}
           </AnimatePresence>
+        </Stage>
+        <Stage name="Popup" numbers="ui-pop: a menu from its trigger, out quicker">
+          <PopReplay open={on} />
+        </Stage>
+        <Stage name="Roll and confirm" numbers="a count rolls to its new value; a pick lands">
+          <p className="m-0 text-[14px] text-(--ui-ink-2)">
+            Sent <RollingNumber n={30 + beat} className="text-(--ui-ink)" /> of 64
+          </p>
+          <span key={beat} className="ui-confirm justify-self-start">
+            <Tag tone="accent">Approved</Tag>
+          </span>
+        </Stage>
+        <Stage
+          name="Icon press and hover text"
+          numbers="press an icon; rest the pointer for its text"
+        >
+          <div className="flex items-center gap-1">
+            <IconButton
+              icon="copy"
+              label="Copy"
+              {...tipProps("Copy", { keys: "⌘C", as: "name" })}
+            />
+            <IconButton icon="more" label="More" {...tipProps("More", { as: "name" })} />
+            <IconButton icon="check" label="Approve" {...tipProps("Approve", { as: "name" })} />
+          </div>
         </Stage>
       </section>
     );

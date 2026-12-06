@@ -29,6 +29,21 @@
       "group": "Press",
       "by": "agent"
     },
+    "motion.press.iconScale": {
+      "value": 0.92,
+      "start": 0.92,
+      "schema": {
+        "type": "number",
+        "minimum": 0.8,
+        "maximum": 1,
+        "multipleOf": 0.005
+      },
+      "label": "Icon scale",
+      "group": "Press",
+      "css": "--ui-motion-press-icon",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
     "motion.press.ms": {
       "value": 100,
       "start": 100,
@@ -75,7 +90,7 @@
       "by": "agent"
     },
     "motion.enter.ms": {
-      "value": 200,
+      "value": 180,
       "start": 200,
       "schema": {
         "type": "number",
@@ -84,10 +99,44 @@
         "multipleOf": 10
       },
       "unit": "ms",
-      "label": "Time",
+      "label": "Fade time",
       "group": "Enter",
       "css": "--ui-motion-enter",
-      "by": "agent"
+      "by": "agent",
+      "at": "2026-12-06T20:43:55.543Z",
+      "why": "Agentation: the fade lands first, blur and rise settle after (WA-1612)"
+    },
+    "motion.enter.blurMs": {
+      "value": 240,
+      "start": 240,
+      "schema": {
+        "type": "number",
+        "minimum": 80,
+        "maximum": 800,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Blur time",
+      "group": "Enter",
+      "css": "--ui-motion-enter-blur-ms",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.enter.riseMs": {
+      "value": 300,
+      "start": 300,
+      "schema": {
+        "type": "number",
+        "minimum": 80,
+        "maximum": 800,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Rise time",
+      "group": "Enter",
+      "css": "--ui-motion-enter-rise",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
     },
     "motion.arrive.y": {
       "value": 4,
@@ -164,7 +213,7 @@
       "by": "agent"
     },
     "motion.exit.ms": {
-      "value": 120,
+      "value": 140,
       "start": 120,
       "schema": {
         "type": "number",
@@ -176,7 +225,9 @@
       "label": "Time",
       "group": "Exit",
       "css": "--ui-motion-exit",
-      "by": "agent"
+      "by": "agent",
+      "at": "2026-12-06T20:44:05.910Z",
+      "why": "Agentation closes in 135-150 ms (WA-1612)"
     },
     "motion.swap.blur": {
       "value": 2,
@@ -237,7 +288,7 @@
       "by": "agent"
     },
     "motion.pop.scale": {
-      "value": 0.93,
+      "value": 0.95,
       "start": 0.93,
       "schema": {
         "type": "number",
@@ -247,7 +298,10 @@
       },
       "label": "Scale",
       "group": "Pop",
-      "by": "agent"
+      "css": "--ui-motion-pop-scale",
+      "by": "agent",
+      "at": "2026-12-06T20:44:14.245Z",
+      "why": "Agentation's popups start at 0.95 (WA-1612)"
     },
     "motion.pop.blur": {
       "value": 3,
@@ -261,10 +315,27 @@
       "unit": "px",
       "label": "Blur",
       "group": "Pop",
+      "css": "--ui-motion-pop-blur",
       "by": "agent"
     },
+    "motion.pop.y": {
+      "value": 4,
+      "start": 4,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 12,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Rise",
+      "group": "Pop",
+      "css": "--ui-motion-pop-y",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
     "motion.pop.ms": {
-      "value": 180,
+      "value": 200,
       "start": 180,
       "schema": {
         "type": "number",
@@ -275,7 +346,10 @@
       "unit": "ms",
       "label": "Time",
       "group": "Pop",
-      "by": "agent"
+      "css": "--ui-motion-pop",
+      "by": "agent",
+      "at": "2026-12-06T20:44:20.470Z",
+      "why": "Agentation's popups open in 200 ms (WA-1612)"
     },
     "motion.pop.bounce": {
       "value": 0.15,
@@ -332,6 +406,175 @@
       "group": "Panel",
       "by": "agent"
     },
+    "motion.hint.delayMs": {
+      "value": 850,
+      "start": 850,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1500,
+        "multipleOf": 50
+      },
+      "unit": "ms",
+      "label": "First wait",
+      "group": "Tooltip",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.hint.warmMs": {
+      "value": 300,
+      "start": 300,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1000,
+        "multipleOf": 50
+      },
+      "unit": "ms",
+      "label": "Warm for",
+      "group": "Tooltip",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.hint.ms": {
+      "value": 120,
+      "start": 120,
+      "schema": {
+        "type": "number",
+        "minimum": 40,
+        "maximum": 400,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Tooltip",
+      "css": "--ui-motion-hint",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.hint.scale": {
+      "value": 0.95,
+      "start": 0.95,
+      "schema": {
+        "type": "number",
+        "minimum": 0.8,
+        "maximum": 1,
+        "multipleOf": 0.005
+      },
+      "label": "Scale",
+      "group": "Tooltip",
+      "css": "--ui-motion-hint-scale",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.hint.blur": {
+      "value": 2,
+      "start": 2,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 8,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Blur",
+      "group": "Tooltip",
+      "css": "--ui-motion-hint-blur",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.roll.ms": {
+      "value": 250,
+      "start": 250,
+      "schema": {
+        "type": "number",
+        "minimum": 80,
+        "maximum": 600,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Count roll",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.roll.blur": {
+      "value": 2,
+      "start": 2,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 8,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Blur",
+      "group": "Count roll",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.confirm.down": {
+      "value": 0.94,
+      "start": 0.94,
+      "schema": {
+        "type": "number",
+        "minimum": 0.8,
+        "maximum": 1,
+        "multipleOf": 0.005
+      },
+      "label": "Squeeze",
+      "group": "Confirm",
+      "css": "--ui-motion-confirm-down",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.confirm.up": {
+      "value": 1.06,
+      "start": 1.06,
+      "schema": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 1.2,
+        "multipleOf": 0.005
+      },
+      "label": "Overshoot",
+      "group": "Confirm",
+      "css": "--ui-motion-confirm-up",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.confirm.ms": {
+      "value": 220,
+      "start": 220,
+      "schema": {
+        "type": "number",
+        "minimum": 80,
+        "maximum": 600,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Confirm",
+      "css": "--ui-motion-confirm",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
+    "motion.morph.ms": {
+      "value": 360,
+      "start": 360,
+      "schema": {
+        "type": "number",
+        "minimum": 120,
+        "maximum": 800,
+        "multipleOf": 10
+      },
+      "unit": "ms",
+      "label": "Time",
+      "group": "Size change",
+      "css": "--ui-motion-morph",
+      "by": "agent",
+      "why": "Agentation's value (WA-1612)"
+    },
     "motion.lessMs": {
       "value": 120,
       "start": 120,
@@ -344,6 +587,7 @@
       "unit": "ms",
       "label": "Fade time",
       "group": "Reduced motion",
+      "css": "--ui-motion-less",
       "by": "agent"
     }
   }

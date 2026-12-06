@@ -5,10 +5,12 @@
  * of a thousand dates costs no more than one. No React.
  */
 
-/** How long the pointer rests before the first tip shows, in ms. */
-const HINT_DELAY = 400;
+import { tuned } from "./tune.js";
+
+/** How long the pointer rests before the first tip shows, in ms: a Granule knob (MO-31). */
+const hintDelay = () => tuned("motion.hint.delayMs");
 /** After a tip, the next one shows at once while the pointer moves along inside this many ms. */
-const HINT_WARM = 300;
+const hintWarm = () => tuned("motion.hint.warmMs");
 
 export type TipSide = "top" | "bottom" | "left" | "right";
 
@@ -162,7 +164,8 @@ interface HintHost<T> {
   now(): number;
   /** Runs `fn` after `ms`; the return cancels it. */
   after(ms: number, fn: () => void): () => void;
-  show(target: T): void;
+  /** `warm`: it came at once after another tip, so it shows with no motion (MV-10). */
+  show(target: T, warm: boolean): void;
   hide(): void;
 }
 
@@ -172,7 +175,13 @@ interface HintHost<T> {
  * it goes. After a press it stays gone until the pointer leaves the element, so a click does not
  * bring it back.
  */
-export function hintFlow<T>(host: HintHost<T>, delay = HINT_DELAY, warm = HINT_WARM) {
+export function hintFlow<T>(
+  host: HintHost<T>,
+  delay: number | (() => number) = hintDelay,
+  warm: number | (() => number) = hintWarm,
+) {
+  // read at each aim, so a value tuned live applies to the next tip
+  const ms = (v: number | (() => number)) => (typeof v === "number" ? v : v());
   let target: T | null = null;
   let cancel: (() => void) | null = null;
   let open = false;
@@ -195,13 +204,13 @@ export function hintFlow<T>(host: HintHost<T>, delay = HINT_DELAY, warm = HINT_W
       stop();
       target = next;
       if (next === null) return close();
-      const go = () => {
+      const go = (hot: boolean) => {
         cancel = null;
         open = true;
-        host.show(next);
+        host.show(next, hot);
       };
-      if (open || host.now() - closedAt < warm) go();
-      else cancel = host.after(delay, go);
+      if (open || host.now() - closedAt < ms(warm)) go(true);
+      else cancel = host.after(ms(delay), () => go(false));
     },
     /** A press, a scroll, Escape: the tip goes and stays gone for this element. */
     dismiss: close,

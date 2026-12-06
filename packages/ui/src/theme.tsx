@@ -38,6 +38,9 @@ export const TOKENS = [
   "main-width",
   "ease",
   "spring",
+  "leave",
+  "expo",
+  "back",
   // The map's line colours, one per offer (the metro reads them by name).
   "line-0",
   "line-1",

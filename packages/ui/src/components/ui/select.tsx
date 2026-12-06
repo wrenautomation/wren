@@ -46,7 +46,7 @@ export function Select<T extends string>({
           alignItemWithTrigger={false}
           className="isolate z-50 outline-none"
         >
-          <SelectPrimitive.Popup className="z-50 max-h-(--available-height) w-max max-w-80 min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto rounded-(--ui-radius-panel) bg-popover p-1 text-popover-foreground shadow-(--ui-float) outline-hidden duration-100 ease-(--ui-ease) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
+          <SelectPrimitive.Popup className="z-50 max-h-(--available-height) w-max max-w-80 min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto rounded-(--ui-radius-panel) bg-popover p-1 text-popover-foreground shadow-(--ui-float) outline-hidden ui-pop">
             <SelectPrimitive.List>
               {items.map((i) => (
                 <SelectPrimitive.Item

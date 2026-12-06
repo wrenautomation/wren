@@ -204,7 +204,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "grid size-8 shrink-0 cursor-pointer place-items-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-2) outline-none transition-[background-color,color,opacity,scale] duration-150 ease-(--ui-ease) hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus) active:scale-[0.97] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent motion-reduce:transition-none pointer-coarse:size-11",
+        "grid size-8 shrink-0 cursor-pointer place-items-center rounded-(--ui-radius) border-0 bg-transparent text-(--ui-ink-2) outline-none [transition:background-color_150ms_var(--ui-ease),color_150ms_var(--ui-ease),opacity_150ms_var(--ui-ease),scale_var(--ui-motion-press)_var(--ui-ease)] hover:bg-(--ui-hover) hover:text-(--ui-ink) focus-visible:outline-2 focus-visible:outline-(--ui-focus) active:not-disabled:scale-(--ui-motion-press-icon) disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent motion-reduce:transition-none pointer-coarse:size-11",
         className,
       )}
       {...rest}

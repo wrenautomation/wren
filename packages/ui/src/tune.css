@@ -1,16 +1,31 @@
 /* Made from tune.json by Granule (wren tune set, the relay). Do not edit. */
 :root {
   --ui-motion-press-scale: 0.97; /* motion.press.scale */
+  --ui-motion-press-icon: 0.92; /* motion.press.iconScale */
   --ui-motion-press: 100ms; /* motion.press.ms */
   --ui-motion-enter-y: 6px; /* motion.enter.y */
   --ui-motion-enter-blur: 4px; /* motion.enter.blur */
-  --ui-motion-enter: 200ms; /* motion.enter.ms */
+  --ui-motion-enter: 180ms; /* motion.enter.ms */
+  --ui-motion-enter-blur-ms: 240ms; /* motion.enter.blurMs */
+  --ui-motion-enter-rise: 300ms; /* motion.enter.riseMs */
   --ui-motion-arrive-y: 4px; /* motion.arrive.y */
   --ui-motion-arrive-blur: 4px; /* motion.arrive.blur */
   --ui-motion-arrive: 480ms; /* motion.arrive.ms */
   --ui-motion-exit-blur: 2px; /* motion.exit.blur */
-  --ui-motion-exit: 120ms; /* motion.exit.ms */
+  --ui-motion-exit: 140ms; /* motion.exit.ms */
   --ui-motion-swap-blur: 2px; /* motion.swap.blur */
   --ui-motion-swap-out: 100ms; /* motion.swap.outMs */
   --ui-motion-swap-in: 160ms; /* motion.swap.inMs */
+  --ui-motion-pop-scale: 0.95; /* motion.pop.scale */
+  --ui-motion-pop-blur: 3px; /* motion.pop.blur */
+  --ui-motion-pop-y: 4px; /* motion.pop.y */
+  --ui-motion-pop: 200ms; /* motion.pop.ms */
+  --ui-motion-hint: 120ms; /* motion.hint.ms */
+  --ui-motion-hint-scale: 0.95; /* motion.hint.scale */
+  --ui-motion-hint-blur: 2px; /* motion.hint.blur */
+  --ui-motion-confirm-down: 0.94; /* motion.confirm.down */
+  --ui-motion-confirm-up: 1.06; /* motion.confirm.up */
+  --ui-motion-confirm: 220ms; /* motion.confirm.ms */
+  --ui-motion-morph: 360ms; /* motion.morph.ms */
+  --ui-motion-less: 120ms; /* motion.lessMs */
 }

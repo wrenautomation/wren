@@ -72,6 +72,9 @@
   --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ui-spring: cubic-bezier(0.2, 0.9, 0.25, 1.12); /* things you press or open */
   --ui-leave: cubic-bezier(0.32, 0.72, 0, 1); /* things that go: quicker than they came */
+  --ui-expo: cubic-bezier(0.19, 1, 0.22, 1); /* a move or size change that settles (Agentation) */
+  /* a popup that lands with a short overshoot (Agentation) */
+  --ui-back: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* The motion vocabulary (--ui-motion-*) lives in tune.css, made from tune.json (Granule). */
   --ui-backdrop: none; /* image layers behind the window: the glass's wall (withGlass) */
   --ui-grain: 0; /* film grain over everything, 0 to 0.2; drawn only under [data-grain] */
@@ -537,14 +540,27 @@
 
 /* Content that arrives because of an act or new data (no JS needed): blur and fade in, a small
    rise. Mounted parts use `Appear` in motion.tsx, which also plays the exit. */
+/* One timing per property (Agentation, D6): the fade lands first, the blur clears next, the rise
+   settles last, so it reads as one thing coming into focus. */
 .ui-enter {
-  animation: ui-enter var(--ui-motion-enter) var(--ui-ease) both;
+  animation:
+    ui-fade-in var(--ui-motion-enter) var(--ui-ease) both,
+    ui-unblur var(--ui-motion-enter-blur-ms) var(--ui-ease) both,
+    ui-rise-in var(--ui-motion-enter-rise) var(--ui-expo) both;
 }
-@keyframes ui-enter {
+@keyframes ui-fade-in {
   from {
     opacity: 0;
-    transform: translateY(var(--ui-motion-enter-y));
+  }
+}
+@keyframes ui-unblur {
+  from {
     filter: blur(var(--ui-motion-enter-blur));
+  }
+}
+@keyframes ui-rise-in {
+  from {
+    transform: translateY(var(--ui-motion-enter-y));
   }
 }
 /* Anything pressable: it gives on pointer-down, before the release (MV-13). */
@@ -553,6 +569,76 @@
 }
 .ui-press:active:not(:disabled) {
   transform: scale(var(--ui-motion-press-scale));
+}
+/* A menu, popover, select or dialog (Base UI's data-starting-style / data-ending-style): from its
+   trigger with a blur and a short overshoot; out quicker on the leave curve. Transitions, so a
+   quick reopen turns back from where it is (MV-19). `.ui-pop-wide`: a popup that turns into a
+   sheet on a phone, where the sheet's own slide plays instead. */
+.ui-pop,
+.ui-pop-wide {
+  transition:
+    opacity var(--ui-motion-pop) var(--ui-ease),
+    filter var(--ui-motion-pop) var(--ui-ease),
+    transform var(--ui-motion-pop) var(--ui-back);
+}
+:is(.ui-pop, .ui-pop-wide):is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  filter: blur(var(--ui-motion-pop-blur));
+  transform: translateY(var(--pop-from, 0px)) scale(var(--ui-motion-pop-scale));
+}
+:is(.ui-pop, .ui-pop-wide)[data-ending-style] {
+  transition-duration: var(--ui-motion-exit);
+  transition-timing-function: var(--ui-leave);
+}
+/* toward the trigger: below it starts a hair up, above it a hair down */
+:is(.ui-pop, .ui-pop-wide)[data-side="bottom"] {
+  --pop-from: calc(var(--ui-motion-pop-y) * -1);
+}
+:is(.ui-pop, .ui-pop-wide)[data-side="top"] {
+  --pop-from: var(--ui-motion-pop-y);
+}
+@media (max-width: 900px) {
+  .ui-pop-wide {
+    transition: none;
+  }
+  .ui-pop-wide:is([data-starting-style], [data-ending-style]) {
+    filter: none;
+    transform: none;
+  }
+}
+
+/* A commit landed (a pick, an approve): a squeeze, a small overshoot, rest (Agentation). Replay
+   by remounting or toggling the class. */
+.ui-confirm {
+  animation: ui-confirm var(--ui-motion-confirm) ease-out both;
+}
+@keyframes ui-confirm {
+  25% {
+    transform: scale(var(--ui-motion-confirm-down));
+  }
+  65% {
+    transform: scale(var(--ui-motion-confirm-up));
+  }
+}
+
+/* Hover text: from its element with a blur; a warm one (the pointer moved on from another) shows
+   with no motion (MV-10). */
+.ui-hint-in {
+  animation:
+    ui-fade-in var(--ui-motion-hint) ease-out both,
+    ui-hint-in var(--ui-motion-hint) ease-out both;
+}
+@keyframes ui-hint-in {
+  from {
+    filter: blur(var(--ui-motion-hint-blur));
+    transform: translateY(var(--hint-from, 4px)) scale(var(--ui-motion-hint-scale));
+  }
+}
+
+/* A size change of the same thing (a pill, a segmented thumb): one curve, one time. */
+.ui-morph {
+  transition-duration: var(--ui-motion-morph);
+  transition-timing-function: var(--ui-expo);
 }
 
 /* Something new rises in: the fold line of Steps, a changed number (fades in once, never counts). */

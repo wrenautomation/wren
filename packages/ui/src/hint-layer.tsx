@@ -13,7 +13,12 @@ interface Shown {
   keys: string;
   side: TipSide;
   anchor: Element;
+  /** came at once after another tip: no motion (MV-10) */
+  warm: boolean;
 }
+
+/** a tip comes from its element: below it starts a hair up, above it a hair down */
+const FROM: Record<TipSide, string> = { bottom: "-4px", top: "4px", left: "0px", right: "0px" };
 
 const textOf = (el: Element) => el.getAttribute("data-tip") || (el.textContent ?? "").trim();
 
@@ -78,13 +83,14 @@ export function HintLayer() {
         const t = setTimeout(fn, ms);
         return () => clearTimeout(t);
       },
-      show: (el) => {
+      show: (el, warm) => {
         const side = el.getAttribute("data-tip-side") ?? "";
         setShown({
           text: textOf(el),
           keys: el.getAttribute("data-tip-keys") ?? "",
           side: SIDES.has(side) ? (side as TipSide) : "bottom",
           anchor: el,
+          warm,
         });
         // A row that leaves the page while it is named takes the tip with it.
         clearInterval(watch);
@@ -163,8 +169,8 @@ export function HintLayer() {
     <div
       ref={box}
       aria-hidden="true"
-      style={{ left: 0, top: 0, visibility: "hidden" }}
-      className="pointer-events-none fixed z-[100] w-max max-w-[280px] animate-[ui-fade_0.12s_var(--ui-ease)_backwards] rounded-(--ui-radius) bg-(--ui-ink) px-2 py-1 text-[12px] leading-4 text-(--ui-paper) shadow-(--ui-float)"
+      style={{ left: 0, top: 0, visibility: "hidden", ["--hint-from" as string]: FROM[shown.side] }}
+      className={`pointer-events-none fixed z-[100] w-max max-w-[280px] ${shown.warm ? "" : "ui-hint-in"} rounded-(--ui-radius) bg-(--ui-ink) px-2 py-1 text-[12px] leading-4 text-(--ui-paper) shadow-(--ui-float)`}
     >
       {shown.text}
       {shown.keys ? (

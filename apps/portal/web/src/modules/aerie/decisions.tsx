@@ -14,7 +14,7 @@ import {
   Leaves,
   LoadFailed,
   Loading,
-  RisingNumber,
+  RollingNumber,
   recordKey,
   relative,
   Segmented,
@@ -163,7 +163,7 @@ export function DecisionsPage({ params }: PageProps) {
           {rows ? (
             <>
               {" · "}
-              <RisingNumber n={rows.length} className="[font-weight:inherit]" />
+              <RollingNumber n={rows.length} className="[font-weight:inherit]" />
             </>
           ) : null}
         </h2>
