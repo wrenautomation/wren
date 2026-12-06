@@ -159,7 +159,7 @@ const brandStart = (accent: unknown) => {
 };
 
 /** Typing and dragging settle this long before a save: one write per pause, not per tick. */
-export const LOOK_SAVE_PAUSE_MS = 600;
+const LOOK_SAVE_PAUSE_MS = 600;
 
 /**
  * A look's settings rows, saved as they change (one write per pause): Wren's colors, one brand
@@ -488,6 +488,7 @@ function ColorBox({
         className="h-8 w-10 shrink-0 cursor-pointer rounded-(--ui-radius) border border-(--ui-hair) bg-transparent p-0.5"
       />
       <Input
+        // edit-ok: each valid colour goes up at once; a half-typed one is never a value
         aria-labelledby={name}
         aria-invalid={bad || undefined}
         value={text}
