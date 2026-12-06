@@ -69,6 +69,18 @@
   --layout-tab-row: 34px; /* a page in the app's column */
   --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ui-spring: cubic-bezier(0.2, 0.9, 0.25, 1.12); /* things you press or open */
+  --ui-leave: cubic-bezier(0.32, 0.72, 0, 1); /* things that go: quicker than they came */
+  /* The motion vocabulary: the same numbers as MOTION in motion.tsx (motion.test.ts checks). */
+  --ui-motion-press-scale: 0.97;
+  --ui-motion-press: 100ms;
+  --ui-motion-enter-y: 6px;
+  --ui-motion-enter-blur: 4px;
+  --ui-motion-enter: 200ms;
+  --ui-motion-exit-blur: 2px;
+  --ui-motion-exit: 120ms;
+  --ui-motion-swap-blur: 2px;
+  --ui-motion-swap-in: 160ms;
+  --ui-motion-swap-out: 100ms;
   --ui-backdrop: none; /* image layers behind the window: the glass's wall (withGlass) */
   --ui-grain: 0; /* film grain over everything, 0 to 0.2; drawn only under [data-grain] */
   --ui-lift:
@@ -526,6 +538,26 @@
   from {
     opacity: 0;
   }
+}
+
+/* Content that arrives because of an act or new data (no JS needed): blur and fade in, a small
+   rise. Mounted parts use `Appear` in motion.tsx, which also plays the exit. */
+.ui-enter {
+  animation: ui-enter var(--ui-motion-enter) var(--ui-ease) both;
+}
+@keyframes ui-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ui-motion-enter-y));
+    filter: blur(var(--ui-motion-enter-blur));
+  }
+}
+/* Anything pressable: it gives on pointer-down, before the release (MV-13). */
+.ui-press {
+  transition: transform var(--ui-motion-press) var(--ui-ease);
+}
+.ui-press:active:not(:disabled) {
+  transform: scale(var(--ui-motion-press-scale));
 }
 
 /* Something new rises in: the fold line of Steps, a changed number (fades in once, never counts). */

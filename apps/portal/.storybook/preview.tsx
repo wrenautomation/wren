@@ -118,6 +118,8 @@ export default {
             ],
           ],
           // the kit's order, as in packages/ui/.storybook/preview.tsx (Storybook reads it statically)
+          "Foundations",
+          ["Palette", "Motion", "*"],
           "Templates",
           ["Intro", "*"],
           "Components",

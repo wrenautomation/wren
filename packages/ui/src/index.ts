@@ -418,7 +418,22 @@ export {
   tintColor,
   tintWash,
 } from "./marks.js";
-export { EASE, FADE, LEAVE, Leaves, MOVE, RingSlot, RisingNumber, SPRING } from "./motion.js";
+export {
+  Appear,
+  appearProps,
+  EASE,
+  FADE,
+  LEAVE,
+  Leaves,
+  MOTION,
+  MOVE,
+  popProps,
+  RingSlot,
+  RisingNumber,
+  SPRING,
+  Swap,
+  useStill,
+} from "./motion.js";
 export {
   type OverviewProps,
   type OverviewQueue,

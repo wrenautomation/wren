@@ -423,12 +423,12 @@ const OFFER: PeekBlankData = {
   note: "I draft around it and put it in when you say.",
 };
 
-/** Chosen for you: the agent's pick goes to the log at once; while the turn runs, another option there switches it, it lands, it says what it redid. */
+/** Picked for you: the agent's pick goes to the log at once; while the turn runs, another option there switches it, it lands, it says what it redid. */
 export const Choice: Story = {
   render: () => <MiniTurn start={turn(view("peek.choice", PEEK_CHOICE))} />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await expect(c.getByText("Chosen for you")).toBeTruthy();
+    await expect(c.getByText("Picked for you")).toBeTruthy();
     await userEvent.click(c.getByRole("button", { name: "Name" }));
     await waitFor(() => expect(c.getByText("Lands at its next step")).toBeTruthy());
     await waitFor(() => expect(c.getByText("Edited 1 query and 1 test.")).toBeTruthy(), {

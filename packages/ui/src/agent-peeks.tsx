@@ -92,7 +92,7 @@ export function PeekProvider({ children, ...h }: PeekHandlers & { children: Reac
 }
 
 const STATE: Record<PeekState, { word: string; icon: IconName | null; tone: string }> = {
-  picked: { word: "Chosen for you", icon: "sparkle", tone: "text-(--ui-ink-3)" },
+  picked: { word: "Picked for you", icon: "agent", tone: "text-(--ui-ink-3)" },
   set: { word: "You set", icon: "user", tone: "text-(--ui-ink-2)" },
   pending: { word: "Lands at its next step", icon: null, tone: "text-(--ui-live)" },
   applied: { word: "Applied", icon: "check", tone: "text-(--ui-good-ink)" },

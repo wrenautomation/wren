@@ -754,7 +754,7 @@ function AgentMark({ folded }: { folded: boolean }) {
         folded ? "absolute top-1 left-1 size-3.5" : "ml-auto size-5",
       )}
     >
-      <Icon name="sparkle" size={folded ? 8 : 11} />
+      <Icon name="agent" size={folded ? 8 : 11} />
     </span>
   );
 }

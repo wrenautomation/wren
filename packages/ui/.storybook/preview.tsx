@@ -18,6 +18,8 @@ const preview: Preview = {
       storySort: {
         // read statically by Storybook: the portal repeats it after App (apps/portal/.storybook/preview.tsx)
         order: [
+          "Foundations",
+          ["Palette", "Motion", "*"],
           "Templates",
           ["Intro", "*"],
           "Components",

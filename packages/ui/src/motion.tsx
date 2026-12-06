@@ -3,7 +3,7 @@
  * parts that grow and shrink. A part that changes size uses these, never its own numbers.
  * Source: designs/2026-10-20-design-language/design-language.src.html, `--spring`, `--ease`.
  */
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, type MotionProps, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useRef } from "react";
 import { type BusySize, Ring } from "./busy.js";
 import { cx } from "./format.js";
@@ -20,13 +20,171 @@ export const MOVE = { duration: 0.3, ease: SPRING };
 export const FADE = { duration: 0.2, ease: "linear" } as const;
 
 /**
+ * The motion vocabulary (designs/2026-12-05-design-palette.md, D3): one set of numbers for every
+ * part. `tailwind.css` holds the same values as `--ui-motion-*`; motion.test.ts checks they match.
+ * Blur stays at 4 px or less and never on a full-screen layer (FR-8).
+ */
+export const MOTION = {
+  /** pointer-down on anything pressable (MV-13) */
+  press: { scale: 0.97, cardScale: 0.985, ms: 100 },
+  /** content that arrives because of an act or new data */
+  enter: { y: 6, blur: 4, ms: 200 },
+  /** the same content leaving: quicker, a hair up (MO-7) */
+  exit: { y: -4, blur: 2, ms: 120 },
+  /** a value or label changing in place: blur hides the overlap (MV-17) */
+  swap: { blur: 2, scale: 0.97, outMs: 100, inMs: 160 },
+  /** a popover, toast or picked chip, from its trigger (MV-12, MV-14) */
+  pop: { scale: 0.93, blur: 3, ms: 180, bounce: 0.15 },
+  /** a list's other items closing the gap */
+  settle: { ms: 300 },
+  /** side panel and sheets: no blur on a big surface */
+  panel: { openMs: 280, closeMs: 200 },
+  /** reduced motion keeps this fade so feedback stays (MO-27) */
+  lessMs: 120,
+} as const;
+
+const s = (ms: number) => ms / 1000;
+const blur = (px: number) => `blur(${px}px)`;
+
+/** Motion turned down: the device setting, or Layout's "Less" (`data-motion="less"`). */
+export function useStill(): boolean {
+  const device = useReducedMotion() ?? false;
+  return (
+    device ||
+    (typeof document !== "undefined" && document.documentElement.dataset.motion === "less")
+  );
+}
+
+type Presence = Required<Pick<MotionProps, "initial" | "animate" | "exit" | "transition">>;
+
+/** Enter and exit as Motion props: blur, fade and a small rise. Still: a short fade only. */
+export function appearProps(still: boolean): Presence {
+  if (still)
+    return {
+      initial: { opacity: 0 },
+      animate: { opacity: 1 },
+      exit: { opacity: 0, transition: { duration: s(MOTION.lessMs) } },
+      transition: { duration: s(MOTION.lessMs) },
+    };
+  return {
+    initial: { opacity: 0, y: MOTION.enter.y, filter: blur(MOTION.enter.blur) },
+    animate: { opacity: 1, y: 0, filter: blur(0) },
+    exit: {
+      opacity: 0,
+      y: MOTION.exit.y,
+      filter: blur(MOTION.exit.blur),
+      transition: { duration: s(MOTION.exit.ms), ease: LEAVE },
+    },
+    transition: { duration: s(MOTION.enter.ms), ease: EASE },
+  };
+}
+
+/**
+ * Content that comes and goes because of an act or new data (a peek, an answer, a hint): it blurs
+ * and fades in, and leaves quicker than it came. `show` false plays the exit. Interrupts turn back
+ * from the live value (MO-29).
+ */
+export function Appear({
+  show = true,
+  children,
+  className,
+  as = "div",
+}: {
+  show?: boolean;
+  children: ReactNode;
+  className?: string;
+  as?: "div" | "span" | "li" | "section";
+}) {
+  const still = useStill();
+  const Tag = motion[as];
+  return (
+    <AnimatePresence initial={false}>
+      {show ? (
+        <Tag key="appear" className={className} {...appearProps(still)}>
+          {children}
+        </Tag>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * One slot whose content changes in place (a status word, a value, a pane): the old one blurs out
+ * as the new one blurs in over it (`popLayout`), so the slot never shows a blank frame. Keyed by
+ * `id`; the same id never animates. Still: a short cross-fade.
+ */
+export function Swap({
+  id,
+  children,
+  className,
+  as = "span",
+}: {
+  id: string | number;
+  children: ReactNode;
+  className?: string;
+  as?: "div" | "span";
+}) {
+  const still = useStill();
+  const Tag = motion[as];
+  const fade = { duration: s(MOTION.lessMs) };
+  return (
+    <span className={cx("relative inline-grid", as === "div" && "grid", className)}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <Tag
+          key={id}
+          className="[grid-area:1/1]"
+          initial={
+            still
+              ? { opacity: 0 }
+              : { opacity: 0, scale: MOTION.swap.scale, filter: blur(MOTION.swap.blur) }
+          }
+          animate={still ? { opacity: 1 } : { opacity: 1, scale: 1, filter: blur(0) }}
+          exit={
+            still
+              ? { opacity: 0, transition: fade }
+              : {
+                  opacity: 0,
+                  filter: blur(MOTION.swap.blur),
+                  transition: { duration: s(MOTION.swap.outMs), ease: LEAVE },
+                }
+          }
+          transition={still ? fade : { duration: s(MOTION.swap.inMs), ease: EASE }}
+        >
+          {children}
+        </Tag>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/** A popover, toast or chip that pops from its trigger: scale from 0.93 with a light spring. */
+export function popProps(still: boolean): Presence {
+  if (still) return appearProps(true);
+  return {
+    initial: { opacity: 0, scale: MOTION.pop.scale, filter: blur(MOTION.pop.blur) },
+    animate: { opacity: 1, scale: 1, filter: blur(0) },
+    exit: {
+      opacity: 0,
+      scale: MOTION.pop.scale,
+      filter: blur(MOTION.pop.blur),
+      transition: { duration: s(MOTION.exit.ms), ease: LEAVE },
+    },
+    transition: {
+      default: { type: "spring", visualDuration: s(MOTION.pop.ms), bounce: MOTION.pop.bounce },
+      opacity: { duration: s(MOTION.pop.ms), ease: EASE },
+      filter: { duration: s(MOTION.pop.ms), ease: EASE },
+    },
+  };
+}
+
+/**
  * The busy ring where it takes room (a chip, a tab): its place grows from nothing on the spring
  * while the ring fades in, and shrinks back when the work ends. A fast toggle turns back from
  * where it is. Reduced motion: the room comes and goes at once, and the ring only fades. In a
  * flex row with a gap, set `--ui-gap` to that gap so the gap grows with the room.
  */
 export function RingSlot({ on, size }: { on: boolean; size?: BusySize }) {
-  const still = useReducedMotion() ?? false;
+  const still = useStill();
   const width = still ? { duration: 0 } : MOVE;
   return (
     <AnimatePresence initial={false}>
@@ -66,8 +224,9 @@ export function Leaves<T>({
   className?: string;
   itemClassName?: string;
 }) {
-  const still = useReducedMotion() ?? false;
-  const shrink = (s: number) => (still ? {} : { scale: s });
+  const still = useStill();
+  const shrink = (k: number) => (still ? {} : { scale: k });
+  const soft = (px: number) => (still ? {} : { filter: blur(px) });
   return (
     // popLayout lifts a leaving item out of flow, so its parent holds it: `relative`; `isolate` keeps
     // the leaving one (z -1) under the items that close its gap, inside the list
@@ -77,15 +236,20 @@ export function Leaves<T>({
           <motion.li
             key={keyOf(item)}
             layout={still ? false : "position"}
-            initial={{ opacity: 0, ...shrink(0.97) }}
-            animate={{ opacity: 1, ...shrink(1) }}
+            initial={{ opacity: 0, ...shrink(MOTION.swap.scale), ...soft(MOTION.enter.blur) }}
+            animate={{ opacity: 1, ...shrink(1), ...soft(0) }}
             exit={{
               opacity: 0,
               zIndex: -1,
               ...shrink(0.98),
-              transition: { duration: 0.15, ease: LEAVE, zIndex: { duration: 0 } },
+              ...soft(MOTION.exit.blur),
+              transition: { duration: s(MOTION.exit.ms), ease: LEAVE, zIndex: { duration: 0 } },
             }}
-            transition={{ duration: 0.2, ease: EASE }}
+            transition={{
+              duration: s(MOTION.enter.ms),
+              ease: EASE,
+              layout: { duration: s(MOTION.settle.ms), ease: EASE },
+            }}
             className={itemClassName}
           >
             {children(item)}
