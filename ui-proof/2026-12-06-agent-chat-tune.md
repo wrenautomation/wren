@@ -1,7 +1,8 @@
 ---
 title: Agent chat tune: typed parts per call, colour roles, D3 box for the call that waits (WA-1600)
 covers:
-  - packages/ui/src/agent-peeks.tsx f4704c0a317a08d03200af8a389d47169b256054
+  - packages/ui/src/agent-peeks.tsx e0a9187d892607d99f4e7bfdf7979e9d7d0f4afd
+  - packages/ui/src/agent-parts.tsx 007bc82f42d0da67905f51875194e20a5fc284f4
   - packages/ui/src/agent-peeks.stories.tsx 8076488e22205030da033ed9e05275ad04a0714c
   - packages/ui/src/agent-peeks.test.ts 0f2bffa629b4815eda8c255308f58d216e8601e2
   - packages/ui/src/controls.tsx 248d739d1098f57e9e3bcb5f8af962d992b4ea5f
@@ -41,7 +42,7 @@ Demo films (WA-1590), read beat by beat at 20 fps: films/{site,winback,export,na
 
 ## Checks
 
-Layouts pass: box-fit 0 findings (16 shots). tells: 1 FAIL, a false alarm: the story cursor's `drop-shadow` at agent-peeks.stories.tsx:104 is from 12-03, not this change. Story tests: agent-peeks 18/18 (axe found duplicate landmarks with four plans in a turn; the plan and the card are now named groups, not regions). Unit: agent-peeks.test.ts and motion.test.ts 6/6. `peers check ui`: pass.
+Layouts pass: box-fit 0 findings (16 shots). tells: 1 FAIL, a false alarm: the story cursor's `drop-shadow` at agent-peeks.stories.tsx:104 is from 12-03, not this change. Story tests: agent-peeks 18/18 (axe found duplicate landmarks with four plans in a turn; the plan and the card are now named groups, not regions). Unit: agent-peeks.test.ts and motion.test.ts 6/6. `peers check ui`: pass. CI's file-size guard failed agent-peeks.tsx at 1394 lines: the value parts moved to agent-parts.tsx (987 and 431 lines); tests and shots rerun after the split.
 
 First pass: box-fit: 0 findings. tells: 1 FAIL on changed lines, a false alarm: `--ui-knob` at tailwind.css:184 is in the `:root` token block; the check flags every token there (`--ui-raise`, `--ui-link`). The thumb's colour literal moved into it from controls.tsx. Story tests: agent-peeks 13/13. Unit: agent-peeks.test.ts 3/3. `peers check ui`: pass.
 
