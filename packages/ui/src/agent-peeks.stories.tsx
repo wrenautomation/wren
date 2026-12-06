@@ -291,6 +291,18 @@ function FlowRun({ flow, solo }: { flow: Flow; solo?: boolean }) {
             <PeekDock
               messages={peeks.f.messages}
               reading={peeks.f.reading}
+              draft={peeks.f.draft}
+              onDraft={(id, value) =>
+                peeks.setF((x) => ({
+                  ...x,
+                  draft: x.draft && {
+                    ...x.draft,
+                    items: x.draft.items.map((it) =>
+                      it.id === id && it.kind === "choice" ? { ...it, value, state: "set" } : it,
+                    ),
+                  },
+                }))
+              }
               name={peeks.f.missing}
               onPickName={(typed, name) =>
                 peeks.setF((x) => ({
@@ -387,11 +399,11 @@ const film = (f: Flow): Story => ({
   render: () => <FlowRun flow={f} solo />,
 });
 
-/** Films (WA-1590): one whole turn, one pane, no captions. */
+/** Films (WA-1590, WA-1609): one whole turn, one pane, no captions; the picks show before Enter. */
 export const FilmSite = film(FILMS.SITE);
 export const FilmWinback = film(FILMS.WINBACK);
 export const FilmExport = film(FILMS.EXPORT);
-export const FilmName = film(FILMS.NAME);
+export const FilmTrip = film(FILMS.TRIP);
 
 /** Dev: who opens the file is the person's to say; the agent waits on that alone. */
 export const FlowExport = flow(FLOWS.EXPORT);

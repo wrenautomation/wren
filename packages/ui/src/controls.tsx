@@ -93,6 +93,15 @@ const inside = ({ icon, arrow, children }: ButtonLook) => (
   </>
 );
 
+/** A button's look with no button: a preview inside another control (a style pick's tile). */
+export function ButtonFace(l: ButtonLook) {
+  return (
+    <span aria-hidden="true" className={cn(look(l), "pointer-events-none")}>
+      {inside(l)}
+    </span>
+  );
+}
+
 export function Button({
   tone,
   size,

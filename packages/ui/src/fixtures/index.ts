@@ -13,11 +13,11 @@ export {
   explorerPending,
   explorerRead,
 } from "./explorer.js";
+export { FILMS } from "./films.js";
 export { LOOP_EDGES, RIBBON_EDGES, RIBBON_NODES, wideGraph } from "./graph.js";
 export { answer, fails, pending } from "./load.js";
 export {
   EMPTY_FRAME,
-  FILMS,
   FLOWS,
   type Flow,
   type FlowFrame,

@@ -12,6 +12,9 @@ describe("controlFor", () => {
     expect(controlFor({ options: [], schema: { type: "boolean" } })).toBe("switch");
     expect(controlFor({ options: opts(4), schema: { type: "array" } })).toBe("any");
     expect(controlFor({ options: [], schema: { type: "string", format: "date" } })).toBe("days");
+    expect(controlFor({ options: [], schema: { type: "array", format: "date-range" } })).toBe(
+      "dates",
+    );
   });
 
   it("draws layouts when every option has a wireframe", () => {
@@ -23,7 +26,16 @@ describe("controlFor", () => {
           { label: "b", wire },
         ],
       }),
-    ).toBe("layouts");
+    ).toBe("tiles");
+    const face = (tone: "primary" | "quiet") => ({ tone, text: "Export" });
+    expect(
+      controlFor({
+        options: [
+          { label: "Solid", face: face("primary") },
+          { label: "Quiet", face: face("quiet") },
+        ],
+      }),
+    ).toBe("tiles");
     // one without: a plain pick
     expect(controlFor({ options: [{ label: "a", wire }, { label: "b" }] })).toBe("chips");
   });
@@ -49,6 +61,7 @@ describe("wordOf", () => {
     expect(wordOf({ value: false, schema: { "x-words": ["skip them", "keep them"] } })).toBe(
       "keep them",
     );
+    expect(wordOf({ value: 4_000, schema: { "x-prefix": "$" } })).toBe("$4,000");
     expect(wordOf({ value: true })).toBe("Yes");
     expect(wordOf({ value: [] })).toBe("none");
     expect(wordOf({ value: ["a", "b"] })).toBe("a and b");
@@ -60,5 +73,9 @@ describe("wordOf", () => {
       wordOf({ value: "2026-12-08", schema: { format: "date", "x-from": "2026-12-07" } }),
     ).toBe("Tomorrow");
     expect(wordOf({ value: "CSV" })).toBe("CSV");
+    const range = { format: "date-range", type: "array" } as const;
+    expect(wordOf({ value: ["2026-12-22", "2026-12-29"], schema: range })).toBe("Dec 22 – 29");
+    expect(wordOf({ value: ["2026-12-28", "2027-01-03"], schema: range })).toBe("Dec 28 – Jan 3");
+    expect(wordOf({ value: ["2026-12-22"], schema: range })).toBe("Dec 22");
   });
 });

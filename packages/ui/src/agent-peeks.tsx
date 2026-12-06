@@ -6,7 +6,7 @@
  * one question the agent waits on, a pointer to an open blank, and, before Enter, the reading of
  * your words and a name the code lacks. A send, spend, delete or publish stays `ConfirmCard`.
  */
-import type { DataMessagePartProps } from "@assistant-ui/react";
+import { type DataMessagePartProps, useAuiState } from "@assistant-ui/react";
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, Fragment, type ReactNode, useContext, useState } from "react";
 import { Answer, Choices, Say } from "./agent-cards.js";
@@ -21,7 +21,7 @@ import {
 } from "./agent-thread.js";
 import { Ring } from "./busy.js";
 import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover.js";
-import { Button } from "./controls.js";
+import { Button, type ButtonTone } from "./controls.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
@@ -44,6 +44,10 @@ export interface PeekOption {
   hint?: string | undefined;
   /** A page layout, top to bottom: rows of blocks side by side. Every option has one: a layout pick. */
   wire?: readonly (readonly WireBlock[])[] | undefined;
+  /** A button style, drawn as the real button: every option has one, a style pick. */
+  face?: { tone: ButtonTone; icon?: IconName | undefined; text: string } | undefined;
+  /** Before the label in a list (a place's pin). */
+  icon?: IconName | undefined;
 }
 
 /**
@@ -56,20 +60,26 @@ export interface PeekSchema {
   minimum?: number | undefined;
   maximum?: number | undefined;
   multipleOf?: number | undefined;
-  format?: "date" | undefined;
+  /** A day; `date-range` is two ISO days, first and last. */
+  format?: "date" | "date-range" | undefined;
+  /** Before a number in the sentence ("$"). */
+  "x-prefix"?: string | undefined;
   /** After a number in the sentence ("rows"). */
   "x-unit"?: string | undefined;
   /** The word for the maximum ("all rows"). */
   "x-all"?: string | undefined;
   /** A switch's two words, on then off ("Skip them", "Keep them"). */
   "x-words"?: readonly [string, string] | undefined;
-  /** A date's first day, ISO; left out: today. */
+  /** A date's first day, ISO; left out: today. A range: the month it opens on. */
   "x-from"?: string | undefined;
 }
 
 export type PeekValue = string | number | boolean | readonly string[];
 
-/** The part a call opens: chips, a list, a slider, a stepper, pick-any, a switch, day chips. */
+/**
+ * The part a call opens: chips, a list, a slider, a stepper, pick-any, a switch, day chips, a
+ * month to pick a range on, tiles (wireframes or button styles).
+ */
 export type PeekControl =
   | "chips"
   | "list"
@@ -78,7 +88,8 @@ export type PeekControl =
   | "any"
   | "switch"
   | "days"
-  | "layouts";
+  | "dates"
+  | "tiles";
 
 export interface PeekChoiceData {
   id: string;
@@ -163,6 +174,7 @@ export function controlFor(d: {
   options: readonly PeekOption[];
 }): PeekControl {
   const s = d.schema ?? {};
+  if (s.format === "date-range") return "dates";
   if (s.type === "boolean") return "switch";
   if (s.type === "array") return "any";
   if (s.format === "date") return "days";
@@ -173,7 +185,7 @@ export function controlFor(d: {
         : (s.maximum - s.minimum) / (s.multipleOf ?? 1);
     return span > 12 ? "range" : "stepper";
   }
-  if (d.options.length > 0 && d.options.every((o) => o.wire)) return "layouts";
+  if (d.options.length > 0 && d.options.every((o) => o.wire || o.face)) return "tiles";
   // a hint is the option's consequence: in view, not only on hover (AG-20)
   return d.options.length <= 4 && !d.options.some((o) => o.hint) ? "chips" : "list";
 }
@@ -248,6 +260,7 @@ function Mark({
   peek,
   wait,
   pending,
+  align = "start",
   children,
 }: {
   kind: MarkKind;
@@ -258,6 +271,8 @@ function Mark({
   /** An open blank in a live turn: it breathes. */
   wait?: boolean | undefined;
   pending?: boolean | undefined;
+  /** "end" for a word at a row's right edge (a draft row): the popover grows left. */
+  align?: "start" | "end" | undefined;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -287,7 +302,7 @@ function Mark({
         {word}
       </PopoverTrigger>
       <PopoverContent
-        align="start"
+        align={align}
         side="bottom"
         sideOffset={6}
         // on the value in force, so a keyboard lands where it reads; a field takes its own autoFocus
@@ -298,7 +313,8 @@ function Mark({
         }
         data-peek-pop={peek}
         aria-label={label}
-        className="w-auto max-w-80 min-w-60 gap-0 bg-(--ui-paper) p-3.5 text-(--ui-ink)"
+        // tiles need the room: three button faces in 20rem wrap their words
+        className="w-auto max-w-[min(28rem,calc(100vw-1.5rem))] min-w-60 gap-0 bg-(--ui-paper) p-3.5 text-(--ui-ink)"
       >
         <Close.Provider value={() => setOpen(false)}>
           <div className="grid gap-2.5 [animation:ui-enter_var(--ui-motion-enter)_var(--ui-ease)_both]">
@@ -311,8 +327,18 @@ function Mark({
 }
 
 /** A choice's word: the agent's pick dotted, yours solid; its options in the popover. */
-function ChoiceMark({ d, live }: { d: PeekChoiceData; live: boolean }) {
-  const set = useSet(d, live);
+function ChoiceMark({
+  d,
+  live,
+  onSet,
+}: {
+  d: PeekChoiceData;
+  live: boolean;
+  /** Before Enter: the draft's own setter, not the turn's switch; its popover grows left. */
+  onSet?: ((v: PeekValue) => void) | undefined;
+}) {
+  const turnSet = useSet(d, live);
+  const set = onSet ?? turnSet;
   const wait = blocks(d);
   const kind = wait ? "blank" : d.state === "picked" ? "guess" : "set";
   const label = aria(d.question, wordOf(d), wait ? "waits" : d.state);
@@ -331,6 +357,7 @@ function ChoiceMark({ d, live }: { d: PeekChoiceData; live: boolean }) {
       peek={d.id}
       pending={d.state === "pending"}
       wait={wait && !!set}
+      align={onSet ? "end" : "start"}
     >
       {/* a call that waits answers in the box (D3) */}
       {wait && live ? null : <ValueBody d={d} onSet={set} />}
@@ -368,9 +395,9 @@ function ValueCard({ d, live }: { d: PeekChoiceData; live: boolean }) {
 }
 
 /** Parts whose value shows large in the head: a number or a count reads before its control. */
-const BIG = new Set<PeekControl>(["range", "stepper", "any", "days"]);
+const BIG = new Set<PeekControl>(["range", "stepper", "any", "days", "dates"]);
 /** Parts you adjust, then apply (Enter); the rest apply on the click. */
-const APPLY = new Set<PeekControl>(["range", "stepper", "any"]);
+const APPLY = new Set<PeekControl>(["range", "stepper", "any", "dates"]);
 
 /**
  * A call's body, wherever it opens (under the word, a card in the turn, the box): the question,
@@ -407,7 +434,8 @@ function ValueBody({
       className={cx(
         "grid gap-2.5",
         control === "range" && "min-w-64",
-        control === "layouts" && "min-w-80",
+        control === "dates" && "min-w-80",
+        control === "tiles" && "min-w-[min(26rem,calc(100vw-3rem))]",
       )}
       onKeyDown={(e) => {
         if (e.key !== "Enter" || !(apply || open) || !changed || !onSet) return;
@@ -694,6 +722,34 @@ function PeekWait(props: { data: unknown }) {
   );
 }
 
+/** On your message: the picks it went with, each still a switch while the turn runs (Decision 5). */
+function PeekAsked({ data }: { data: unknown }) {
+  const live = useAuiState((s) => s.thread.isRunning);
+  const d = data as PeekPlanData;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: your picks as words, not a form
+    <div role="group" aria-label="Your picks" className="ui-arrive grid justify-items-end gap-1">
+      {/* no dots: a wrap left one hanging at each line end; the gap parts the pairs */}
+      <p className={cx(NOTE, "flex flex-wrap justify-end gap-x-4 gap-y-0.5 text-right")}>
+        {d.items.map((it) => (
+          <Fragment key={it.id}>
+            <span>
+              {it.question}{" "}
+              <span className="text-(--ui-ink)">
+                {/* a card's tiles open from its word here: one line under the bubble */}
+                {markOf(it.kind === "choice" ? { ...it, card: false } : it, live)}
+              </span>
+            </span>
+          </Fragment>
+        ))}
+      </p>
+      {d.items.map((it) => (
+        <After key={it.id} it={it} />
+      ))}
+    </div>
+  );
+}
+
 /** Under your message: the name you picked before Enter. */
 function PeekNamePick({ data }: { data: unknown }) {
   const n = data as PeekName;
@@ -716,6 +772,7 @@ export const PEEK_VIEWS = {
   "peek.blank": PeekBlank,
   "peek.plan": PeekPlan,
   "peek.name": PeekNamePick,
+  "peek.asked": PeekAsked,
   choices: PeekWait,
 } as const;
 
@@ -838,6 +895,71 @@ function ReadingRow({ text }: { text: string }) {
   );
 }
 
+/** Parts short enough to sit open on a draft row; the rest open from their word. */
+const INLINE = new Set<PeekControl>(["chips", "stepper", "switch"]);
+
+/** Before Enter: each call the agent read from your words, its part in reach; new ones grow in. */
+function DraftRows({
+  plan,
+  onSet,
+}: {
+  plan: PeekPlanData;
+  onSet: ((id: string, value: PeekValue) => void) | null;
+}) {
+  const still = useStill();
+  const t = still ? { duration: 0 } : { duration: 0.28, ease: EASE };
+  return (
+    <div className="grid">
+      <AnimatePresence initial={false}>
+        {plan.items.map((it) =>
+          it.kind === "choice" ? (
+            <motion.div
+              key={it.id}
+              initial={{ height: 0, opacity: 0, filter: "blur(4px)" }}
+              animate={{ height: "auto", opacity: 1, filter: "blur(0px)" }}
+              transition={t}
+              className="overflow-clip [overflow-clip-margin:6px]"
+            >
+              <DraftRow d={it} onSet={onSet ? (v) => onSet(it.id, v) : null} />
+            </motion.div>
+          ) : null,
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function DraftRow({ d, onSet }: { d: PeekChoiceData; onSet: ((v: PeekValue) => void) | null }) {
+  const control = controlFor(d);
+  const q = <span className="text-[13px]/[1.4] text-(--ui-ink-2)">{d.question}</span>;
+  const part = (
+    <Part control={control} d={d} value={d.value} onChange={(v) => onSet?.(v)} disabled={!onSet} />
+  );
+  if (control === "tiles")
+    return (
+      <div data-peek={d.id} className="grid gap-2 pt-1 pb-2">
+        {q}
+        {part}
+      </div>
+    );
+  const inline = INLINE.has(control);
+  return (
+    <div
+      data-peek={inline ? d.id : undefined}
+      className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-0.5"
+    >
+      {q}
+      {inline ? (
+        part
+      ) : (
+        <span className="text-[13.5px] text-(--ui-ink)">
+          <ChoiceMark d={d} live onSet={onSet ?? undefined} />
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** Before Enter: a name the code lacks, and the close real names, one click each. */
 function NameRow({ n, onPick }: { n: PeekName; onPick?: ((name: string) => void) | undefined }) {
   return (
@@ -871,6 +993,9 @@ type DockProps = {
   /** Out of a thread only (a story); in `AgentThread`'s `above`, the dock reads the thread. */
   messages?: readonly AgentMessage[] | undefined;
   reading?: string | undefined;
+  /** Before Enter: the calls read from your words, each with its part open (Decision 5). */
+  draft?: PeekPlanData | undefined;
+  onDraft?: ((id: string, value: PeekValue) => void) | undefined;
   name?: PeekName | undefined;
   onPickName?: ((typed: string, picked: string) => void) | undefined;
 };
@@ -891,12 +1016,14 @@ function ThreadDock(p: DockProps) {
 function DockRows({
   last,
   reading,
+  draft,
+  onDraft,
   name,
   onPickName,
   stacked,
 }: DockProps & {
   last: AgentMessage | undefined;
-  /** In a thread: the top of the composer's box (AG-10), its fill and corners, a hair under it. */
+  /** In a thread: the top of the composer's box (AG-10), on its paper, a hair under it. */
   stacked?: boolean;
 }) {
   const still = useStill();
@@ -907,6 +1034,8 @@ function DockRows({
   const pointTo = calls.stops.filter((d) => d.card);
   const rows: { key: string; node: ReactNode }[] = [];
   if (reading) rows.push({ key: "reading", node: <ReadingRow text={reading} /> });
+  if (draft?.items.length)
+    rows.push({ key: "draft", node: <DraftRows plan={draft} onSet={onDraft ?? null} /> });
   if (name && name.picked === undefined)
     rows.push({
       key: `name-${name.typed}`,
@@ -940,12 +1069,12 @@ function DockRows({
             className={cx(
               "grid",
               stacked
-                ? "rounded-t-(--ui-radius-panel) bg-(--ui-fill) shadow-[inset_0_-1px_0_var(--ui-hair)]"
+                ? "rounded-t-[14px] shadow-[inset_0_-1px_0_var(--ui-hair)]"
                 : // no raise: the height clip cuts it
                   "rounded-(--ui-radius-panel) bg-(--ui-paper) shadow-[inset_0_0_0_1px_var(--ui-hair)]",
             )}
           >
-            <div className="ui-scroll-fade-y max-h-[min(40dvh,320px)] overflow-y-auto overscroll-contain">
+            <div className="ui-scroll-fade-y max-h-[min(60dvh,460px)] overflow-y-auto overscroll-contain">
               <AnimatePresence initial={false}>
                 {rows.map((r) => (
                   <Slide key={r.key} still={still}>

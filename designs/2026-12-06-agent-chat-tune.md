@@ -117,6 +117,20 @@ Each clip is one whole turn, filmed from Storybook in the light look: the ask, t
 
 Each beat: SM-42 (every change moves), SM-55 (no blank frames), SM-25 (the payoff holds 2 s). Curves are the shipped motion tokens (`--ui-motion-*`). The clips run 20 to 30 s. That is past SM-5's 10 to 16 s loop, by William's "whole flow" rule.
 
+## Decision 5: the picks show before Enter (WA-1609)
+
+William (12-06): "the intra turn ui stuff doens't show up ont he user message, which imo it shoudl that was a key part of the referencees is it shows up before you send the message in the first place". In the anishfn reference the text box grows into the thing as you type: a type icon, then fields with their controls, then Enter turns it into one short row. Bruce's Feedforward shows the plan over the box, updated every few words.
+
+| Option | Before Enter | After Enter | Trade-off |
+|---|---|---|---|
+| A. The box grows (pick) | the dock over the box gets one row per call: its question and its part, open | the picks ride your message as one line of words under the bubble; each word still switches mid-turn | most visible; the dock holds 320 px, so a tall part (a date range, a long list) opens from a value button |
+| B. Marks on your own words | the words in the box that drove a call get a dotted line; a click opens the call | as A | quiet and close to Feedforward, but nothing grows: on film it reads as "nothing happened" |
+| C. The agent's sentence, early | the plan sentence with its marks sits over the box | as A | one place for every call, but text again: the gap William named |
+
+A. The "Reads as" line stays as the dock's first row. On Enter the agent's plan names only the calls it adds (a blank, a wait); the calls you saw before Enter are not drawn twice. Today the rows come from the film fixture; live, a cheap model call every few words returns the same `PeekPlanData`.
+
+New parts: a date range (a month grid, ours: no date library is installed, and deps stay as they are), a place list (the list part with a pin and a hint), and button styles drawn with the real `Button` as tiles, as the layout wireframes are.
+
 ## State table: a typed part (SV-1 to SV-6)
 
 | State | Shows | Enters on | Next | Motion out |
@@ -148,3 +162,5 @@ Motion per transition: MO-1 to MO-4 hold. Seen tens of times a day: popover 180 
 - 12-06: Fresh-eye review. Fixed: the box question leads in ink at 14 px medium; option rows pad 6 px and line up with the question; the picked row gets a 4% ink tint; the slider thumb shadow is the `--ui-knob` token; the story sits on paper (the footer fade read as a pale column on the story ground). Pushed back: the sheet scrim is the shared `--ui-scrim`; the popover under a word follows Bruce's reference, and the word it changes stays in view; the Stop disc and checkboxes in ink follow DESIGN.md's primary; the grey fill on an open word is the reference's blank slot; marks already clone their box across lines.
 - 12-06: Decision 4 A (rows of blocks) for layout options; the demo films whole turns in the light look, no zoom, no captions; bento dropped (WA-1590).
 - 12-06: Layouts proof and review (WA-1590). Fixed: the pick ring followed one colour for every state, so an open suggestion and the agent's pick read as your choice; it now follows who set the value (AG-26, Decision 2). Four options go 2 x 2 when narrow (an orphan tile before). Tiles are 3:2 (4:3 left the bottom 40% empty). The plan and the card are named groups, not regions: axe failed a turn with two plans on duplicate landmarks. Film faults fixed: the why line, the card word, the sentence rewrap and the dock close now move (`Grow`, `ui-mark-swap`, `FitHeight`, words fade before the height closes on `SETTLE`). The site film was shot again after the ring change. Pushed back: pending and applied keep one ring and carry their state by icon and word (AG-5); the block fills stay at William's tuned values.
+- 12-06: Decision 5 A: the picks show before Enter, in the dock as rows, and ride your message after it (WA-1609). Film 4 becomes a family trip (travellers, dates, place); film 3 adds button styles. The box: paper, a hair rim and a soft raise in place of the grey fill and the ink-3 focus ring ("make it look a little clenaer").
+- 12-06: Films 1 to 4 shot again (WA-1609). Fixed from the read and the fresh-eye review: style faces wrapped in a 390 tile (a face now keeps one line and drops its icon first); the dock cut rows (cap 60dvh, 460 px); stepper rows touched (rows 40 px); the picks line under your message left a "·" at each wrapped line end (dots gone, the gap parts the pairs); the box's focus ring is the `--ui-raise-focus` token. Pushed back: a popover floats over the rows below its word; turn-worst stacks every state on purpose; the pick under the message follows the person's last change, and the ack line says so; the dock-before-send story and its backdrop predate this change.

@@ -180,6 +180,8 @@
   --ui-rim: var(--ui-hair);
   --ui-raise:
     0 0 0 1px var(--ui-hair), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px rgb(20 30 60 / 0.06);
+  --ui-raise-focus:
+    0 0 0 1px var(--ui-edge), var(--ui-raise); /* a raised field with focus inside */
   --ui-float: var(--ui-raise); /* popovers, menus, the hover text */
   --ui-knob: 0 0 0 1px var(--ui-edge), 0 1px 3px rgb(0 0 0 / 0.18); /* slider thumb */
   --ui-float-paper: color-mix(

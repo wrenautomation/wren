@@ -15,6 +15,8 @@ export interface FlowFrame {
   missing?: PeekName | undefined;
   /** A picked name after its card closed; sent with the words. */
   named?: PeekName | undefined;
+  /** Before Enter: the calls read from the words so far; they ride the message on Enter. */
+  draft?: PeekPlanData | undefined;
 }
 
 export type FlowOp = (f: FlowFrame) => FlowFrame;
@@ -59,11 +61,14 @@ export const EMPTY_FRAME: FlowFrame = {
 let n = 0;
 const last = (f: FlowFrame) => f.messages.length - 1;
 
-/** The box's words go out, with a name picked before Enter; an empty reply starts. */
+/** The box's words go out, with a name and the picks set before Enter; an empty reply starts. */
 export const send: FlowOp = (f) => {
   n += 1;
   const name = f.missing?.picked ? f.missing : f.named;
-  const pick = name ? [{ type: "view" as const, id: `n${n}`, name: "peek.name", data: name }] : [];
+  const pick: AgentPart[] = [];
+  if (name) pick.push({ type: "view", id: `n${n}`, name: "peek.name", data: name });
+  if (f.draft?.items.length)
+    pick.push({ type: "view", id: `d${n}`, name: "peek.asked", data: f.draft });
   return {
     ...f,
     messages: [
@@ -76,8 +81,20 @@ export const send: FlowOp = (f) => {
     reading: undefined,
     missing: undefined,
     named: undefined,
+    draft: undefined,
   };
 };
+
+/** Before Enter: the first `upTo` calls of the plan show; a value you already set stays. */
+export const drafts =
+  (d: PeekPlanData, upTo = d.items.length): FlowOp =>
+  (f) => {
+    const had = new Map(f.draft?.items.map((it) => [it.id, it]));
+    return {
+      ...f,
+      draft: { ...d, items: d.items.slice(0, upTo).map((it) => had.get(it.id) ?? it) },
+    };
+  };
 
 export const add =
   (...parts: AgentPart[]): FlowOp =>
@@ -162,20 +179,20 @@ export const all =
   (f) =>
     ops.reduce((x, op) => op(x), f);
 
-const byText = (text: string) => (root: HTMLElement) =>
+export const byText = (text: string) => (root: HTMLElement) =>
   [...root.querySelectorAll("button")].findLast((b) => b.textContent?.includes(text)) ?? null;
 
 /** A call's word in the log: a click opens its popover. */
-const mark = (peek: string) => (root: HTMLElement) =>
+export const mark = (peek: string) => (root: HTMLElement) =>
   root.querySelector(`[data-peek="${peek}"][role="button"]`);
 
 // the popover sits in a portal, out of the pane
-const option = (peek: string, label: string) => () =>
+export const option = (peek: string, label: string) => () =>
   [...document.querySelectorAll(`[data-peek-pop="${peek}"] button`)].find((b) =>
     b.textContent?.includes(label),
   ) ?? null;
 
-const field = (peek: string) => () =>
+export const field = (peek: string) => () =>
   document.querySelector<HTMLInputElement>(`[data-peek-pop="${peek}"] input`);
 
 /** 1. Dev: a person knows who the file is for; the agent cannot. */
@@ -665,7 +682,7 @@ const user = (id: string, text: string): AgentMessage => ({
 });
 
 /** The win-back turn's plan: every part once (TURN_ALL, the Win-back film). */
-const WINBACK: PeekPlanData = {
+export const WINBACK: PeekPlanData = {
   goal: "Win-back drafts for the lapsed patients list.",
   say: "I'll draft {count} for patients not seen in {since}, each with {fups}, in a {tone} tone with {fields}. I'll {dupes} and queue the first send for {day}. Each draft is built around {offer}.",
   items: [
@@ -769,7 +786,7 @@ const WINBACK: PeekPlanData = {
 };
 
 /** The call the agent waits on: in the box (D3). */
-const INBOX: PeekChoiceData = {
+export const INBOX: PeekChoiceData = {
   id: "inbox",
   question: "Which inbox sends?",
   say: "I'll send from {}.",
@@ -785,7 +802,7 @@ const INBOX: PeekChoiceData = {
 };
 
 /** Page wireframes for layout calls, top to bottom. */
-const LAYOUTS = {
+export const LAYOUTS = {
   centered: [["nav"], ["hero"], ["image", "image", "image"], ["footer"]],
   split: [["nav"], ["hero", "image"], ["text", "text"], ["footer"]],
   gallery: [["nav"], ["image", "image"], ["image", "image"], ["form"], ["footer"]],
@@ -982,154 +999,3 @@ export const TURN_WORST: AgentMessage[] = [
     ],
   },
 ];
-
-/** Film: a quick site. The layout call shows its options as wireframes, in a card in the turn (D2). */
-const SITE: Flow = {
-  title: "A quick website",
-  length: 23_000,
-  captions: [],
-  redo: {
-    layout: "Rebuilt the hero as a split: photo on the right.",
-    tone: "Swapped the palette for plain greys.",
-  },
-  today: {
-    tally: [],
-    beats: [
-      { at: 400, type: "Make me a quick website for my pottery studio.", ms: 1_800 },
-      { at: 2_600, do: send },
-    ],
-  },
-  peeks: {
-    tally: [],
-    beats: [
-      { at: 400, type: "Make me a quick website for my pottery studio.", ms: 1_800 },
-      { at: 2_600, do: send },
-      {
-        at: 3_600,
-        do: add(ran("t1", "ls studio/", "Read the studio folder", "12 photos, prices.txt")),
-      },
-      {
-        at: 5_000,
-        do: add(
-          plan("p1", {
-            goal: "A one-page site for the pottery studio.",
-            say: "I'll build a one-page site in a {layout} layout with {sections}, in {tone} colours.",
-            items: [
-              {
-                kind: "choice",
-                id: "layout",
-                question: "Layout",
-                options: [
-                  { label: "centered hero", wire: LAYOUTS.centered },
-                  { label: "split hero", wire: LAYOUTS.split },
-                  { label: "gallery first", wire: LAYOUTS.gallery },
-                ],
-                value: "centered hero",
-                state: "picked",
-                card: true,
-                why: "Your photos are the strongest thing you have, so they lead.",
-              },
-              {
-                kind: "choice",
-                id: "sections",
-                question: "Sections",
-                options: [
-                  { label: "the gallery" },
-                  { label: "classes" },
-                  { label: "a booking form" },
-                  { label: "prices" },
-                ],
-                schema: { type: "array" },
-                value: ["the gallery", "classes", "a booking form"],
-                state: "picked",
-                why: "prices.txt is from 2023, so I left prices out.",
-              },
-              {
-                kind: "choice",
-                id: "tone",
-                question: "Colours",
-                options: [{ label: "earthy" }, { label: "bright" }, { label: "plain" }],
-                value: "earthy",
-                state: "picked",
-                why: "Matches the clay in your photos.",
-              },
-            ],
-          }),
-        ),
-      },
-      { at: 7_400, do: add(edit("t2", "site/index.html")) },
-      { at: 8_600, do: add(edit("t3", "site/styles.css")) },
-      {
-        at: 10_400,
-        click: (root) =>
-          [...root.querySelectorAll('[data-peek="layout"] button')].find((b) =>
-            b.textContent?.includes("split hero"),
-          ) ?? null,
-      },
-      { at: 12_600, do: add(edit("t4", "site/index.html")) },
-      { at: 14_000, click: mark("tone") },
-      { at: 15_000, click: option("tone", "plain") },
-      { at: 16_800, do: add(ran("t5", "npx serve site", "Start the preview", "localhost:4321")) },
-      {
-        at: 18_200,
-        do: all(
-          add(
-            say(
-              "Done. The site runs at **localhost:4321**: a split hero, the gallery, classes and a booking form.",
-            ),
-          ),
-          done,
-        ),
-      },
-    ],
-  },
-};
-
-/** Film: the win-back turn, live. The agent waits on the inbox in the box (D3); the rest are words. */
-const WINBACK_FLOW: Flow = {
-  title: "Win-back emails",
-  length: 22_000,
-  captions: [],
-  redo: {
-    since: "Widened the list to 3,410 patients.",
-    offer: "Put the offer in all 500 drafts.",
-  },
-  today: {
-    tally: [],
-    beats: [
-      { at: 400, type: "Draft the win-back emails for the lapsed patients list.", ms: 1_800 },
-      { at: 2_600, do: send },
-    ],
-  },
-  peeks: {
-    tally: [],
-    beats: [
-      { at: 400, type: "Draft the win-back emails for the lapsed patients list.", ms: 1_800 },
-      { at: 2_600, do: send },
-      {
-        at: 3_600,
-        do: add(ran("t1", "wren crm status --list lapsed", "Read the list", "2,140 patients")),
-      },
-      { at: 5_000, do: all(add(plan("p1", WINBACK)), add(choice(INBOX))) },
-      { at: 8_000, click: mark("since") },
-      { at: 9_000, click: option("since", "6 months") },
-      { at: 11_000, click: byText("frontdesk@") },
-      {
-        at: 12_400,
-        do: add(ran("t2", "wren crm emails --list lapsed", "Draft the emails", "500 drafts")),
-      },
-      { at: 13_800, click: mark("offer") },
-      { at: 14_800, fill: { field: field("offer"), text: "a $99 cleaning" } },
-      {
-        at: 17_400,
-        do: all(
-          add(say("500 drafts ready, sent from frontdesk@. The first send waits for your yes.")),
-          done,
-        ),
-      },
-    ],
-  },
-};
-
-/** The demo films (WA-1590): one whole turn each, one pane. */
-export const FILMS = { SITE, WINBACK: WINBACK_FLOW, EXPORT, NAME } as const;

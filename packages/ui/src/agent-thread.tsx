@@ -606,7 +606,8 @@ export function AgentThread(p: AgentThreadProps) {
                               </div>
                             ) : null}
                             {/* `above` (the peeks dock) sits on the box's top edge: one box (AG-10) */}
-                            <div className="ui-stack grid rounded-(--ui-radius-panel) -outline-offset-1 outline-(--ui-ink-3) has-[[data-dock]]:focus-within:outline-1">
+                            {/* one paper surface on the raise; focus firms the ring, never ink */}
+                            <div className="ui-stack grid rounded-[14px] bg-(--ui-paper) shadow-(--ui-raise) transition-shadow duration-200 focus-within:shadow-(--ui-raise-focus)">
                               {p.above}
                               <Composer
                                 closed={p.closed}
@@ -1070,8 +1071,8 @@ function Composer({
   const box = (
     <ComposerPrimitive.Root
       ref={root}
-      // v116 `.cmp3`: a grey field, no rim; focus draws one. Under the peeks dock: square top
-      className="relative grid rounded-[12px] bg-(--ui-fill) transition-[box-shadow,border-radius] duration-200 focus-within:shadow-[inset_0_0_0_1px_var(--ui-ink-3)] in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)] [.ui-stack:has([data-dock])_&]:rounded-t-none [.ui-stack:has([data-dock])_&]:focus-within:shadow-none"
+      // was v116 `.cmp3`'s grey field (WA-1609, "cleaner"): the stack round it is the surface
+      className="relative grid rounded-[14px] transition-shadow duration-200 in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)]"
     >
       <ComposerPrimitive.TriggerPopoverRoot>
         {commands?.length ? <SlashMenu commands={commands} /> : null}
@@ -1090,11 +1091,11 @@ function Composer({
           disabled={!!closed}
           placeholder={closed ?? placeholder ?? "Ask the agent"}
           aria-label="Message"
-          className="w-full resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[14.5px]/[1.5] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) disabled:cursor-not-allowed disabled:placeholder:text-(--ui-ink-2)"
+          className="w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-1 text-[14.5px]/[1.5] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) disabled:cursor-not-allowed disabled:placeholder:text-(--ui-ink-2)"
         >
           <MessageInput rows={1} maxRows={12} />
         </ComposerPrimitive.Input>
-        <div className="flex min-h-10 items-center gap-1 px-1.5 pb-1.5">
+        <div className="flex min-h-10 items-center gap-1 px-2 pb-2">
           {files ? (
             <ComposerPrimitive.AddAttachment
               multiple
@@ -1126,7 +1127,7 @@ function Composer({
           ) : (
             <ComposerPrimitive.Send
               aria-label="Send"
-              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) [animation:ui-fade_.15s_both] hover:opacity-85 disabled:bg-transparent disabled:text-(--ui-ink-3)"
+              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) [animation:ui-fade_.15s_both] hover:opacity-85 disabled:bg-(--ui-fill) disabled:text-(--ui-ink-3)"
             >
               <Icon name="arrowUp" size={16} />
             </ComposerPrimitive.Send>

@@ -1,9 +1,10 @@
 /**
  * The parts a call opens, by value type (designs/2026-12-06-agent-chat-tune.md, the value to part map):
- * chips, a list, layouts as wireframes, a slider, a stepper, pick-any, a switch, day chips.
+ * chips, a list, tiles (wireframes, button styles), a slider, a stepper, pick-any, a switch, day
+ * chips, a month for a date range.
  */
 import { LayoutGroup, motion } from "motion/react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import type {
   PeekChoiceData,
   PeekControl,
@@ -12,7 +13,7 @@ import type {
   PeekValue,
   WireBlock,
 } from "./agent-peeks.js";
-import { PickAny, Range, Seg, Stepper } from "./controls.js";
+import { ButtonFace, PickAny, Range, Seg, Stepper } from "./controls.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon } from "./icons.js";
@@ -37,6 +38,21 @@ function daysFrom(from: string | undefined) {
   });
 }
 
+const MONTH_DAY = { month: "short", day: "numeric", timeZone: "UTC" } as const;
+
+/** "Dec 22 – 29", "Dec 28 – Jan 3": the month once when both ends share it. */
+function rangeWord(v: readonly string[]) {
+  const [a, b] = v.map((x) => atNoon(x));
+  if (!a) return "no dates";
+  const first = a.toLocaleDateString("en-US", MONTH_DAY);
+  if (!b || +b === +a) return first;
+  const last =
+    b.getUTCMonth() === a.getUTCMonth()
+      ? String(b.getUTCDate())
+      : b.toLocaleDateString("en-US", MONTH_DAY);
+  return `${first} – ${last}`;
+}
+
 /** The value as the word in the sentence: "500 rows", "Skip them", "Email and Phone", "Friday". */
 export function wordOf(d: { value: PeekValue; schema?: PeekSchema | undefined }): string {
   const v = d.value;
@@ -44,10 +60,11 @@ export function wordOf(d: { value: PeekValue; schema?: PeekSchema | undefined })
   if (typeof v === "boolean") return (s["x-words"] ?? ["Yes", "No"])[v ? 0 : 1];
   if (typeof v === "number") {
     if (s["x-all"] && v === s.maximum) return s["x-all"];
-    const n = v.toLocaleString("en-US");
+    const n = `${s["x-prefix"] ?? ""}${v.toLocaleString("en-US")}`;
     return s["x-unit"] ? `${n} ${s["x-unit"]}` : n;
   }
   if (typeof v !== "string") {
+    if (s.format === "date-range") return rangeWord(v);
     if (!v.length) return "none";
     if (v.length <= 2) return v.join(" and ");
     return `${v.slice(0, 2).join(", ")} and ${v.length - 2} more`;
@@ -213,13 +230,22 @@ export function Part({
         />
       );
     }
+    case "dates":
+      return (
+        <MonthRange
+          label={d.question}
+          value={value as readonly string[]}
+          from={s["x-from"]}
+          onChange={disabled ? null : onChange}
+        />
+      );
     case "list":
       return (
         <OptionList label={d.question} options={d.options} value={value as string} onPick={pick} />
       );
-    case "layouts":
+    case "tiles":
       return (
-        <Layouts
+        <Tiles
           label={d.question}
           options={d.options}
           value={value as string}
@@ -300,8 +326,8 @@ const RING = {
   blank: "outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-(--ui-ink-2)",
 } as const;
 
-/** Layout options as wireframes; each draws row by row as the part opens. */
-function Layouts({
+/** Options as tiles: a wireframe draws row by row as the part opens; a style shows its real button. */
+function Tiles({
   label,
   options,
   value,
@@ -339,12 +365,24 @@ function Layouts({
               <span
                 className={cx(
                   // 3:2 at least; a narrow column grows the row to the tallest wireframe, so none clips
-                  "grid aspect-[3/2] w-full self-stretch content-start gap-1 rounded-(--ui-radius) bg-(--ui-paper) p-1.5 transition-shadow duration-200",
+                  "@container grid aspect-[3/2] w-full self-stretch gap-1 rounded-(--ui-radius) bg-(--ui-paper) p-1.5 transition-shadow duration-200",
+                  o.face ? "place-items-center" : "content-start",
                   on
                     ? RING[who]
                     : "shadow-[inset_0_0_0_1px_var(--ui-hair)] group-enabled:group-hover:shadow-[inset_0_0_0_1px_var(--ui-edge)]",
                 )}
               >
+                {o.face ? (
+                  // a preview never wraps: a narrow tile drops the icon first
+                  <ButtonFace
+                    tone={o.face.tone}
+                    size="dense"
+                    icon={o.face.icon}
+                    className="@max-[6rem]:[&>svg]:hidden [&>span]:whitespace-nowrap [&>span]:[overflow-wrap:normal]"
+                  >
+                    {o.face.text}
+                  </ButtonFace>
+                ) : null}
                 {o.wire?.map((row, i) => (
                   <span
                     // biome-ignore lint/suspicious/noArrayIndexKey: a row has no id; the list never reorders
@@ -411,6 +449,9 @@ function OptionList({
                 : "text-(--ui-ink-2)",
             )}
           >
+            {o.icon ? (
+              <Icon name={o.icon} size={14} className="flex-none text-(--ui-ink-3)" />
+            ) : null}
             {/* one row: the label, its hint after it in ink-3, the check at the end */}
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 wrap-anywhere">
               {o.label}
@@ -423,5 +464,110 @@ function OptionList({
         );
       })}
     </fieldset>
+  );
+}
+
+const WEEK = ["S", "M", "T", "W", "T", "F", "S"];
+
+/**
+ * A month to pick a range on: the first click starts it, the second ends it, a third starts over.
+ * The ends are filled in ink, the days between tinted. No date library: one month, no locale rules.
+ */
+function MonthRange({
+  label,
+  value,
+  from,
+  onChange,
+}: {
+  label: string;
+  value: readonly string[];
+  /** The month it opens on, as any ISO day in it; left out: the range's first day. */
+  from: string | undefined;
+  onChange: ((v: readonly string[]) => void) | null;
+}) {
+  const [start, end] = value;
+  const first = atNoon(`${(start ?? from ?? isoDay(new Date())).slice(0, 7)}-01`);
+  const [shown, setShown] = useState(first);
+  const y = shown.getUTCFullYear();
+  const m = shown.getUTCMonth();
+  const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const lead = shown.getUTCDay();
+  const step = (k: number) => setShown(new Date(Date.UTC(y, m + k, 1, 12)));
+  const pick = (iso: string) => {
+    if (!onChange) return;
+    if (!start || end) onChange([iso]);
+    else onChange(iso < start ? [iso] : [start, iso]);
+  };
+  const nav =
+    "grid size-7 place-items-center rounded-(--ui-radius) text-(--ui-ink-2) transition-colors duration-150 hover:bg-(--ui-fill) hover:text-(--ui-ink)";
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex items-center justify-between">
+        <button type="button" aria-label="Last month" onClick={() => step(-1)} className={nav}>
+          <Icon name="left" size={14} />
+        </button>
+        <span key={`${y}-${m}`} className="ui-mark-swap text-[13px] font-medium text-(--ui-ink)">
+          {shown.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}
+        </span>
+        <button type="button" aria-label="Next month" onClick={() => step(1)} className={nav}>
+          <Icon name="right" size={14} />
+        </button>
+      </div>
+      <fieldset
+        disabled={!onChange}
+        aria-label={label}
+        className="m-0 grid min-w-0 grid-cols-7 gap-y-0.5 border-0 p-0"
+      >
+        {WEEK.map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: two days share a letter
+          <span key={i} className="grid h-6 place-items-center text-[11px] text-(--ui-ink-3)">
+            {w}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: empty cells before the 1st
+          <span key={`lead${i}`} />
+        ))}
+        {Array.from({ length: days }, (_, i) => {
+          const d = new Date(Date.UTC(y, m, i + 1, 12));
+          const iso = isoDay(d);
+          const isEnd = iso === start || iso === end;
+          const inside = !!start && !!end && iso > start && iso < end;
+          return (
+            <button
+              key={iso}
+              type="button"
+              aria-pressed={isEnd}
+              aria-label={d.toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+              onClick={() => pick(iso)}
+              className={cx(
+                "grid h-8 pointer-coarse:h-11 place-items-center text-[12.5px] tabular-nums transition-colors duration-150",
+                // the band runs edge to edge; its ends round off
+                inside && "bg-(--ui-fill) text-(--ui-ink)",
+                iso === start && end && "rounded-l-(--ui-radius) bg-(--ui-fill)",
+                iso === end && "rounded-r-(--ui-radius) bg-(--ui-fill)",
+                !inside &&
+                  !isEnd &&
+                  "rounded-(--ui-radius) text-(--ui-ink-2) enabled:hover:bg-(--ui-fill)",
+              )}
+            >
+              <span
+                className={cx(
+                  "grid size-7 place-items-center rounded-(--ui-radius) transition-colors duration-150",
+                  isEnd && "bg-(--ui-ink) font-medium text-(--ui-paper)",
+                )}
+              >
+                {i + 1}
+              </span>
+            </button>
+          );
+        })}
+      </fieldset>
+    </div>
   );
 }
