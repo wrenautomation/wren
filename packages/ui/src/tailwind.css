@@ -561,6 +561,7 @@
 }
 
 /* Something new rises in: the fold line of Steps, a changed number (fades in once, never counts). */
+/* where a person's call lands in an agent turn: an accent wash that fades */
 .ui-rise {
   animation: ui-rise 0.35s var(--ui-ease) both;
 }

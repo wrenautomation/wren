@@ -7,8 +7,17 @@
  * delete or publish stays `ConfirmCard`.
  */
 import type { DataMessagePartProps } from "@assistant-ui/react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { createContext, type ReactNode, useContext, useRef, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Answer, Choices, Say } from "./agent-cards.js";
 import {
   type AgentMessage,
@@ -23,7 +32,7 @@ import { Button } from "./controls.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
-import { EASE } from "./motion.js";
+import { EASE, MOVE } from "./motion.js";
 
 /**
  * picked: the agent chose and went on. set: you chose. pending: your switch waits for the agent's
@@ -91,22 +100,26 @@ export function PeekProvider({ children, ...h }: PeekHandlers & { children: Reac
   return <Handlers.Provider value={h}>{children}</Handlers.Provider>;
 }
 
-const STATE: Record<PeekState, { word: string; icon: IconName | null; tone: string }> = {
-  picked: { word: "Picked for you", icon: "agent", tone: "text-(--ui-ink-3)" },
+/** "open": a blank or a wait still unanswered (DESIGN.md "A choice"); a choice is never open. */
+type Who = PeekState | "open";
+
+const STATE: Record<Who, { word: string; icon: IconName | null; tone: string }> = {
+  picked: { word: "Picked for you", icon: "bot", tone: "text-(--ui-ink-3)" },
   set: { word: "You set", icon: "user", tone: "text-(--ui-ink-2)" },
-  pending: { word: "Lands at its next step", icon: null, tone: "text-(--ui-live)" },
+  pending: { word: "Lands at its next step", icon: null, tone: "text-(--ui-ink-3)" }, // the ring keeps --ui-live
+  open: { word: "Open", icon: "unchecked", tone: "text-(--ui-ink-3)" },
   applied: { word: "Applied", icon: "check", tone: "text-(--ui-good-ink)" },
   late: { word: "Too late for this turn", icon: "clock", tone: "text-(--ui-ink-3)" },
   missed: { word: "Never landed", icon: "clock", tone: "text-(--ui-ink-3)" },
 };
 
-function StateWord({ state }: { state: PeekState }) {
+function StateWord({ state }: { state: Who }) {
   const s = STATE[state];
   return (
     <span
       key={state}
       className={cx(
-        "inline-flex flex-none items-center gap-1.5 text-[12px] font-medium [animation:ui-fade_.18s_both]",
+        "inline-flex flex-none items-center gap-1.5 text-[12.5px] font-medium [animation:ui-fade_.18s_both]",
         s.tone,
       )}
     >
@@ -116,11 +129,28 @@ function StateWord({ state }: { state: PeekState }) {
   );
 }
 
-const SHELL =
-  "grid gap-1.5 rounded-[12px] bg-(--ui-paper) px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--ui-hair),0_1px_2px_rgb(0_0_0/.04)]";
+/** A call in the log: a row on the thread, no card (ST-6); space groups it. */
+const ROW = "grid gap-1.5 py-1";
 
+/** DESIGN.md "A choice": control corners; off is paper on a hair ring, the pick ink on fill. */
 const CHIP =
-  "inline-flex min-h-7 max-w-full items-center rounded-full px-2.5 py-0.5 text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150";
+  "relative inline-flex min-h-7 max-w-full pointer-coarse:min-h-11 items-center rounded-(--ui-radius) px-2.5 py-0.5 text-left text-[12.5px] transition-[background-color,color,box-shadow] duration-150";
+const CHIP_OFF =
+  "bg-(--ui-paper) text-(--ui-ink-2) shadow-[inset_0_0_0_1px_var(--ui-hair)] enabled:hover:text-(--ui-ink) enabled:hover:shadow-[inset_0_0_0_1px_var(--ui-edge)]";
+const CHIP_ON = "font-medium text-(--ui-ink)";
+
+/** The pick's fill: one per chip row, it slides to the new option (MO-3). */
+function PickFill() {
+  const still = useReducedMotion() ?? false;
+  return (
+    <motion.span
+      layoutId="pick"
+      aria-hidden
+      transition={still ? { duration: 0 } : MOVE}
+      className="absolute inset-0 rounded-(--ui-radius) bg-(--ui-fill) shadow-[inset_0_0_0_1px_var(--ui-edge)]"
+    />
+  );
+}
 
 /**
  * One line: the call, its options or field, its state at the end. Narrow: the call and its state
@@ -160,15 +190,21 @@ function Fly({
   children: ReactNode;
 }) {
   const still = useReducedMotion() ?? false;
+  const landed = useContext(Landed);
   // one element type on and off: the turn's end must not remount (and replay) the card
   return (
     <motion.div
       // dock row and log card differ in size: move, never scale the text
       {...(on ? { layoutId: `peek:${id}`, layout: "position" as const } : {})}
+      onLayoutAnimationComplete={landed}
       layoutCrossfade={false} // one solid copy in flight; a crossfade doubles the text
       transition={still ? { duration: 0 } : { duration: 0.32, ease: EASE }}
       // opaque and on top in flight: no text over the rows it passes
-      className={cx(on && "relative z-10 bg-(--ui-paper)", className)}
+      className={cx(
+        // a call landing inside lifts this card's whole context over the rows below (MO-29)
+        on && "relative z-10 bg-(--peek-ground,var(--ui-paper)) has-[[data-landing]]:z-30",
+        className,
+      )}
     >
       {children}
     </motion.div>
@@ -182,20 +218,36 @@ function useLive() {
   return { live, born };
 }
 
+/** Told by a card when its flight ends: its slot drops the lift. */
+const Landed = createContext<() => void>(() => {});
+
 /**
  * A log slot that opens on its height while a call flies into it, so the rows below slide down.
  * `gap`: the parent grid's gap in px, cancelled at height 0. No clip: the card shows in flight.
  */
 function Room({ on, gap, children }: { on: boolean; gap: number; children: ReactNode }) {
   const still = useReducedMotion() ?? false;
+  const [landing, setLanding] = useState(on);
+  useEffect(() => {
+    if (!landing) return;
+    const t = setTimeout(() => setLanding(false), 1000); // backstop: a card that never flew
+    return () => clearTimeout(t);
+  }, [landing]);
+  const done = useCallback(() => setLanding(false), []);
   return (
-    <motion.div
-      initial={on ? { height: 0, marginTop: -gap } : false}
-      animate={{ height: "auto", marginTop: 0 }}
-      transition={still ? { duration: 0 } : { duration: 0.32, ease: EASE }}
-    >
-      {children}
-    </motion.div>
+    <Landed.Provider value={done}>
+      <motion.div
+        // while its card lands: over the rows it passes, whose opaque ground would cut it
+        data-landing={landing || undefined}
+        className={landing ? "relative z-30" : undefined}
+        initial={on ? { height: 0, marginTop: -gap } : false}
+        animate={{ height: "auto", marginTop: 0 }}
+        // open before the card lands (0.32 s): it arrives in its room, the rows below already moved
+        transition={still ? { duration: 0 } : { duration: 0.24, ease: EASE }}
+      >
+        {children}
+      </motion.div>
+    </Landed.Provider>
   );
 }
 
@@ -204,45 +256,98 @@ function Chips({
   label,
   options,
   value,
-  yours,
   onPick,
 }: {
   label: string;
   options: readonly PeekOption[];
   value: string | undefined;
-  /** You chose it: ink fill. The agent chose it: accent tint. */
-  yours: boolean;
   onPick: ((label: string) => void) | null;
 }) {
+  const group = useId();
   return (
-    <fieldset
-      disabled={!onPick}
-      className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
-      aria-label={label}
-    >
-      {options.map((o) => {
-        const on = o.label === value;
-        return (
-          <button
-            key={o.label}
-            type="button"
-            aria-pressed={on}
-            onClick={() => (on ? undefined : onPick?.(o.label))}
-            {...tipProps(o.hint)}
-            className={cx(
-              CHIP,
-              on
-                ? yours
-                  ? "bg-(--ui-ink) font-medium text-(--ui-paper)"
-                  : "bg-(--ui-accent-tint) font-medium text-(--ui-live) shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-live)_35%,transparent)]"
-                : "bg-(--ui-fill) text-(--ui-ink-2) enabled:hover:bg-(--ui-hover) enabled:hover:text-(--ui-ink)",
-            )}
-          >
-            <span className="min-w-0 wrap-anywhere">{o.label}</span>
-          </button>
-        );
-      })}
-    </fieldset>
+    <LayoutGroup id={group}>
+      <fieldset
+        disabled={!onPick}
+        className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
+        aria-label={label}
+      >
+        {options.map((o) => {
+          const on = o.label === value;
+          return (
+            <button
+              key={o.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => (on ? undefined : onPick?.(o.label))}
+              {...tipProps(o.hint)}
+              className={cx(CHIP, on ? CHIP_ON : CHIP_OFF)}
+            >
+              {on ? <PickFill /> : null}
+              <span className="relative min-w-0 wrap-anywhere">{o.label}</span>
+            </button>
+          );
+        })}
+      </fieldset>
+    </LayoutGroup>
+  );
+}
+
+/**
+ * Feedback where your call lands: the shared just-changed flash (`ui-changed`), once per state. Live turns only,
+ * so an old thread never flashes on load.
+ */
+function Wash({ on, k }: { on: boolean; k: string }) {
+  const live = useContext(LiveTurn);
+  if (!live || !on) return null;
+  return (
+    <span
+      key={k}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 animate-ui-changed rounded-(--ui-radius)"
+    />
+  );
+}
+
+/**
+ * A line under a call that comes and goes with its state: it opens and closes on its height, so
+ * the rows below slide (MO-1). Closed, it cancels the parent grid's 6 px gap.
+ */
+function Grow({ show, id, children }: { show: boolean; id: string; children: ReactNode }) {
+  const still = useReducedMotion() ?? false;
+  const room = still ? { duration: 0 } : { duration: 0.24, ease: EASE };
+  const ink = (delay: number) => (still ? { duration: 0 } : { duration: 0.16, ease: EASE, delay });
+  return (
+    <AnimatePresence initial={false}>
+      {show ? (
+        <motion.div
+          key={id}
+          initial={{ height: 0, opacity: 0, filter: "blur(2px)", marginTop: -6 }}
+          // text after its room opens, and leaves before it shuts: never cut mid-line (MO-29)
+          animate={{
+            height: "auto",
+            marginTop: 0,
+            opacity: 1,
+            filter: "blur(0px)",
+            transition: { height: room, marginTop: room, opacity: ink(0.12), filter: ink(0.12) },
+          }}
+          exit={{
+            height: 0,
+            marginTop: -6,
+            opacity: 0,
+            filter: "blur(2px)",
+            transition: {
+              height: { ...room, delay: still ? 0 : 0.1 },
+              marginTop: { ...room, delay: still ? 0 : 0.1 },
+              opacity: ink(0),
+              filter: ink(0),
+            },
+          }}
+          className="grid overflow-hidden"
+        >
+          {children}
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
 
@@ -259,25 +364,28 @@ function ChoiceBody({ d, live }: { d: PeekChoiceData; live: boolean }) {
   const say = useContext(Say);
   const over = d.state === "late" || d.state === "missed";
   return (
-    <div data-peek={live ? d.id : undefined} className="grid min-w-0 gap-1.5">
+    <div data-peek={live ? d.id : undefined} className="relative grid min-w-0 gap-1.5">
+      <Wash on={d.state === "pending" || d.state === "applied"} k={d.state} />
       <Line text={d.question} end={<StateWord state={d.state} />}>
         <Chips
           label={d.question}
           options={d.options}
           value={d.value}
-          yours={d.state !== "picked"}
           onPick={live && !over && onSwitch ? (v) => onSwitch(d.id, v) : null}
         />
       </Line>
-      {d.why && d.state === "picked" ? <span className={SUB}>{d.why}</span> : null}
-      {d.redo && d.state === "applied" ? <Redo text={d.redo} /> : null}
+      <Grow show={!!d.why && d.state === "picked"} id="why">
+        <span className={SUB}>{d.why}</span>
+      </Grow>
+      <Grow show={!!d.redo && d.state === "applied"} id="redo">
+        <Redo text={d.redo ?? ""} />
+      </Grow>
       {over ? (
         <span className={cx(SUB, "flex flex-wrap items-center gap-2")}>
           {d.state === "late"
             ? "The work it touched already went out."
             : "The turn ended before the agent took it."}
           <Button
-            tone="quiet"
             size="dense"
             onClick={() => say(`${d.question}: use ${d.value}, and redo what it touched.`)}
           >
@@ -300,21 +408,10 @@ function BlankBody({ d, live }: { d: PeekBlankData; live: boolean }) {
       ref={card}
       tabIndex={-1}
       data-peek={live ? d.id : undefined}
-      className="grid min-w-0 gap-1.5 outline-none"
+      className="relative grid min-w-0 gap-1.5 outline-none"
     >
-      <Line
-        text={d.question}
-        end={
-          filled ? (
-            <StateWord state="set" />
-          ) : (
-            <span className="inline-flex flex-none items-center gap-1.5 text-[12px] font-medium text-(--ui-ink-3)">
-              <Icon name="minus" size={12} />
-              Blank, the agent goes on
-            </span>
-          )
-        }
-      >
+      <Wash on={filled} k="filled" />
+      <Line text={d.question} end={<StateWord state={filled ? "set" : "open"} />}>
         {filled ? (
           <span
             key="v"
@@ -335,12 +432,16 @@ function BlankBody({ d, live }: { d: PeekBlankData; live: boolean }) {
               card.current?.focus({ preventScroll: true }); // input unmounts; no scroll jump
               onFill?.(d.id, text.trim());
             }}
-            className="h-8 min-w-[min(12rem,100%)] flex-1 rounded-[9px] border-0 bg-(--ui-fill) px-2.5 text-[13.5px] text-(--ui-ink) outline-none placeholder:text-(--ui-ink-3) focus:shadow-[inset_0_0_0_1.5px_var(--ui-focus)]"
+            className="h-8 min-w-[min(12rem,100%)] pointer-coarse:h-11 pointer-coarse:text-base flex-1 rounded-(--ui-radius) border-0 bg-(--ui-paper) px-2.5 text-[13.5px] text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-edge)] outline-none placeholder:text-(--ui-ink-3) focus:shadow-[inset_0_0_0_1.5px_var(--ui-focus)]"
           />
         )}
       </Line>
-      {d.note && !filled ? <span className={SUB}>{d.note}</span> : null}
-      {d.redo && filled ? <Redo text={d.redo} /> : null}
+      <Grow show={!!d.note && !filled} id="note">
+        <span className={SUB}>{d.note}</span>
+      </Grow>
+      <Grow show={!!d.redo && filled} id="redo">
+        <Redo text={d.redo ?? ""} />
+      </Grow>
     </div>
   );
 }
@@ -360,25 +461,13 @@ function WaitBody({ c, live }: { c: ChoicesData; live: boolean }) {
   if (!q) return null;
   const value = c.answers?.[q.question];
   return (
-    <div data-peek={live ? c.id : undefined} className="grid min-w-0">
-      <Line
-        text={q.question}
-        end={
-          value === undefined ? (
-            <span className="inline-flex flex-none items-center gap-1.5 text-[12px] font-medium text-(--ui-live) [animation:ui-fade_.18s_both]">
-              <Ring />
-              Waits on you
-            </span>
-          ) : (
-            <StateWord state="set" />
-          )
-        }
-      >
+    <div data-peek={live ? c.id : undefined} className="relative grid min-w-0">
+      <Wash on={value !== undefined} k="answered" />
+      <Line text={q.question} end={<StateWord state={value === undefined ? "open" : "set"} />}>
         <Chips
           label={q.question}
           options={q.options.map((o) => ({ label: o.label, hint: o.description }))}
           value={value}
-          yours
           onPick={live && c.open ? (v) => answer(c.id, true, { [q.question]: v }) : null}
         />
       </Line>
@@ -411,16 +500,12 @@ function NameCard({ n, onPick }: { n: PeekName; onPick?: ((name: string) => void
                 CHIP,
                 "gap-1.5",
                 on
-                  ? "bg-(--ui-ink) text-(--ui-paper)"
-                  : "bg-(--ui-paper) text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair)] enabled:hover:shadow-[inset_0_0_0_1px_var(--ui-ink-3)]",
+                  ? "bg-(--ui-fill) text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-edge)]"
+                  : CHIP_OFF,
               )}
             >
               <span className="font-medium">{x.name}</span>
-              <span
-                className={cx("min-w-0 wrap-anywhere", on ? "opacity-70" : "text-(--ui-ink-3)")}
-              >
-                {x.where}
-              </span>
+              <span className="min-w-0 wrap-anywhere text-(--ui-ink-3)">{x.where}</span>
             </button>
           );
         })}
@@ -449,7 +534,7 @@ function PeekChoice({ data }: { data: unknown }) {
   const live = useContext(LiveTurn);
   const d = data as PeekChoiceData;
   return (
-    <Fly id={d.id} on={live} className={cx("ui-rise", SHELL)}>
+    <Fly id={d.id} on={live} className={cx("ui-rise", ROW)}>
       <ChoiceBody d={d} live={live} />
     </Fly>
   );
@@ -461,7 +546,7 @@ function PeekBlank({ data }: { data: unknown }) {
   if (d.value === undefined) return null;
   return (
     <Room on={live} gap={8}>
-      <Fly id={d.id} on={live} className={cx(!born && "ui-rise", SHELL)}>
+      <Fly id={d.id} on={live} className={cx(!born && "ui-rise", ROW)}>
         <BlankBody d={d} live={false} />
       </Fly>
     </Room>
@@ -475,11 +560,11 @@ function PeekPlan({ data }: { data: unknown }) {
   return (
     <section
       aria-label="Before I start"
-      // live: above later rows, so a blank flying in passes over them (ui-rise isolates it)
-      className={cx("ui-rise", SHELL, "gap-2.5", live && "relative z-10")}
+      // ui-rise isolates it: a blank landing inside lifts the whole plan over later rows (z-10 ties)
+      className={cx("ui-rise grid gap-1.5 py-1", live && "relative z-10 has-[[data-landing]]:z-30")}
     >
       <div className="grid gap-0.5">
-        <span className="text-[12px] font-semibold text-(--ui-ink-3)">Before I start</span>
+        <span className="text-[12.5px] font-semibold text-(--ui-ink-3)">Before I start</span>
         <span className="text-[14px]/[1.45] text-(--ui-ink)">{d.goal}</span>
       </div>
       {d.items.map((it) =>
@@ -489,7 +574,7 @@ function PeekPlan({ data }: { data: unknown }) {
               id={it.id}
               on={live && it.kind === "blank"}
               className={cx(
-                "border-t border-(--ui-hair) pt-2.5",
+                "pt-1",
                 !(born && it.kind === "blank") && "[animation:ui-fade_.2s_both]",
               )}
             >
@@ -515,7 +600,7 @@ function PeekWait(props: { data: unknown }) {
   if (!c.answers) return null;
   return (
     <Room on={live} gap={8}>
-      <Fly id={c.id} on={live} className={cx(!born && "ui-rise", SHELL)}>
+      <Fly id={c.id} on={live} className={cx(!born && "ui-rise", ROW)}>
         <WaitBody c={c} live={false} />
       </Fly>
     </Room>
@@ -589,7 +674,7 @@ export function PeekDock(p: DockProps) {
 
 // the thread's store, not the host's prop: an answered call leaves the dock in the commit its log copy mounts in
 function ThreadDock(p: DockProps) {
-  return <DockRows {...p} last={useLastMessage()} />;
+  return <DockRows {...p} last={useLastMessage()} stacked />;
 }
 
 function DockRows({
@@ -597,7 +682,12 @@ function DockRows({
   reading,
   name,
   onPickName,
-}: DockProps & { last: AgentMessage | undefined }) {
+  stacked,
+}: DockProps & {
+  last: AgentMessage | undefined;
+  /** In a thread: the top of the composer's box (AG-10), its fill and corners, a hair under it. */
+  stacked?: boolean;
+}) {
   const still = useReducedMotion() ?? false;
   const calls = callsOf(last);
   const rows: { key: string; node: ReactNode }[] = [];
@@ -627,13 +717,22 @@ function DockRows({
         <motion.section
           key="dock"
           aria-label={title}
+          data-dock
           initial={{ height: 0, opacity: 0, marginBottom: 0 }}
-          animate={{ height: "auto", opacity: 1, marginBottom: 8 }}
+          animate={{ height: "auto", opacity: 1, marginBottom: stacked ? 0 : 8 }}
           exit={{ height: 0, opacity: 0, marginBottom: 0 }}
           transition={still ? { duration: 0 } : { duration: 0.24, ease: EASE }}
           className="overflow-hidden"
         >
-          <div className="grid rounded-[12px] bg-(--ui-paper) shadow-[inset_0_0_0_1px_var(--ui-hair),0_1px_2px_rgb(0_0_0/.04)]">
+          <div
+            className={cx(
+              "grid",
+              stacked
+                ? // the box's fill made opaque: a row's ground in flight matches it
+                  "rounded-t-[12px] bg-(--peek-ground) shadow-[inset_0_-1px_0_var(--ui-hair)] [--peek-ground:color-mix(in_srgb,var(--ui-ink)_5%,var(--ui-paper))]"
+                : "rounded-[12px] bg-(--ui-paper) shadow-[inset_0_0_0_1px_var(--ui-hair),var(--ui-raise)]",
+            )}
+          >
             {/* no title row: each row's state word says what it waits on */}
             <div className="ui-scroll-fade-y max-h-[min(40dvh,320px)] overflow-y-auto overscroll-contain">
               <AnimatePresence initial={false}>

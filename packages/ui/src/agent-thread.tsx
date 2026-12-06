@@ -204,7 +204,7 @@ export interface AgentThreadProps {
   tools?: ReactNode;
   /** Under the box: what it runs on. */
   note?: ReactNode;
-  /** Over the box: the live background tasks (`AgentTasks`). */
+  /** Over the box: the live background tasks (`AgentTasks`); `PeekDock` joins the box as its top. */
   above?: ReactNode;
   /** Under a reply, after its foot: what the turn changed (`ChangesTally`). */
   replyFoot?: ((replyId: string) => ReactNode) | undefined;
@@ -596,7 +596,6 @@ export function AgentThread(p: AgentThreadProps) {
                             >
                               <Icon name="down" size={15} />
                             </ThreadPrimitive.ScrollToBottom>
-                            {p.above}
                             {queue?.waits.length ? (
                               <div className="mb-2">
                                 <QueuedTurns
@@ -606,16 +605,20 @@ export function AgentThread(p: AgentThreadProps) {
                                 />
                               </div>
                             ) : null}
-                            <Composer
-                              closed={p.closed}
-                              placeholder={p.placeholder}
-                              tools={p.tools}
-                              files={!!p.files && !p.closed}
-                              seen={p.seen}
-                              queue={!!queue}
-                              commands={p.commands}
-                              draft={p.draft}
-                            />
+                            {/* `above` (the peeks dock) sits on the box's top edge: one box (AG-10) */}
+                            <div className="ui-stack grid rounded-[12px] -outline-offset-1 outline-(--ui-ink-3) has-[[data-dock]]:focus-within:outline-1">
+                              {p.above}
+                              <Composer
+                                closed={p.closed}
+                                placeholder={p.placeholder}
+                                tools={p.tools}
+                                files={!!p.files && !p.closed}
+                                seen={p.seen}
+                                queue={!!queue}
+                                commands={p.commands}
+                                draft={p.draft}
+                              />
+                            </div>
                             {p.note ? (
                               <p className="mx-0 mt-2 mb-0 text-center text-[12px] text-(--ui-ink-3)">
                                 {p.note}
@@ -1067,8 +1070,8 @@ function Composer({
   const box = (
     <ComposerPrimitive.Root
       ref={root}
-      // v116 `.cmp3`: a grey field, no rim; focus draws one
-      className="relative grid rounded-[12px] bg-(--ui-fill) transition-shadow duration-150 focus-within:shadow-[inset_0_0_0_1px_var(--ui-ink-3)] in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)]"
+      // v116 `.cmp3`: a grey field, no rim; focus draws one. Under the peeks dock: square top
+      className="relative grid rounded-[12px] bg-(--ui-fill) transition-[box-shadow,border-radius] duration-200 focus-within:shadow-[inset_0_0_0_1px_var(--ui-ink-3)] in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)] [.ui-stack:has([data-dock])_&]:rounded-t-none [.ui-stack:has([data-dock])_&]:focus-within:shadow-none"
     >
       <ComposerPrimitive.TriggerPopoverRoot>
         {commands?.length ? <SlashMenu commands={commands} /> : null}

@@ -393,7 +393,8 @@ function LogOf({ m }: { m: AgentMessage | undefined }) {
 function MiniTurn({ start }: { start: AgentMessage[] }) {
   const [ms, setMs] = useState(start);
   return (
-    <div className="grid max-w-[560px] gap-3">
+    // a thread's paper: the log's opaque flight ground matches it, as in the app
+    <div className="grid max-w-[560px] gap-3 rounded-[14px] bg-(--ui-paper) p-4 shadow-[inset_0_0_0_1px_var(--ui-hair)]">
       <PeekProvider
         onSwitch={(id, value) => {
           setMs((x) => patchPeek(x, id, { value, state: "pending" }));
