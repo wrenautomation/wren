@@ -3,7 +3,7 @@ title: Granule bar in local dev replaces the portal tune page (WA-1615)
 covers:
   - apps/portal/web/src/main.tsx 59f75d825540e2975046c26edefe6b5e78c5e432
   - packages/ui/.storybook/frame.tsx e35b7971e0707d394f63ff04f85f0ba547c593fc
-  - packages/ui/src/granule/bar.tsx ff791a5c454ea47fbd1f5f0c21899eac046bc455
+  - packages/ui/src/granule/bar.tsx bbe6f880e339a938cb1a8657df81dca126001c1e
   - packages/ui/src/granule/route.ts 8fad67f059a8638d51858aa381ea4678eed92d85
   - packages/ui/src/granule/vite.ts 3aacc68dade6fdb3552a30262f048a6682919a6f
   - packages/ui/src/motion.tsx 97698b49ed19dd4846bc6946ba9bf86fc9f00942
