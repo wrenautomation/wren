@@ -12,7 +12,7 @@ import { Ring } from "./busy.js";
 import { Button } from "./controls.js";
 import { cx } from "./format.js";
 import { Icon, type IconName } from "./icons.js";
-import { EASE } from "./motion.js";
+import { EASE, MOTION } from "./motion.js";
 import { useHeldLine } from "./steps.js";
 
 type Args = Record<string, unknown>;
@@ -153,7 +153,7 @@ export function Fold({ open, children }: { open: boolean; children: ReactNode })
           initial={{ height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
-          transition={still ? { duration: 0 } : { duration: 0.26, ease: EASE }}
+          transition={still ? { duration: 0 } : { duration: MOTION.settle.ms / 1000, ease: EASE }}
           className="overflow-hidden"
         >
           {children}
@@ -175,8 +175,8 @@ function Grow({ className, children }: { className?: string; children: ReactNode
       initial={{ height: 0, opacity: 0 }}
       animate={{ height: "auto", opacity: 1 }}
       transition={{
-        height: { duration: 0.3, ease: EASE },
-        opacity: { duration: 0.22, delay: 0.06 },
+        height: { duration: MOTION.settle.ms / 1000, ease: EASE },
+        opacity: { duration: MOTION.enter.ms / 1000, delay: 0.06 },
       }}
       onAnimationComplete={() => setGrown(true)}
       className={grown ? undefined : "overflow-hidden"}
@@ -278,12 +278,15 @@ function Commands({ parts }: { parts: readonly Part[] }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="-mx-1.5 flex min-h-8 items-center gap-2 rounded-(--ui-radius) px-1.5 text-left text-[13px] text-(--ui-ink-3) transition-colors duration-150 hover:bg-(--ui-hover) hover:text-(--ui-ink-2)"
+        className="-mx-1.5 flex min-h-8 items-center gap-2 rounded-(--ui-radius) px-1.5 text-left text-[13px] text-(--ui-ink-3) transition-colors duration-(--ui-motion-state) hover:bg-(--ui-hover) hover:text-(--ui-ink-2)"
       >
         <Icon
           name="right"
           size={13}
-          className={cx("flex-none transition-transform duration-200", open && "rotate-90")}
+          className={cx(
+            "flex-none transition-transform duration-(--ui-motion-state)",
+            open && "rotate-90",
+          )}
         />
         <Icon name={shell ? "terminal" : "list"} size={14} className="flex-none" />
         <span className={cx("min-w-0 flex-1 wrap-anywhere", live && "ui-shimmer")}>{label}</span>
@@ -321,7 +324,7 @@ function Terminal({ parts }: { parts: readonly Part[] }) {
             ? typeof input.description === "string" && input.description
             : toolTitle(name, input);
         return (
-          <li key={id} className="grid gap-1.5 [animation:ui-fade_.2s_both]">
+          <li key={id} className="grid gap-1.5 ui-enter">
             {said || done ? (
               <div className="flex min-w-0 items-baseline gap-2 px-1.5 text-[13px]">
                 <span className="min-w-0 flex-1 wrap-anywhere text-(--ui-ink)">{said}</span>
@@ -400,7 +403,7 @@ const StepRow: ToolCallMessagePartComponent = (t) => {
   return (
     <Grow
       className={cx(
-        "grid rounded-[12px] transition-colors duration-200",
+        "grid rounded-[12px] transition-colors duration-(--ui-motion-state)",
         waits && "bg-(--ui-needs-tint) px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--ui-hair)]",
       )}
     >
@@ -413,7 +416,7 @@ const StepRow: ToolCallMessagePartComponent = (t) => {
       >
         <span
           key={waits ? "ask" : t.isError ? "bad" : done ? "done" : "live"}
-          className="grid size-4 flex-none place-items-center [animation:ui-fade_.2s_both]"
+          className="grid size-4 flex-none place-items-center ui-enter"
         >
           {waits ? (
             <Icon name="alert" size={15} className="text-(--ui-needs)" />
@@ -429,7 +432,7 @@ const StepRow: ToolCallMessagePartComponent = (t) => {
           {toolTitle(t.toolName, input)}
         </span>
         {right ? (
-          <span className="flex-none text-[12px] text-(--ui-ink-3) tabular-nums [animation:ui-fade_.2s_both]">
+          <span className="flex-none text-[12px] text-(--ui-ink-3) tabular-nums ui-enter">
             {right}
             {ms ? ` · ${took(ms)}` : ""}
           </span>
@@ -439,7 +442,7 @@ const StepRow: ToolCallMessagePartComponent = (t) => {
             name="right"
             size={12}
             className={cx(
-              "flex-none text-(--ui-ink-3) opacity-0 transition-[opacity,rotate] duration-200 group-hover/row:opacity-100 group-focus-visible/row:opacity-100",
+              "flex-none text-(--ui-ink-3) opacity-0 transition-[opacity,rotate] duration-(--ui-motion-state) group-hover/row:opacity-100 group-focus-visible/row:opacity-100",
               open && "rotate-90 opacity-100",
             )}
           />
@@ -512,10 +515,13 @@ export function Working() {
   return (
     <div
       role="status"
-      className="flex min-h-7 items-center gap-2.5 text-[13.5px] [animation:ui-fade_.2s_.15s_both]"
+      className="flex min-h-7 items-center gap-2.5 text-[13.5px] ui-enter [animation-delay:150ms]"
     >
       {/* the shimmer is the live sign, as in the reference's "Continuing" (WA-1595) */}
-      <span key={now} className="ui-shimmer min-w-0 wrap-anywhere [animation:ui-fade_.2s_both]">
+      <span
+        key={now}
+        className="ui-shimmer min-w-0 wrap-anywhere [animation:ui-fade_var(--ui-motion-enter)_both]"
+      >
         {now}
       </span>
       <span className="flex-none text-[12px] text-(--ui-ink-3) tabular-nums">

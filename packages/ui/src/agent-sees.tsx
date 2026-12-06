@@ -50,7 +50,7 @@ export function PageSeen({
       >
         {head ? null : <Icon name="eye" size={13} className="flex-none" />}
         {/* a new page: its words cross-fade in */}
-        <span key={line} className="min-w-0 wrap-anywhere [animation:ui-fade_.12s_both]">
+        <span key={line} className="min-w-0 wrap-anywhere ui-enter">
           {line}
         </span>
       </PopoverTrigger>

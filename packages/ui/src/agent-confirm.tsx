@@ -66,12 +66,17 @@ export function ConfirmCard({
   const look = LOOK[c.act];
   const [busy, setBusy] = useState<"yes" | "no" | null>(null);
   const [saying, setSaying] = useState(false);
+  // answered here: the outcome squishes once; one read back from history doesn't
+  const [said, setSaid] = useState(false);
   // a why half typed survives a reload or a closed panel
   const why = useEdit(`agent-confirm-why:${c.id}`, "");
   const answer = async (yes: boolean) => {
     setBusy(yes ? "yes" : "no");
     await onAnswer(yes, yes ? undefined : why.value.trim() || undefined)
-      .then(() => why.saved())
+      .then(() => {
+        why.saved();
+        setSaid(true);
+      })
       .finally(() => setBusy(null));
   };
   const asks = c.state === "asks";
@@ -117,7 +122,7 @@ export function ConfirmCard({
             </div>
           ) : null}
           {saying ? (
-            <label className="grid gap-1.5 [animation:ui-fade_.15s_both]">
+            <label className="grid gap-1.5 ui-enter">
               <span className="text-[12.5px] text-(--ui-ink-2)">
                 Why not? The agent reads this.
               </span>
@@ -154,7 +159,10 @@ export function ConfirmCard({
           <Icon
             name={c.state === "yes" ? "checkCircle" : c.state === "no" ? "xCircle" : "clock"}
             size={13}
-            className={c.state === "yes" ? "text-(--ui-good)" : "text-(--ui-ink-3)"}
+            className={cx(
+              c.state === "yes" ? "text-(--ui-good)" : "text-(--ui-ink-3)",
+              said && "ui-confirm",
+            )}
           />
           <span className="wrap-anywhere text-pretty">
             {c.state === "yes"

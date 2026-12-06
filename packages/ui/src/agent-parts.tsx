@@ -78,7 +78,7 @@ export const same = (a: PeekValue, b: PeekValue) =>
 
 /** DESIGN.md "A choice": control corners; off is paper on a hair ring, the pick ink on fill. */
 const CHIP =
-  "relative inline-flex min-h-7 max-w-full pointer-coarse:min-h-11 items-center rounded-(--ui-radius) px-2.5 py-0.5 text-left text-[12.5px] transition-[background-color,color,box-shadow,scale] duration-150 active:enabled:scale-[0.97]";
+  "relative inline-flex min-h-7 max-w-full pointer-coarse:min-h-11 items-center rounded-(--ui-radius) px-2.5 py-0.5 text-left text-[12.5px] transition-[background-color,color,box-shadow,scale] duration-(--ui-motion-state) active:enabled:scale-[0.97]";
 const CHIP_OFF =
   "bg-(--ui-paper) text-(--ui-ink-2) shadow-[inset_0_0_0_1px_var(--ui-hair)] enabled:hover:text-(--ui-ink) enabled:hover:shadow-[inset_0_0_0_1px_var(--ui-edge)]";
 const CHIP_ON = "font-medium text-(--ui-ink)";
@@ -360,13 +360,15 @@ function Tiles({
               type="button"
               aria-pressed={on}
               onClick={() => onPick?.(o.label)}
-              className="group row-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-1.5 text-left transition-[scale] duration-150 active:enabled:scale-[0.98]"
+              className="group row-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-1.5 text-left transition-[scale] duration-(--ui-motion-state) active:enabled:scale-(--ui-motion-press-scale)"
             >
               <span
                 className={cx(
                   // 3:2 at least; a narrow column grows the row to the tallest wireframe, so none clips
-                  "@container grid aspect-[3/2] w-full self-stretch gap-1 rounded-(--ui-radius) bg-(--ui-paper) p-1.5 transition-shadow duration-200",
+                  "@container grid aspect-[3/2] w-full self-stretch gap-1 rounded-(--ui-radius) bg-(--ui-paper) p-1.5 transition-shadow duration-(--ui-motion-state)",
                   o.face ? "place-items-center" : "content-start",
+                  // the person's own pick lands with a squish; the agent's guess doesn't
+                  on && who === "set" && "ui-confirm",
                   on
                     ? RING[who]
                     : "shadow-[inset_0_0_0_1px_var(--ui-hair)] group-enabled:group-hover:shadow-[inset_0_0_0_1px_var(--ui-edge)]",
@@ -400,7 +402,7 @@ function Tiles({
               <span
                 className={cx(
                   // whole label, wrapped: the subgrid keeps the tiles in line
-                  "min-w-0 text-[12.5px]/[1.4] wrap-anywhere transition-colors duration-150",
+                  "min-w-0 text-[12.5px]/[1.4] wrap-anywhere transition-colors duration-(--ui-motion-state)",
                   on && who !== "blank"
                     ? "font-medium text-(--ui-ink)"
                     : "text-(--ui-ink-2) group-hover:text-(--ui-ink)",
@@ -443,7 +445,7 @@ function OptionList({
             aria-pressed={on}
             onClick={() => onPick?.(o.label)}
             className={cx(
-              "flex min-h-8 pointer-coarse:min-h-11 items-center gap-2 rounded-(--ui-radius) px-2 py-1.5 text-left text-[13px] transition-colors duration-150 enabled:hover:bg-[color-mix(in_oklch,var(--ui-ink)_6%,transparent)]", // shows on paper and on the box's fill
+              "flex min-h-8 pointer-coarse:min-h-11 items-center gap-2 rounded-(--ui-radius) px-2 py-1.5 text-left text-[13px] transition-colors duration-(--ui-motion-state) enabled:hover:bg-[color-mix(in_oklch,var(--ui-ink)_6%,transparent)]", // shows on paper and on the box's fill
               on
                 ? "bg-[color-mix(in_oklch,var(--ui-ink)_4%,transparent)] font-medium text-(--ui-ink)"
                 : "text-(--ui-ink-2)",
@@ -499,7 +501,7 @@ function MonthRange({
     else onChange(iso < start ? [iso] : [start, iso]);
   };
   const nav =
-    "grid size-7 place-items-center rounded-(--ui-radius) text-(--ui-ink-2) transition-colors duration-150 hover:bg-(--ui-fill) hover:text-(--ui-ink)";
+    "grid size-7 place-items-center rounded-(--ui-radius) text-(--ui-ink-2) transition-colors duration-(--ui-motion-state) hover:bg-(--ui-fill) hover:text-(--ui-ink)";
   return (
     <div className="grid gap-1.5">
       <div className="flex items-center justify-between">
@@ -546,7 +548,7 @@ function MonthRange({
               })}
               onClick={() => pick(iso)}
               className={cx(
-                "grid h-8 pointer-coarse:h-11 place-items-center text-[12.5px] tabular-nums transition-colors duration-150",
+                "grid h-8 pointer-coarse:h-11 place-items-center text-[12.5px] tabular-nums transition-colors duration-(--ui-motion-state)",
                 // the band runs edge to edge; its ends round off
                 inside && "bg-(--ui-fill) text-(--ui-ink)",
                 iso === start && end && "rounded-l-(--ui-radius) bg-(--ui-fill)",
@@ -558,7 +560,7 @@ function MonthRange({
             >
               <span
                 className={cx(
-                  "grid size-7 place-items-center rounded-(--ui-radius) transition-colors duration-150",
+                  "grid size-7 place-items-center rounded-(--ui-radius) transition-colors duration-(--ui-motion-state)",
                   isEnd && "bg-(--ui-ink) font-medium text-(--ui-paper)",
                 )}
               >

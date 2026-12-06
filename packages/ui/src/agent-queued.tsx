@@ -34,7 +34,7 @@ function Chip({
     setEditing(false);
   };
   return (
-    <li className="flex min-h-9 items-start gap-2 rounded-[12px] bg-(--ui-fill) py-1.5 pr-1 pl-2.5 [animation:ui-fade_.15s_both]">
+    <li className="flex min-h-9 items-start gap-2 rounded-[12px] bg-(--ui-fill) py-1.5 pr-1 pl-2.5 ui-enter">
       <span className="mt-[3px] flex-none text-[11.5px] font-semibold text-(--ui-ink-3) tabular-nums">
         {n}
       </span>

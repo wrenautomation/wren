@@ -81,7 +81,7 @@ function ChatRow({
           onOpen(r);
         }}
         className={cx(
-          "relative flex items-baseline gap-3 rounded-[8px] py-2 pr-2.5 pl-3 no-underline transition-[background-color,color] duration-150 focus-visible:outline-offset-[-2px]",
+          "relative flex items-baseline gap-3 rounded-[8px] py-2 pr-2.5 pl-3 no-underline transition-[background-color,color] duration-(--ui-motion-state) focus-visible:outline-offset-[-2px]",
           // the open one by its fill and weight: no side bar (William, 11-06)
           on ? "bg-(--ui-fill) text-(--ui-ink)" : "text-(--ui-ink) hover:bg-(--ui-fill)",
         )}
@@ -96,7 +96,7 @@ function ChatRow({
             "flex-none text-[11.5px] text-(--ui-ink-3) tabular-nums",
             // ⋯ takes the time's place on hover
             folders &&
-              "transition-opacity duration-150 group-hover/chat:opacity-0 group-focus-within/chat:opacity-0 pointer-coarse:opacity-0",
+              "transition-opacity duration-(--ui-motion-state) group-hover/chat:opacity-0 group-focus-within/chat:opacity-0 pointer-coarse:opacity-0",
           )}
         >
           {short(new Date(r.at), head)}

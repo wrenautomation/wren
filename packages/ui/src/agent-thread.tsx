@@ -61,6 +61,7 @@ import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
 import { Img } from "./image.js";
+import { MOTION } from "./motion.js";
 
 /** A file in a turn. `src` (a data URL) draws an image. */
 export interface AgentFile {
@@ -568,7 +569,7 @@ export function AgentThread(p: AgentThreadProps) {
                         <div
                           className={cx(
                             COLUMN,
-                            "grid gap-6 pt-5 pb-5 transition-opacity duration-200",
+                            "grid gap-6 pt-5 pb-5 transition-opacity duration-(--ui-motion-state)",
                             p.stale && "opacity-50",
                           )}
                         >
@@ -591,7 +592,7 @@ export function AgentThread(p: AgentThreadProps) {
                         <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mt-auto bg-[linear-gradient(transparent,var(--ui-paper)_28px)] pt-7 pb-1">
                           <div className={cx(COLUMN, "relative")}>
                             <ThreadPrimitive.ScrollToBottom
-                              className="absolute -top-11 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink-2) shadow-[inset_0_0_0_1px_var(--ui-hair),var(--ui-raise)] transition-opacity duration-200 hover:text-(--ui-ink) disabled:pointer-events-none disabled:opacity-0"
+                              className="absolute -top-11 left-1/2 grid size-8 -translate-x-1/2 place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink-2) shadow-[inset_0_0_0_1px_var(--ui-hair),var(--ui-raise)] transition-opacity duration-(--ui-motion-state) hover:text-(--ui-ink) disabled:pointer-events-none disabled:opacity-0"
                               aria-label="Scroll to the newest"
                             >
                               <Icon name="down" size={15} />
@@ -607,7 +608,7 @@ export function AgentThread(p: AgentThreadProps) {
                             ) : null}
                             {/* `above` (the peeks dock) sits on the box's top edge: one box (AG-10) */}
                             {/* one paper surface on the raise; focus firms the ring, never ink */}
-                            <div className="ui-stack grid rounded-[14px] bg-(--ui-paper) shadow-(--ui-raise) transition-shadow duration-200 focus-within:shadow-(--ui-raise-focus)">
+                            <div className="ui-stack grid rounded-[14px] bg-(--ui-paper) shadow-(--ui-raise) transition-shadow duration-(--ui-motion-state) focus-within:shadow-(--ui-raise-focus)">
                               {p.above}
                               <Composer
                                 closed={p.closed}
@@ -651,9 +652,7 @@ function Welcome({
   suggestions?: readonly string[] | undefined;
 }) {
   return (
-    <div
-      className={cx(COLUMN, "grid flex-1 content-center gap-5 py-10 [animation:ui-fade_.25s_both]")}
-    >
+    <div className={cx(COLUMN, "grid flex-1 content-center gap-5 py-10 ui-enter")}>
       <div className="grid gap-1.5">
         <h2 className="m-0 text-[22px]/tight font-semibold tracking-[-0.01em] text-(--ui-ink)">
           {title}
@@ -667,7 +666,7 @@ function Welcome({
               key={s}
               prompt={s}
               send
-              className="rounded-(--ui-radius-panel) bg-(--ui-paper) px-3.5 py-3 text-left text-[13.5px] text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair)] transition-[color,box-shadow] duration-150 hover:text-(--ui-ink) hover:shadow-[inset_0_0_0_1px_var(--ui-ink-3)]"
+              className="rounded-(--ui-radius-panel) bg-(--ui-paper) px-3.5 py-3 text-left text-[13.5px] text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair)] transition-[color,box-shadow] duration-(--ui-motion-state) hover:text-(--ui-ink) hover:shadow-[inset_0_0_0_1px_var(--ui-ink-3)]"
             >
               {s}
             </ThreadPrimitive.Suggestion>
@@ -794,7 +793,7 @@ function FileChip({ remove }: { remove?: boolean }) {
       {remove ? (
         <AttachmentPrimitive.Remove
           aria-label={`Remove ${a.name}`}
-          className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) opacity-0 shadow-(--ui-raise) transition-opacity duration-150 group-hover/file:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) opacity-0 shadow-(--ui-raise) transition-opacity duration-(--ui-motion-state) group-hover/file:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
         >
           <Icon name="close" size={11} />
         </AttachmentPrimitive.Remove>
@@ -851,7 +850,7 @@ function ReplyTurn() {
 }
 
 /** words fade in as they land; useSmooth evens the network's bursts into a steady rate */
-const WORDS = { animation: "fadeIn", duration: 220, sep: "word" } as const;
+const words = () => ({ animation: "fadeIn", duration: MOTION.enter.ms, sep: "word" }) as const;
 
 /** Artifact 14 "Stream": words as they come, a lavender caret while live. */
 const Reply: TextMessagePartComponent = (part) => {
@@ -866,7 +865,7 @@ const Reply: TextMessagePartComponent = (part) => {
         <Streamdown
           mode={live ? "streaming" : "static"}
           isAnimating={live}
-          animated={live ? WORDS : false}
+          animated={live ? words() : false}
           controls={{ code: true, table: false, mermaid: false }}
         >
           {text}
@@ -952,7 +951,7 @@ function footDetail(foot: AgentFoot | null): string | null {
 }
 
 const ICON_BUTTON =
-  "grid size-7 place-items-center rounded-(--ui-radius) text-(--ui-ink-3) transition-colors duration-150 hover:bg-(--ui-fill) hover:text-(--ui-ink)";
+  "grid size-7 place-items-center rounded-(--ui-radius) text-(--ui-ink-3) transition-colors duration-(--ui-motion-state) hover:bg-(--ui-fill) hover:text-(--ui-ink)";
 
 /** A turn that ran steps ends on one line: done, stopped or failed, and its time. */
 function Ended() {
@@ -967,7 +966,7 @@ function Ended() {
   // done is quiet, as in chat UIs: a gray line, no mark; stopped and failed keep theirs
   if (custom.state !== "stopped" && custom.state !== "failed")
     return (
-      <div className="flex min-h-7 items-center text-[13px] text-(--ui-ink-3) [animation:ui-fade_.25s_both]">
+      <div className="flex min-h-7 items-center text-[13px] text-(--ui-ink-3) ui-enter">
         {ms ? `Worked for ${took(ms)}` : "Done"}
       </div>
     );
@@ -976,7 +975,7 @@ function Ended() {
       ? (["stop", "text-(--ui-ink-3)", "Stopped"] as const)
       : (["xCircle", "text-(--ui-bad)", "Failed"] as const);
   return (
-    <div className="flex min-h-7 items-center gap-2.5 text-[13.5px] text-(--ui-ink) [animation:ui-fade_.25s_both]">
+    <div className="flex min-h-7 items-center gap-2.5 text-[13.5px] text-(--ui-ink) ui-enter">
       <Icon name={icon} size={15} className={cx("flex-none", tone)} />
       <span className="font-medium">{word}</span>
       {ms ? <span className="text-[12px] text-(--ui-ink-3) tabular-nums">{took(ms)}</span> : null}
@@ -998,7 +997,7 @@ function Foot() {
     <ActionBarPrimitive.Root
       hideWhenRunning
       autohide="not-last"
-      className="-ml-1.5 flex min-h-7 items-center gap-1 text-[12.5px] text-(--ui-ink-3) transition-opacity duration-200 data-floating:opacity-0 data-floating:group-hover/reply:opacity-100 [animation:ui-fade_.25s_both]"
+      className="-ml-1.5 flex min-h-7 items-center gap-1 text-[12.5px] text-(--ui-ink-3) transition-opacity duration-(--ui-motion-state) data-floating:opacity-0 data-floating:group-hover/reply:opacity-100 ui-enter"
     >
       <ActionBarPrimitive.Copy className={cx(ICON_BUTTON, "group/copy")} aria-label="Copy">
         <Icon name="copy" size={14} className="group-data-copied/copy:hidden" />
@@ -1026,7 +1025,7 @@ function Starting() {
   return (
     <div
       role="status"
-      className="flex items-center gap-2 text-[13.5px] text-(--ui-ink-2) [animation:ui-fade_.2s_1s_both]"
+      className="flex items-center gap-2 text-[13.5px] text-(--ui-ink-2) ui-enter [animation-delay:1s]"
     >
       <Ring />
       Starting Claude agent
@@ -1072,7 +1071,7 @@ function Composer({
     <ComposerPrimitive.Root
       ref={root}
       // was v116 `.cmp3`'s grey field (WA-1609, "cleaner"): the stack round it is the surface
-      className="relative grid rounded-[14px] transition-shadow duration-200 in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)]"
+      className="relative grid rounded-[14px] transition-shadow duration-(--ui-motion-state) in-data-dragging:shadow-[inset_0_0_0_2px_var(--ui-active)]"
     >
       <ComposerPrimitive.TriggerPopoverRoot>
         {commands?.length ? <SlashMenu commands={commands} /> : null}
@@ -1101,7 +1100,7 @@ function Composer({
               multiple
               aria-label="Add files"
               {...tipProps("Add files: or drop or paste them")}
-              className="grid size-8 flex-none place-items-center rounded-full text-(--ui-ink-2) transition-colors duration-150 hover:bg-(--ui-hover) hover:text-(--ui-ink) disabled:opacity-50"
+              className="grid size-8 flex-none place-items-center rounded-full text-(--ui-ink-2) transition-colors duration-(--ui-motion-state) hover:bg-(--ui-hover) hover:text-(--ui-ink) disabled:opacity-50"
             >
               <Icon name="attach" size={16} />
             </ComposerPrimitive.AddAttachment>
@@ -1111,7 +1110,7 @@ function Composer({
             <ComposerPrimitive.Send
               aria-label="Send when this reply ends"
               {...tipProps("Send when this reply ends", { keys: "Enter" })}
-              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink) [animation:ui-fade_.15s_both] hover:bg-(--ui-hover) disabled:hidden"
+              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-paper) text-(--ui-ink) [animation:ui-fade_var(--ui-motion-enter)_both] hover:bg-(--ui-hover) disabled:hidden"
             >
               <Icon name="arrowUp" size={16} />
             </ComposerPrimitive.Send>
@@ -1120,14 +1119,14 @@ function Composer({
             <ComposerPrimitive.Cancel
               aria-label="Stop"
               {...tipProps("Stop", { keys: "Esc" })}
-              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) [animation:ui-fade_.15s_both] hover:opacity-85"
+              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) [animation:ui-fade_var(--ui-motion-enter)_both] hover:opacity-85"
             >
               <span className="size-2.5 rounded-[2px] bg-current" />
             </ComposerPrimitive.Cancel>
           ) : (
             <ComposerPrimitive.Send
               aria-label="Send"
-              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) [animation:ui-fade_.15s_both] hover:opacity-85 disabled:bg-(--ui-fill) disabled:text-(--ui-ink-3)"
+              className="grid size-8 flex-none place-items-center rounded-full bg-(--ui-ink) text-(--ui-canvas) [animation:ui-fade_var(--ui-motion-enter)_both] hover:opacity-85 disabled:bg-(--ui-fill) disabled:text-(--ui-ink-3)"
             >
               <Icon name="arrowUp" size={16} />
             </ComposerPrimitive.Send>

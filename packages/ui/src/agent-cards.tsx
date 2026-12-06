@@ -89,7 +89,7 @@ export function LinkCard({ url, preview }: { url: URL; preview?: LinkPreview | u
     </>
   );
   const link =
-    "group max-w-[85%] rounded-[12px] bg-(--ui-paper) no-underline shadow-[inset_0_0_0_1px_var(--ui-hair)] transition-colors duration-150 hover:bg-(--ui-hover)";
+    "group max-w-[85%] rounded-[12px] bg-(--ui-paper) no-underline shadow-[inset_0_0_0_1px_var(--ui-hair)] transition-colors duration-(--ui-motion-state) hover:bg-(--ui-hover)";
   if (p.image)
     return (
       <a
@@ -101,7 +101,7 @@ export function LinkCard({ url, preview }: { url: URL; preview?: LinkPreview | u
         <Img
           src={p.image}
           alt=""
-          className="aspect-[1.91] w-full bg-(--ui-fill) object-cover [animation:ui-fade_.3s_both]"
+          className="aspect-[1.91] w-full bg-(--ui-fill) object-cover ui-enter"
         />
         <span className="grid gap-1 px-3.5 pt-2.5 pb-3 leading-tight">
           <span className="flex items-center gap-1.5 text-[12px] text-(--ui-ink-3)">
@@ -297,6 +297,8 @@ export function Choices(props: DataMessagePartProps<ChoicesData>) {
             </legend>
             {q.options.map((o, k) => {
               const on = chosen(o.label);
+              // a pick made here squishes once; answers read back from history don't
+              const now = on && (picks[q.question] ?? []).includes(o.label);
               return (
                 <button
                   key={o.label}
@@ -304,7 +306,8 @@ export function Choices(props: DataMessagePartProps<ChoicesData>) {
                   aria-pressed={on}
                   onClick={() => pick(q, o.label)}
                   className={cx(
-                    "group/opt flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-left transition-[background-color,color,box-shadow,transform] duration-150 enabled:active:scale-[.99]",
+                    "group/opt flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-left transition-[background-color,color,box-shadow,transform] duration-(--ui-motion-state) enabled:active:scale-(--ui-motion-press-scale)",
+                    now && "ui-confirm",
                     on
                       ? "bg-(--ui-fill) text-(--ui-ink) shadow-[inset_0_0_0_1.5px_var(--ui-ink-2)]"
                       : "bg-(--ui-paper) text-(--ui-ink) shadow-[inset_0_0_0_1px_var(--ui-hair),0_1px_2px_rgb(0_0_0/.04)] enabled:hover:shadow-[inset_0_0_0_1px_var(--ui-ink-3),0_1px_2px_rgb(0_0_0/.06)]",
@@ -332,7 +335,7 @@ export function Choices(props: DataMessagePartProps<ChoicesData>) {
                     <Icon
                       name="arrow"
                       size={15}
-                      className="flex-none transition-transform duration-150 group-enabled/opt:group-hover/opt:translate-x-0.5"
+                      className="flex-none transition-transform duration-(--ui-motion-state) group-enabled/opt:group-hover/opt:translate-x-0.5"
                     />
                   ) : null}
                 </button>
@@ -407,7 +410,7 @@ export function Compacted(props: DataMessagePartProps<CompactData>) {
         d.before ? `: ${tokens(d.before)} to ${tokens(d.after ?? 0)} tokens` : ""
       }`;
   return (
-    <p className="m-0 flex items-center gap-3 py-1 text-[12px] [animation:ui-fade_.2s_both]">
+    <p className="m-0 flex items-center gap-3 py-1 text-[12px] ui-enter">
       <span aria-hidden className="h-px flex-1 bg-(--ui-hair)" />
       <span
         className={cx("max-w-[80%] text-center", failed ? "text-(--ui-bad)" : "text-(--ui-ink-3)")}

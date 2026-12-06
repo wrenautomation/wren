@@ -25,7 +25,7 @@ import { Button, type ButtonTone } from "./controls.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
-import { EASE, FitHeight, SETTLE, Swap, useStill } from "./motion.js";
+import { EASE, FitHeight, MOTION, SETTLE, Swap, useStill } from "./motion.js";
 
 export { wordOf };
 
@@ -383,7 +383,7 @@ function ValueCard({ d, live }: { d: PeekChoiceData; live: boolean }) {
       aria-label={d.question}
       data-peek={d.id}
       className={cx(
-        "ui-arrive mt-2 rounded-(--ui-radius-panel) bg-(--ui-paper) p-3.5 transition-shadow duration-200",
+        "ui-arrive mt-2 rounded-(--ui-radius-panel) bg-(--ui-paper) p-3.5 transition-shadow duration-(--ui-motion-state)",
         blocks(d) && set
           ? "shadow-[inset_0_0_0_1px_var(--ui-live)]"
           : "shadow-[inset_0_0_0_1px_var(--ui-hair)]",
@@ -547,8 +547,9 @@ function BlankPop({ d, onFill }: { d: PeekBlankData; onFill: ((t: string) => voi
  */
 function Grow({ show, id, children }: { show: boolean; id: string; children: ReactNode }) {
   const still = useStill();
-  const room = still ? { duration: 0 } : { duration: 0.24, ease: EASE };
-  const ink = (delay: number) => (still ? { duration: 0 } : { duration: 0.2, ease: EASE, delay });
+  const room = still ? { duration: 0 } : { duration: MOTION.settle.ms / 1000, ease: EASE };
+  const ink = (delay: number) =>
+    still ? { duration: 0 } : { duration: MOTION.enter.ms / 1000, ease: EASE, delay };
   return (
     <AnimatePresence initial={false}>
       {show ? (
@@ -567,7 +568,9 @@ function Grow({ show, id, children }: { show: boolean; id: string; children: Rea
             filter: "blur(2px)",
             transition: {
               // content first, then the room shuts on SETTLE: an ease-out edge drops half its height in one frame
-              height: still ? { duration: 0 } : { duration: 0.24, ease: SETTLE, delay: 0.1 },
+              height: still
+                ? { duration: 0 }
+                : { duration: MOTION.settle.ms / 1000, ease: SETTLE, delay: 0.1 },
               opacity: ink(0),
               filter: ink(0),
             },
@@ -910,7 +913,7 @@ function DraftRows({
   onSet: ((id: string, value: PeekValue) => void) | null;
 }) {
   const still = useStill();
-  const t = still ? { duration: 0 } : { duration: 0.28, ease: EASE };
+  const t = still ? { duration: 0 } : { duration: MOTION.settle.ms / 1000, ease: EASE };
   return (
     <div className="grid">
       <AnimatePresence initial={false}>
@@ -1113,9 +1116,11 @@ function DockRows({
             height: 0,
             opacity: 0,
             marginBottom: 0,
-            transition: still ? { duration: 0 } : { duration: 0.24, ease: SETTLE },
+            transition: still
+              ? { duration: 0 }
+              : { duration: MOTION.settle.ms / 1000, ease: SETTLE },
           }}
-          transition={still ? { duration: 0 } : { duration: 0.24, ease: EASE }}
+          transition={still ? { duration: 0 } : { duration: MOTION.settle.ms / 1000, ease: EASE }}
           className="overflow-hidden"
         >
           <div
@@ -1157,12 +1162,12 @@ function Slide({ children, still }: { children: ReactNode; still: boolean }) {
         transition: still
           ? { duration: 0 }
           : {
-              opacity: { duration: 0.12, ease: EASE },
-              filter: { duration: 0.12, ease: EASE },
-              height: { duration: 0.24, ease: SETTLE, delay: 0.08 },
+              opacity: { duration: MOTION.exit.ms / 1000, ease: EASE },
+              filter: { duration: MOTION.exit.ms / 1000, ease: EASE },
+              height: { duration: MOTION.settle.ms / 1000, ease: SETTLE, delay: 0.08 },
             },
       }}
-      transition={still ? { duration: 0 } : { duration: 0.24, ease: EASE }}
+      transition={still ? { duration: 0 } : { duration: MOTION.settle.ms / 1000, ease: EASE }}
       className="overflow-hidden [&+&]:border-t [&+&]:border-(--ui-hair)"
     >
       <div className="px-3 py-2.5">{children}</div>

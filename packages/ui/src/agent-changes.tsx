@@ -94,7 +94,7 @@ function Line({ c, onUndo }: { c: AgentChange; onUndo: UndoChange }) {
           </span>
         ) : null}
         {no ? (
-          <span className="mt-1 w-fit rounded-[8px] bg-(--ui-warn-tint) px-2 py-1 text-[12.5px] text-(--ui-warn-ink) [animation:ui-fade_.15s_both]">
+          <span className="mt-1 w-fit rounded-[8px] bg-(--ui-warn-tint) px-2 py-1 text-[12.5px] text-(--ui-warn-ink) ui-enter">
             {no}
           </span>
         ) : null}

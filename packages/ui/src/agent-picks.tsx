@@ -44,7 +44,7 @@ export function AgentPick({
         {...pop.trigger}
         aria-label={`${label}: ${on?.label ?? value}`}
         className={cn(
-          "inline-flex h-8 pointer-coarse:h-11 min-w-0 flex-none items-center gap-1 rounded-full border-0 bg-transparent px-2 text-[12.5px] text-(--ui-ink-2) transition-colors duration-150 hover:bg-(--ui-fill) hover:text-(--ui-ink) data-popup-open:bg-(--ui-wash) data-popup-open:text-(--ui-active)",
+          "inline-flex h-8 pointer-coarse:h-11 min-w-0 flex-none items-center gap-1 rounded-full border-0 bg-transparent px-2 text-[12.5px] text-(--ui-ink-2) transition-colors duration-(--ui-motion-state) hover:bg-(--ui-fill) hover:text-(--ui-ink) data-popup-open:bg-(--ui-wash) data-popup-open:text-(--ui-active)",
           on?.warn && "text-(--ui-warn-ink)",
         )}
       >
@@ -195,7 +195,7 @@ function ContextMenu({
         data-part=""
         aria-label={`Context: ${text}`}
         className={cn(
-          "-mx-1 inline-flex h-6 pointer-coarse:h-9 items-center whitespace-nowrap rounded-md border-0 bg-transparent px-1 text-[12px] tabular-nums transition-colors duration-150 hover:bg-(--ui-fill) data-popup-open:bg-(--ui-wash)",
+          "-mx-1 inline-flex h-6 pointer-coarse:h-9 items-center whitespace-nowrap rounded-md border-0 bg-transparent px-1 text-[12px] tabular-nums transition-colors duration-(--ui-motion-state) hover:bg-(--ui-fill) data-popup-open:bg-(--ui-wash)",
           cls ?? "text-(--ui-ink-3)",
         )}
       >
@@ -312,7 +312,7 @@ function TaskChip({
   return (
     <li
       className={cn(
-        "flex min-h-8 max-w-full items-center gap-2 rounded-[10px] bg-(--ui-wash) py-1 pr-1 pl-2.5 text-[12.5px] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-active)_18%,transparent)] transition-shadow duration-200 [animation:ui-fade_.2s_both]",
+        "flex min-h-8 max-w-full items-center gap-2 rounded-[10px] bg-(--ui-wash) py-1 pr-1 pl-2.5 text-[12.5px] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ui-active)_18%,transparent)] transition-shadow duration-(--ui-motion-state) ui-enter",
         shown && "shadow-[inset_0_0_0_1px_var(--ui-active)]",
       )}
     >
@@ -542,7 +542,7 @@ export function SlashMenu({ commands }: { commands: readonly AgentCommand[] }) {
       matcher={atStart}
       adapter={adapter}
       aria-label="Commands"
-      className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto overscroll-contain rounded-(--ui-radius-sheet) bg-(--ui-paper) p-1 shadow-(--ui-float) [animation:ui-fade_.1s_both]"
+      className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto overscroll-contain rounded-(--ui-radius-sheet) bg-(--ui-paper) p-1 shadow-(--ui-float) ui-enter"
     >
       <ComposerPrimitive.TriggerPopover.Directive formatter={PLAIN} />
       <ComposerPrimitive.TriggerPopoverItems>
