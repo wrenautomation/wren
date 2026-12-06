@@ -10,7 +10,6 @@ import { desc, eq, inArray } from "drizzle-orm";
 import type { DraftCheck } from "./check.js";
 import type { DraftResult } from "./draft.js";
 import { addIdea, type IdeaMark } from "./ideas.js";
-import { PLATFORM_SPECS } from "./platforms.js";
 import { draftVersion } from "./review.js";
 import { type ContentIdea, contentDrafts, contentIdeas, type IdeaSource } from "./schema.js";
 import { withSubreddit } from "./subreddit.js";
@@ -42,7 +41,7 @@ export async function writeOwn(
     source?: IdeaSource;
     /** What it's about (`video:<id>`): the idea's ref hangs it there. */
     from?: string | null;
-    /** The file a platform that needs one posts (TikTok's video): on the idea and each draft. */
+    /** The post's own file (TikTok's video, X's first video): on the idea and each draft. */
     media?: Media | null;
     /** A time to post: approving keeps it while it is ahead and free (else the next slot). */
     at?: Date | null;
@@ -79,7 +78,7 @@ export async function writeOwn(
         text: v.text,
         title: v.title,
         ...(o.at ? { scheduledFor: o.at } : {}),
-        ...(PLATFORM_SPECS[platform].needsMedia && o.media ? { media: o.media } : {}),
+        ...(o.media ? { media: o.media } : {}),
         ...(v.extra || platform === "reddit"
           ? { extra: await withSubreddit(db, platform, v.extra, new Date()) }
           : {}),

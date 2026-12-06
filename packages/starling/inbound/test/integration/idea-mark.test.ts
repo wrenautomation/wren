@@ -35,6 +35,17 @@ describe("an idea's line and angle", () => {
     expect(idea).toMatchObject({ line: null, angle: null });
   });
 
+  it("put the file on every draft, not only a video platform's", async () => {
+    const media = { kind: "video" as const, source: "s3://m/a.mp4" };
+    const { results } = await writeOwn(pg.db, {
+      text: "A film.",
+      platforms: ["x"],
+      by: null,
+      media,
+    });
+    expect(results[0]).toMatchObject({ ok: true, draft: { media } });
+  });
+
   it("refuse an angle off the list", async () => {
     const err = await pg.db
       .execute(sql`insert into content_ideas (text, source, angle) values ('x', 'cli', 'Rant')`)
