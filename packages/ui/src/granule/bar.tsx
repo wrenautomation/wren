@@ -111,6 +111,7 @@ export function GranuleBar({ at = { left: GAP, bottom: GAP } }: { at?: Spot }) {
           />
         </Handle>
         <div className="px-3 pb-2">
+          {/* edit-ok: filter box */}
           <input
             type="search"
             value={find}
@@ -156,7 +157,7 @@ export function GranuleBar({ at = { left: GAP, bottom: GAP } }: { at?: Spot }) {
         aria-expanded={open}
         aria-label={open ? "Close Granule" : "Open Granule"}
         onClick={() => toggle(!open)}
-        className="ui-press grid size-9 place-items-center rounded-full bg-(--ui-glass) text-(--ui-ink-2) shadow-(--ui-shadow) backdrop-blur-md transition-colors duration-(--ui-motion-state) hover:text-(--ui-ink) aria-expanded:text-(--ui-accent)"
+        className="ui-press grid size-9 place-items-center rounded-full bg-(--ui-glass) text-(--ui-ink-2) shadow-(--ui-shadow) backdrop-blur-md transition-colors duration-(--ui-motion-state) hover:text-(--ui-ink) aria-expanded:text-(--ui-active)"
       >
         <Icon name="sliders" size={16} />
       </button>
