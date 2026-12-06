@@ -18,7 +18,7 @@ export const LEAVE = [0.32, 0.72, 0, 1] as const;
 /** A room that opens or shuts round content that is already in or out: in-out, so its edge never jumps a frame. */
 export const SETTLE = [0.65, 0, 0.35, 1] as const;
 /** `--ui-expo`: a move or size change that settles (Agentation, design-palette D6). */
-export const EXPO = [0.19, 1, 0.22, 1] as const;
+const EXPO = [0.19, 1, 0.22, 1] as const;
 /** `--ui-back`: a popup that lands with a short overshoot (Agentation). */
 export const BACK = [0.34, 1.56, 0.64, 1] as const;
 /** A size or place change: 0.3 s on the spring. */
