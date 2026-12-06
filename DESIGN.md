@@ -263,9 +263,9 @@ Source: `packages/ui/src/tailwind.css` (`--ui-radius`, `@theme` radius scale), `
 - **Sheet** `--ui-radius-sheet` = min(3 x radius, radius + 8 px) = 16 px: the window, dialogs, record panel, bottom sheets, popovers.
 - **Mark** `--ui-radius` / 4 = 2 px: a call's word inside a sentence (`.ui-mark`). It is a highlight on text, not a control.
 - Dots, step marks, the sheet grabber and the phone tab capsule stay fully round.
-- A look that sets `--ui-radius` re-derives all three.
+- A look that sets `--ui-radius` re-derives all four.
 
-**The Three Corners Rule.** A part takes `--ui-radius`, `--ui-radius-panel` or `--ui-radius-sheet`, or full round for a dot. It never writes its own corner size. The leaf corners and the sweep were retired on 11-28 (`designs/2026-11-26-raycast-light.md`, D4c).
+**The Three Corners Rule.** A part takes `--ui-radius`, `--ui-radius-panel` or `--ui-radius-sheet`, or full round for a dot. The one exception is the mark: a word in a sentence takes `--ui-radius` / 4. A part never writes its own corner size. The leaf corners and the sweep were retired on 11-28 (`designs/2026-11-26-raycast-light.md`, D4c).
 
 ## Components
 

@@ -31,6 +31,7 @@ All in ~/Pictures/ui-proof/wren/peeks-in-sentence/, each at 390 and 1280, light 
 | Log copies: picked, applied, too late, never landed; read-only popover | log-copies-*, log-copies-popsort-* |
 | Live flows mid-turn and at the end | flow-export-at{12400,18600,26000}-*, flow-emails-at{5600,14400,15400,24000}-*, flow-review-at10200-*, flow-name-check-at4000-* |
 | "Picked for you" with the `agent` mark | icon-{light,dark}.png |
+| Work group (agent-steps in the thread): open, running, failed | work-{steps,running,failed}-* |
 
 ## Transitions
 
@@ -40,7 +41,11 @@ Filmed (Playwright recordVideo, FlowExport) and read frame by frame:
 
 ## Checks
 
-box-fit: 0 findings over 76 shots. tells: 0 FAIL, 0 WARN on the new UI words and fixture sentences. `peers check ui`: pass. Story tests (agent-peeks): 10/10. corners ratchet: agent-peeks 5 to 0, agent-steps 5 to 3; the stack and the dock use `--ui-radius-panel`; the mark corner is `--ui-radius` / 4.
+- box-fit: 0 findings over 88 shots (76 peek states, 12 work group).
+- Writing tells (`writing-tells/checks/tells.sh`): 0 FAIL, 0 WARN on the new UI words and fixture sentences.
+- UI tells (`ui-design/checks/tells.mjs`) on the 8 changed files: 0 findings on changed lines. 33 FAIL on old lines (token-block colour literals, sonner and segment width transitions, `.ui-act` opacity); not in this diff.
+- `peers check ui`: pass. Story tests: agent-peeks 10/10, agent-thread 22/22 (it renders agent-steps; agent-steps has no story file).
+- Corners ratchet: agent-peeks 5 to 0, agent-steps 5 to 3. The stack and the dock use `--ui-radius-panel`. The mark corner is `--ui-radius` / 4; DESIGN.md names it as the one exception to the Three Corners Rule. The ratchet regex passes it because it skips `calc()`.
 
 ## Review
 
