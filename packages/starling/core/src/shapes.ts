@@ -141,7 +141,7 @@ const file = (
     ...ui,
   },
 });
-/** Several files on one field, in order: X's images. `max` is how many. */
+/** Several files on one field, in order: X's attachments. `max` is how many. */
 const files = (
   label: string,
   accept: readonly string[],
@@ -232,7 +232,7 @@ type SchemaOf<F extends Fields> = z.ZodObject<{ [K in keyof F]: F[K]["zod"] }>;
 
 /** Rules across a shape's fields, past each field's own. */
 interface ShapeRules {
-  /** Why fields that each pass can't go together (an X poll with images); the schema refuses it. */
+  /** Why fields that each pass can't go together (an X poll with attachments); the schema refuses it. */
   broken?: (v: Record<string, unknown>) => string | null;
   /** What's still to pick before the yes, past the required fields. */
   missing?: (v: Record<string, unknown>) => string[];
@@ -552,8 +552,8 @@ const tiktok = shape(
 );
 
 const POST_ID = /^\d{1,19}$/;
-/** X: four images a post, a poll choice 25 characters. */
-const X_IMAGES_MAX = 4;
+/** X: four images or videos a post, a poll choice 25 characters. */
+const X_MEDIA_MAX = 4;
 const X_POLL_OPTION_MAX = 25;
 const x = shape(
   {
@@ -576,9 +576,15 @@ const x = shape(
     ),
     replyTo: line("Reply to", 19, { hint: "A post id" }, POST_ID),
     quote: line("Quote", 19, { hint: "A post id" }, POST_ID),
-    images: files("Images", ["image/jpeg", "image/png"], 2 * MB, X_IMAGES_MAX, {
-      hint: `JPEG or PNG, up to ${X_IMAGES_MAX} with the post's own file, 2 MB each`,
-    }),
+    attachments: files(
+      "Attachments",
+      ["image/jpeg", "image/png", "video/mp4"],
+      512 * MB,
+      X_MEDIA_MAX,
+      {
+        hint: `JPEG, PNG or MP4, up to ${X_MEDIA_MAX} with the post's own file`,
+      },
+    ),
     poll: {
       zod: z
         .array(
@@ -596,7 +602,7 @@ const x = shape(
         input: "list" as const,
         status: "sent" as const,
         max: 4,
-        hint: `2 to 4 choices, ${X_POLL_OPTION_MAX} characters each. No images with a poll.`,
+        hint: `2 to 4 choices, ${X_POLL_OPTION_MAX} characters each. No attachments with a poll.`,
       },
     },
     pollMinutes: {
@@ -617,8 +623,8 @@ const x = shape(
   },
   {
     broken: (v) =>
-      v.poll && Array.isArray(v.images) && v.images.length
-        ? "A post on X takes a poll or images, not both"
+      v.poll && Array.isArray(v.attachments) && v.attachments.length
+        ? "A post on X takes a poll or attachments, not both"
         : null,
   },
 );
@@ -758,8 +764,8 @@ export function patchFields(
 }
 
 /**
- * Why the fields can't go with the post's own file, or null: on X a poll takes no file, a video
- * goes alone, and images run to four with the file counted.
+ * Why the fields can't go with the post's own file, or null: on X a poll takes no file, and
+ * images and videos run to four with the file counted.
  */
 export function mediaUnfit(
   platform: Platform,
@@ -767,11 +773,10 @@ export function mediaUnfit(
   media: Pick<Media, "kind"> | null | undefined,
 ): string | null {
   if (platform !== "x") return null;
-  const images = Array.isArray(extra?.images) ? extra.images.length : 0;
+  const attached = Array.isArray(extra?.attachments) ? extra.attachments.length : 0;
   if (media && Array.isArray(extra?.poll)) return "A post on X takes a poll or a file, not both";
-  if (media?.kind === "video" && images) return "A video on X goes alone, with no images";
-  if (images + (media ? 1 : 0) > X_IMAGES_MAX)
-    return `X takes up to ${X_IMAGES_MAX} images with the post's own file`;
+  if (attached + (media ? 1 : 0) > X_MEDIA_MAX)
+    return `X takes up to ${X_MEDIA_MAX} files with the post's own file`;
   return null;
 }
 
@@ -814,7 +819,7 @@ export function coerceField(platform: Platform, key: string, raw: string): unkno
     throw new ShapeError(`${f.label}: on or off`);
   }
   if (f.input === "number") return Number(v);
-  if (f.input === "list")
+  if (f.input === "list" || f.input === "files")
     return v
       .split(",")
       .map((s) => s.trim())

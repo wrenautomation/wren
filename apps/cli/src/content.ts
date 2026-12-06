@@ -445,7 +445,17 @@ export function registerContent(program: Command, withDb: WithDb, settings: Sett
         const eq = pair.indexOf("=");
         if (eq <= 0) throw new Error(`expected key=value, got ${pair}`);
         const key = pair.slice(0, eq).trim();
-        patch[key] = coerceField(draft.platform, key, pair.slice(eq + 1));
+        const value = coerceField(draft.platform, key, pair.slice(eq + 1));
+        // laptop files go to the media store: the worker can't read this disk
+        patch[key] = Array.isArray(value)
+          ? await Promise.all(
+              value.map(async (v) =>
+                typeof v === "string" && v.startsWith("/")
+                  ? (await mediaOf({ media: v }, settings.mediaBucket))?.source
+                  : v,
+              ),
+            )
+          : value;
       }
       printDraftRow(await withDb((db) => setFields(db, id, patch, { by: "cli" })));
     });

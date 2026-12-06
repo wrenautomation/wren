@@ -1,6 +1,6 @@
 /**
  * X as a `ContentChannel`, over autobrowse's `x` site in API v2's shape.
- * Publish = media uploads (the post's file, then up to four images; or a poll) then
+ * Publish = media uploads (the post's file, then up to four images or videos; or a poll) then
  * `POST /2/tweets`; list = the account's own posts; metrics = the post's
  * `public_metrics`; comments = replies found by search (a paid tier on X's
  * side; an empty page when the tier refuses); reply = a post in reply.
@@ -186,11 +186,11 @@ export function xContent(sites: SiteClient, o: XContentOptions = {}): ContentCha
     async publish(post: Post): Promise<Published> {
       const body: Record<string, unknown> = { text: post.text };
       const f = fieldsOf("x", post.extra);
-      // Said before anything uploads: a poll with a file, a video with images, five images.
+      // Said before anything uploads: a poll with a file, five files.
       const clash = mediaUnfit("x", post.extra, post.media);
       if (clash) throw new ShapeError(`x: ${clash}`);
-      // The post's own file first, then the field's images, in order; on a thread, the first post.
-      const sources = [...(post.media ? [post.media.source] : []), ...(f.images ?? [])];
+      // The post's own file first, then the attachments, in order; on a thread, the first post.
+      const sources = [...(post.media ? [post.media.source] : []), ...(f.attachments ?? [])];
       const ids: string[] = [];
       for (const source of sources) {
         const up = await sites.call<{ data?: { id?: string } }>("x", "POST", "/2/media/upload", {

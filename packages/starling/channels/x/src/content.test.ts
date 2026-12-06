@@ -77,7 +77,7 @@ describe("x content channel", () => {
     ]);
   });
 
-  it("posts the file and the field's images in order, or a poll; refuses both before uploading", async () => {
+  it("posts the file and the attachments in order, or a poll; refuses both before uploading", async () => {
     let n = 0;
     const { sites, calls } = fakeSites({
       "GET /2/users/me": () => ({ data: { id: "u1", username: "wren" } }),
@@ -87,8 +87,8 @@ describe("x content channel", () => {
     const ch = xContent(sites, { now });
     await ch.publish({
       text: "three",
-      media: { kind: "image", source: "/data/a.jpg" },
-      extra: { images: ["/data/b.jpg", "/data/c.png"] },
+      media: { kind: "video", source: "/data/a.mp4" },
+      extra: { attachments: ["/data/b.mp4", "/data/c.png"] },
     });
     await ch.publish({ text: "pick", extra: { poll: ["Yes", "No"], pollMinutes: 60 } });
     const tweets = calls.filter(([m, p]) => m === "POST" && p === "/2/tweets").map((c) => c[2]);
@@ -107,13 +107,13 @@ describe("x content channel", () => {
       }),
     ).rejects.toThrow(/poll or a file/);
     await expect(
-      ch.publish({ text: "x", extra: { poll: ["Yes", "No"], images: ["/data/b.jpg"] } }),
-    ).rejects.toThrow(/poll or images/);
+      ch.publish({ text: "x", extra: { poll: ["Yes", "No"], attachments: ["/data/b.jpg"] } }),
+    ).rejects.toThrow(/poll or attachments/);
     await expect(
       ch.publish({
         text: "x",
         media: { kind: "image", source: "/data/a.jpg" },
-        extra: { images: ["/1.jpg", "/2.jpg", "/3.jpg", "/4.jpg"] },
+        extra: { attachments: ["/1.jpg", "/2.jpg", "/3.jpg", "/4.jpg"] },
       }),
     ).rejects.toThrow(/up to 4/);
     expect(calls.length).toBe(before);

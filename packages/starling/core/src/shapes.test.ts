@@ -107,18 +107,22 @@ describe("post shapes", () => {
     expect(carousel).toContain("slides");
     expect(carousel).not.toContain("cover");
   });
-  it("X takes up to four images or a poll, and says which clash with the post's file", () => {
-    expect(fieldsOf("x", { images: ["s3://m/a.jpg"], pollMinutes: 30 }).images).toEqual([
-      "s3://m/a.jpg",
+  it("X takes up to four images or videos or a poll, and says which clash with the post's file", () => {
+    expect(fieldsOf("x", { attachments: ["s3://m/a.mp4"], pollMinutes: 30 }).attachments).toEqual([
+      "s3://m/a.mp4",
     ]);
-    expect(() => fieldsOf("x", { poll: ["a", "b"], images: ["s3://m/a.jpg"] })).toThrow(
-      /poll or images/,
+    expect(() => fieldsOf("x", { poll: ["a", "b"], attachments: ["s3://m/a.jpg"] })).toThrow(
+      /poll or attachments/,
     );
     expect(() => fieldsOf("x", { poll: ["only one"] })).toThrow(/2 to 4/);
     expect(() => fieldsOf("x", { pollMinutes: 2 })).toThrow(/5 minutes/);
-    expect(mediaUnfit("x", { images: ["/a.jpg"] }, { kind: "video" })).toMatch(/goes alone/);
+    expect(
+      mediaUnfit("x", { attachments: ["/b.mp4", "/c.mp4", "/d.mp4"] }, { kind: "video" }),
+    ).toBeNull();
+    expect(mediaUnfit("x", { attachments: ["/a", "/b", "/c", "/d"] }, { kind: "video" })).toMatch(
+      /up to 4/,
+    );
     expect(mediaUnfit("x", { poll: ["a", "b"] }, { kind: "image" })).toMatch(/poll or a file/);
-    expect(mediaUnfit("x", { images: ["/a", "/b", "/c"] }, { kind: "image" })).toBeNull();
     expect(mediaUnfit("linkedin", { poll: ["a", "b"] }, { kind: "image" })).toBeNull();
   });
 });
