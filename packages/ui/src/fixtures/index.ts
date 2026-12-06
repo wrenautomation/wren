@@ -17,11 +17,13 @@ export { LOOP_EDGES, RIBBON_EDGES, RIBBON_NODES, wideGraph } from "./graph.js";
 export { answer, fails, pending } from "./load.js";
 export {
   EMPTY_FRAME,
+  FILMS,
   FLOWS,
   type Flow,
   type FlowFrame,
   PEEK_CHOICE,
   TURN_ALL,
+  TURN_LAYOUTS,
   TURN_WORST,
 } from "./peeks.js";
 export { pageOf } from "./records.js";

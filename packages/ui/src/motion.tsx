@@ -4,7 +4,7 @@
  * Source: designs/2026-10-20-design-language/design-language.src.html, `--spring`, `--ease`.
  */
 import { AnimatePresence, type MotionProps, motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { type BusySize, Ring } from "./busy.js";
 import { cx } from "./format.js";
 
@@ -14,6 +14,8 @@ export const SPRING = [0.2, 0.9, 0.25, 1.12] as const;
 export const EASE = [0.16, 1, 0.3, 1] as const;
 /** Things that leave: ease-out, quicker than they came (Vaul's drawer curve); ease-in reads as lag. */
 export const LEAVE = [0.32, 0.72, 0, 1] as const;
+/** A room that opens or shuts round content that is already in or out: in-out, so its edge never jumps a frame. */
+export const SETTLE = [0.65, 0, 0.35, 1] as const;
 /** A size or place change: 0.3 s on the spring. */
 export const MOVE = { duration: 0.3, ease: SPRING };
 /** A fade: 0.2 s. */
@@ -107,6 +109,36 @@ export function Appear({
         </Tag>
       ) : null}
     </AnimatePresence>
+  );
+}
+
+/**
+ * A box whose height eases to its content's: text that rewraps (a word swapped for a shorter one)
+ * moves what is below it, never jumps it. First paint is plain `auto`; only later changes ease.
+ */
+export function FitHeight({ children, className }: { children: ReactNode; className?: string }) {
+  const still = useStill();
+  const inner = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState<number | "auto">("auto");
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => e && setH(e.borderBoxSize[0]?.blockSize ?? "auto"));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <motion.div
+      initial={false}
+      animate={{ height: h }}
+      transition={still ? { duration: 0 } : { duration: s(MOTION.settle.ms), ease: SETTLE }}
+      // clip, with room for underlines and focus rings past the edge
+      className="overflow-clip [overflow-clip-margin:6px]"
+    >
+      <div ref={inner} className={className}>
+        {children}
+      </div>
+    </motion.div>
   );
 }
 

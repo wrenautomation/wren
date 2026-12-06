@@ -664,6 +664,133 @@ const user = (id: string, text: string): AgentMessage => ({
   parts: [{ type: "text", text }],
 });
 
+/** The win-back turn's plan: every part once (TURN_ALL, the Win-back film). */
+const WINBACK: PeekPlanData = {
+  goal: "Win-back drafts for the lapsed patients list.",
+  say: "I'll draft {count} for patients not seen in {since}, each with {fups}, in a {tone} tone with {fields}. I'll {dupes} and queue the first send for {day}. Each draft is built around {offer}.",
+  items: [
+    {
+      kind: "choice",
+      id: "count",
+      question: "How many drafts",
+      options: [],
+      schema: {
+        type: "integer",
+        minimum: 0,
+        maximum: 2_000,
+        multipleOf: 50,
+        "x-unit": "drafts",
+        "x-all": "every patient",
+      },
+      value: 500,
+      state: "picked",
+      why: "A first batch you can read through. The rest follow once you like these.",
+    },
+    {
+      kind: "choice",
+      id: "since",
+      question: "Last seen more than",
+      options: [
+        { label: "3 months" },
+        { label: "6 months" },
+        { label: "a year", hint: "Most lapsed patients" },
+        { label: "2 years" },
+        { label: "5 years", hint: "Low reply rate" },
+      ],
+      value: "a year",
+      state: "picked",
+      why: "Past a year most patients have not booked anywhere else yet.",
+    },
+    {
+      kind: "choice",
+      id: "fups",
+      question: "Follow-ups",
+      options: [],
+      schema: { type: "integer", minimum: 0, maximum: 4, "x-unit": "follow-ups" },
+      value: 2,
+      state: "set",
+    },
+    {
+      kind: "choice",
+      id: "tone",
+      question: "Tone",
+      options: [{ label: "warm" }, { label: "plain" }, { label: "short" }],
+      value: "warm",
+      state: "picked",
+      why: "Matches the clinic's last newsletter.",
+    },
+    {
+      kind: "choice",
+      id: "fields",
+      question: "Merge fields",
+      options: [
+        { label: "First name" },
+        { label: "Last visit" },
+        { label: "Dentist" },
+        { label: "City" },
+      ],
+      schema: { type: "array" },
+      value: ["First name", "Last visit"],
+      state: "picked",
+      why: "Dentist is blank on 30% of rows.",
+    },
+    {
+      kind: "choice",
+      id: "dupes",
+      question: "Duplicate addresses",
+      options: [],
+      schema: {
+        type: "boolean",
+        "x-words": ["skip duplicate addresses", "keep duplicate addresses"],
+      },
+      value: true,
+      state: "applied",
+      redo: "Dropped 86 rows that share an address.",
+    },
+    {
+      kind: "choice",
+      id: "day",
+      question: "First send",
+      options: [],
+      schema: { type: "string", format: "date", "x-from": "2026-12-07" },
+      value: "2026-12-11",
+      state: "picked",
+      why: "Fridays had the most replies on the last batch.",
+    },
+    {
+      kind: "blank",
+      id: "offer",
+      question: "The offer",
+      slot: "which offer",
+      hint: "For example, a cleaning at a set price",
+      note: "I draft around it and put it in when you say.",
+    },
+  ],
+};
+
+/** The call the agent waits on: in the box (D3). */
+const INBOX: PeekChoiceData = {
+  id: "inbox",
+  question: "Which inbox sends?",
+  say: "I'll send from {}.",
+  options: [
+    { label: "hello@", hint: "Warmed, 40 a day" },
+    { label: "frontdesk@", hint: "Warmed, 25 a day" },
+    { label: "dr.lee@", hint: "New, not warmed" },
+  ],
+  value: "hello@",
+  waits: true,
+  state: "open",
+  why: "The most warmed inbox. I stop here: a send goes out as a person.",
+};
+
+/** Page wireframes for layout calls, top to bottom. */
+const LAYOUTS = {
+  centered: [["nav"], ["hero"], ["image", "image", "image"], ["footer"]],
+  split: [["nav"], ["hero", "image"], ["text", "text"], ["footer"]],
+  gallery: [["nav"], ["image", "image"], ["image", "image"], ["form"], ["footer"]],
+} as const;
+
 /**
  * One whole live turn with every part (designs/2026-12-06-agent-chat-tune.md): a range, a stepper,
  * chips, a list, pick-any, a switch, days, a blank, and a call that waits. Days count from a fixed
@@ -677,123 +804,52 @@ export const TURN_ALL: AgentMessage[] = [
     state: "live",
     parts: [
       ran("t1", "wren crm status --list lapsed", "Read the list", "2,140 patients"),
-      plan("p1", {
-        goal: "Win-back drafts for the lapsed patients list.",
-        say: "I'll draft {count} for patients not seen in {since}, each with {fups}, in a {tone} tone with {fields}. I'll {dupes} and queue the first send for {day}. Each draft is built around {offer}.",
+      plan("p1", WINBACK),
+      choice(INBOX),
+    ],
+  },
+];
+
+/** One layout call per state: picked with its reason, yours pending, applied, open (LayoutStates). */
+export const TURN_LAYOUTS: AgentMessage[] = [
+  user("u1", "Make me a quick website for my pottery studio."),
+  {
+    id: "a1",
+    role: "assistant",
+    state: "live",
+    parts: (
+      [
+        ["picked", "centered hero", "Your photos are the strongest thing you have, so they lead."],
+        ["pending", "split hero", undefined],
+        ["applied", "gallery first", undefined],
+        [
+          "open",
+          "centered hero",
+          "Say which one and I build it; until then I go on with the copy.",
+        ],
+      ] as const
+    ).map(([state, value, why], i) =>
+      plan(`p${i}`, {
+        goal: "A one-page site.",
+        say: `${state}: a {layout${i}} layout.`,
         items: [
           {
             kind: "choice",
-            id: "count",
-            question: "How many drafts",
-            options: [],
-            schema: {
-              type: "integer",
-              minimum: 0,
-              maximum: 2_000,
-              multipleOf: 50,
-              "x-unit": "drafts",
-              "x-all": "every patient",
-            },
-            value: 500,
-            state: "picked",
-            why: "A first batch you can read through. The rest follow once you like these.",
-          },
-          {
-            kind: "choice",
-            id: "since",
-            question: "Last seen more than",
+            id: `layout${i}`,
+            question: "Layout",
             options: [
-              { label: "3 months" },
-              { label: "6 months" },
-              { label: "a year", hint: "Most lapsed patients" },
-              { label: "2 years" },
-              { label: "5 years", hint: "Low reply rate" },
+              { label: "centered hero", wire: LAYOUTS.centered },
+              { label: "split hero", wire: LAYOUTS.split },
+              { label: "gallery first", wire: LAYOUTS.gallery },
             ],
-            value: "a year",
-            state: "picked",
-            why: "Past a year most patients have not booked anywhere else yet.",
-          },
-          {
-            kind: "choice",
-            id: "fups",
-            question: "Follow-ups",
-            options: [],
-            schema: { type: "integer", minimum: 0, maximum: 4, "x-unit": "follow-ups" },
-            value: 2,
-            state: "set",
-          },
-          {
-            kind: "choice",
-            id: "tone",
-            question: "Tone",
-            options: [{ label: "warm" }, { label: "plain" }, { label: "short" }],
-            value: "warm",
-            state: "picked",
-            why: "Matches the clinic's last newsletter.",
-          },
-          {
-            kind: "choice",
-            id: "fields",
-            question: "Merge fields",
-            options: [
-              { label: "First name" },
-              { label: "Last visit" },
-              { label: "Dentist" },
-              { label: "City" },
-            ],
-            schema: { type: "array" },
-            value: ["First name", "Last visit"],
-            state: "picked",
-            why: "Dentist is blank on 30% of rows.",
-          },
-          {
-            kind: "choice",
-            id: "dupes",
-            question: "Duplicate addresses",
-            options: [],
-            schema: {
-              type: "boolean",
-              "x-words": ["skip duplicate addresses", "keep duplicate addresses"],
-            },
-            value: true,
-            state: "applied",
-            redo: "Dropped 86 rows that share an address.",
-          },
-          {
-            kind: "choice",
-            id: "day",
-            question: "First send",
-            options: [],
-            schema: { type: "string", format: "date", "x-from": "2026-12-07" },
-            value: "2026-12-11",
-            state: "picked",
-            why: "Fridays had the most replies on the last batch.",
-          },
-          {
-            kind: "blank",
-            id: "offer",
-            question: "The offer",
-            slot: "which offer",
-            hint: "For example, a cleaning at a set price",
-            note: "I draft around it and put it in when you say.",
+            value,
+            state,
+            card: true,
+            ...(why ? { why } : {}),
           },
         ],
       }),
-      choice({
-        id: "inbox",
-        question: "Which inbox sends?",
-        say: "I'll send from {}.",
-        options: [
-          { label: "hello@", hint: "Warmed, 40 a day" },
-          { label: "frontdesk@", hint: "Warmed, 25 a day" },
-          { label: "dr.lee@", hint: "New, not warmed" },
-        ],
-        value: "hello@",
-        waits: true,
-        state: "open",
-        why: "The most warmed inbox. I stop here: a send goes out as a person.",
-      }),
-    ],
+    ),
   },
 ];
 
@@ -888,6 +944,24 @@ export const TURN_WORST: AgentMessage[] = [
             value: false,
             state: "missed",
           },
+          {
+            kind: "choice",
+            id: "page",
+            question: "The landing page each note links to, and how its sections are laid out",
+            card: true,
+            options: [
+              { label: "centered hero", wire: LAYOUTS.centered },
+              {
+                label: "a full-bleed photo carousel with the booking form pinned under it",
+                wire: LAYOUTS.gallery,
+              },
+              { label: "split hero", wire: LAYOUTS.split },
+              { label: "Ünïcödé-länding-päge-wïth-nö-späcës-at-äll", wire: LAYOUTS.centered },
+            ],
+            value: "split hero",
+            state: "open",
+            why: "A page per account would take 1,000,000 builds; one shared page with the account's name in the hero takes one, and nothing in the notes needs more.",
+          },
         ],
       }),
       choice({
@@ -908,3 +982,154 @@ export const TURN_WORST: AgentMessage[] = [
     ],
   },
 ];
+
+/** Film: a quick site. The layout call shows its options as wireframes, in a card in the turn (D2). */
+const SITE: Flow = {
+  title: "A quick website",
+  length: 23_000,
+  captions: [],
+  redo: {
+    layout: "Rebuilt the hero as a split: photo on the right.",
+    tone: "Swapped the palette for plain greys.",
+  },
+  today: {
+    tally: [],
+    beats: [
+      { at: 400, type: "Make me a quick website for my pottery studio.", ms: 1_800 },
+      { at: 2_600, do: send },
+    ],
+  },
+  peeks: {
+    tally: [],
+    beats: [
+      { at: 400, type: "Make me a quick website for my pottery studio.", ms: 1_800 },
+      { at: 2_600, do: send },
+      {
+        at: 3_600,
+        do: add(ran("t1", "ls studio/", "Read the studio folder", "12 photos, prices.txt")),
+      },
+      {
+        at: 5_000,
+        do: add(
+          plan("p1", {
+            goal: "A one-page site for the pottery studio.",
+            say: "I'll build a one-page site in a {layout} layout with {sections}, in {tone} colours.",
+            items: [
+              {
+                kind: "choice",
+                id: "layout",
+                question: "Layout",
+                options: [
+                  { label: "centered hero", wire: LAYOUTS.centered },
+                  { label: "split hero", wire: LAYOUTS.split },
+                  { label: "gallery first", wire: LAYOUTS.gallery },
+                ],
+                value: "centered hero",
+                state: "picked",
+                card: true,
+                why: "Your photos are the strongest thing you have, so they lead.",
+              },
+              {
+                kind: "choice",
+                id: "sections",
+                question: "Sections",
+                options: [
+                  { label: "the gallery" },
+                  { label: "classes" },
+                  { label: "a booking form" },
+                  { label: "prices" },
+                ],
+                schema: { type: "array" },
+                value: ["the gallery", "classes", "a booking form"],
+                state: "picked",
+                why: "prices.txt is from 2023, so I left prices out.",
+              },
+              {
+                kind: "choice",
+                id: "tone",
+                question: "Colours",
+                options: [{ label: "earthy" }, { label: "bright" }, { label: "plain" }],
+                value: "earthy",
+                state: "picked",
+                why: "Matches the clay in your photos.",
+              },
+            ],
+          }),
+        ),
+      },
+      { at: 7_400, do: add(edit("t2", "site/index.html")) },
+      { at: 8_600, do: add(edit("t3", "site/styles.css")) },
+      {
+        at: 10_400,
+        click: (root) =>
+          [...root.querySelectorAll('[data-peek="layout"] button')].find((b) =>
+            b.textContent?.includes("split hero"),
+          ) ?? null,
+      },
+      { at: 12_600, do: add(edit("t4", "site/index.html")) },
+      { at: 14_000, click: mark("tone") },
+      { at: 15_000, click: option("tone", "plain") },
+      { at: 16_800, do: add(ran("t5", "npx serve site", "Start the preview", "localhost:4321")) },
+      {
+        at: 18_200,
+        do: all(
+          add(
+            say(
+              "Done. The site runs at **localhost:4321**: a split hero, the gallery, classes and a booking form.",
+            ),
+          ),
+          done,
+        ),
+      },
+    ],
+  },
+};
+
+/** Film: the win-back turn, live. The agent waits on the inbox in the box (D3); the rest are words. */
+const WINBACK_FLOW: Flow = {
+  title: "Win-back emails",
+  length: 22_000,
+  captions: [],
+  redo: {
+    since: "Widened the list to 3,410 patients.",
+    offer: "Put the offer in all 500 drafts.",
+  },
+  today: {
+    tally: [],
+    beats: [
+      { at: 400, type: "Draft the win-back emails for the lapsed patients list.", ms: 1_800 },
+      { at: 2_600, do: send },
+    ],
+  },
+  peeks: {
+    tally: [],
+    beats: [
+      { at: 400, type: "Draft the win-back emails for the lapsed patients list.", ms: 1_800 },
+      { at: 2_600, do: send },
+      {
+        at: 3_600,
+        do: add(ran("t1", "wren crm status --list lapsed", "Read the list", "2,140 patients")),
+      },
+      { at: 5_000, do: all(add(plan("p1", WINBACK)), add(choice(INBOX))) },
+      { at: 8_000, click: mark("since") },
+      { at: 9_000, click: option("since", "6 months") },
+      { at: 11_000, click: byText("frontdesk@") },
+      {
+        at: 12_400,
+        do: add(ran("t2", "wren crm emails --list lapsed", "Draft the emails", "500 drafts")),
+      },
+      { at: 13_800, click: mark("offer") },
+      { at: 14_800, fill: { field: field("offer"), text: "a $99 cleaning" } },
+      {
+        at: 17_400,
+        do: all(
+          add(say("500 drafts ready, sent from frontdesk@. The first send waits for your yes.")),
+          done,
+        ),
+      },
+    ],
+  },
+};
+
+/** The demo films (WA-1590): one whole turn each, one pane. */
+export const FILMS = { SITE, WINBACK: WINBACK_FLOW, EXPORT, NAME } as const;

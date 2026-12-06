@@ -18,11 +18,13 @@ import {
 import { Button } from "./controls.js";
 import {
   EMPTY_FRAME,
+  FILMS,
   FLOWS,
   type Flow,
   type FlowFrame,
   PEEK_CHOICE,
   TURN_ALL,
+  TURN_LAYOUTS,
   TURN_WORST,
 } from "./fixtures/index.js";
 import { cx } from "./format.js";
@@ -175,7 +177,8 @@ function typeInto(el: HTMLInputElement, text: string) {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function FlowRun({ flow }: { flow: Flow }) {
+/** `solo`: the peeks pane alone on paper, no header, for the films (WA-1590). */
+function FlowRun({ flow, solo }: { flow: Flow; solo?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const today = useSide(flow.redo);
   const peeks = useSide(flow.redo);
@@ -273,6 +276,46 @@ function FlowRun({ flow }: { flow: Flow }) {
     return { id: draftN.current, text };
   };
 
+  const pane = (
+    <div data-side="peeks" className="h-full">
+      <PeekProvider onSwitch={peeks.onSwitch} onFill={peeks.onFill}>
+        <AgentThread
+          messages={peeks.f.messages}
+          running={peeks.f.running}
+          draft={draft(peeks.f.typed)}
+          onSend={noop}
+          onStop={noop}
+          onAnswer={peeks.onAnswer}
+          views={PEEK_VIEWS}
+          above={
+            <PeekDock
+              messages={peeks.f.messages}
+              reading={peeks.f.reading}
+              name={peeks.f.missing}
+              onPickName={(typed, name) =>
+                peeks.setF((x) => ({
+                  ...x,
+                  typed: x.typed.replace(typed, name),
+                  missing: x.missing && { ...x.missing, picked: name },
+                }))
+              }
+            />
+          }
+          placeholder="Ask the agent"
+          className="h-full"
+        />
+      </PeekProvider>
+    </div>
+  );
+
+  if (solo)
+    return (
+      <div ref={root} className="relative h-dvh overflow-hidden bg-(--ui-paper)">
+        <div className="mx-auto h-full max-w-[720px] px-4 pt-6">{pane}</div>
+        <Cursor at={cursor} down={down} />
+      </div>
+    );
+
   return (
     <div
       ref={root}
@@ -308,35 +351,7 @@ function FlowRun({ flow }: { flow: Flow }) {
           </div>
         </Side>
         <Side label="With turn peeks" tally={ended ? flow.peeks.tally : null}>
-          <div data-side="peeks" className="h-full">
-            <PeekProvider onSwitch={peeks.onSwitch} onFill={peeks.onFill}>
-              <AgentThread
-                messages={peeks.f.messages}
-                running={peeks.f.running}
-                draft={draft(peeks.f.typed)}
-                onSend={noop}
-                onStop={noop}
-                onAnswer={peeks.onAnswer}
-                views={PEEK_VIEWS}
-                above={
-                  <PeekDock
-                    messages={peeks.f.messages}
-                    reading={peeks.f.reading}
-                    name={peeks.f.missing}
-                    onPickName={(typed, name) =>
-                      peeks.setF((x) => ({
-                        ...x,
-                        typed: x.typed.replace(typed, name),
-                        missing: x.missing && { ...x.missing, picked: name },
-                      }))
-                    }
-                  />
-                }
-                placeholder="Ask the agent"
-                className="h-full"
-              />
-            </PeekProvider>
-          </div>
+          {pane}
         </Side>
       </div>
       <Cursor at={cursor} down={down} />
@@ -366,6 +381,17 @@ const flow = (f: Flow): Story => ({
   parameters: { layout: "fullscreen" },
   render: () => <FlowPlayer flow={f} />,
 });
+
+const film = (f: Flow): Story => ({
+  parameters: { layout: "fullscreen" },
+  render: () => <FlowRun flow={f} solo />,
+});
+
+/** Films (WA-1590): one whole turn, one pane, no captions. */
+export const FilmSite = film(FILMS.SITE);
+export const FilmWinback = film(FILMS.WINBACK);
+export const FilmExport = film(FILMS.EXPORT);
+export const FilmName = film(FILMS.NAME);
 
 /** Dev: who opens the file is the person's to say; the agent waits on that alone. */
 export const FlowExport = flow(FLOWS.EXPORT);
@@ -713,6 +739,12 @@ export const TurnAnswered: Story = {
       expect(c.getByRole("button", { name: /^Which inbox sends\?: frontdesk@\./ })).toBeTruthy(),
     );
   },
+};
+
+/** A layout call in each state: picked with its reason, yours pending, applied, open. */
+export const LayoutStates: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <WholeTurn start={TURN_LAYOUTS} />,
 };
 
 /** The turn at the limits: long words, 12 options, the top of a range, all picked, a pending and a missed switch; one call the agent shows as a card. */

@@ -14,6 +14,20 @@ describe("controlFor", () => {
     expect(controlFor({ options: [], schema: { type: "string", format: "date" } })).toBe("days");
   });
 
+  it("draws layouts when every option has a wireframe", () => {
+    const wire = [["nav"], ["hero"]] as const;
+    expect(
+      controlFor({
+        options: [
+          { label: "a", wire },
+          { label: "b", wire },
+        ],
+      }),
+    ).toBe("layouts");
+    // one without: a plain pick
+    expect(controlFor({ options: [{ label: "a", wire }, { label: "b" }] })).toBe("chips");
+  });
+
   it("slides a range over 12 steps, steps a shorter one", () => {
     const n = (minimum: number, maximum: number, multipleOf?: number) =>
       controlFor({ options: [], schema: { type: "integer", minimum, maximum, multipleOf } });

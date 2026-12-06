@@ -24,7 +24,7 @@ import { Button, PickAny, Range, Seg, Stepper } from "./controls.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
-import { EASE, MOVE, useStill } from "./motion.js";
+import { EASE, FitHeight, MOVE, SETTLE, useStill } from "./motion.js";
 
 /**
  * picked: the agent chose and went on. set: you chose. pending: your switch waits for the agent's
@@ -33,9 +33,14 @@ import { EASE, MOVE, useStill } from "./motion.js";
  */
 export type PeekState = "picked" | "set" | "pending" | "applied" | "late" | "missed" | "open";
 
+/** A page block in a layout option's wireframe (designs/2026-12-06-agent-chat-tune.md, Decision 4). */
+export type WireBlock = "nav" | "hero" | "text" | "image" | "card" | "form" | "footer";
+
 export interface PeekOption {
   label: string;
   hint?: string | undefined;
+  /** A page layout, top to bottom: rows of blocks side by side. Every option has one: a layout pick. */
+  wire?: readonly (readonly WireBlock[])[] | undefined;
 }
 
 /**
@@ -62,7 +67,15 @@ export interface PeekSchema {
 export type PeekValue = string | number | boolean | readonly string[];
 
 /** The part a call opens: chips, a list, a slider, a stepper, pick-any, a switch, day chips. */
-export type PeekControl = "chips" | "list" | "range" | "stepper" | "any" | "switch" | "days";
+export type PeekControl =
+  | "chips"
+  | "list"
+  | "range"
+  | "stepper"
+  | "any"
+  | "switch"
+  | "days"
+  | "layouts";
 
 export interface PeekChoiceData {
   id: string;
@@ -157,6 +170,7 @@ export function controlFor(d: {
         : (s.maximum - s.minimum) / (s.multipleOf ?? 1);
     return span > 12 ? "range" : "stepper";
   }
+  if (d.options.length > 0 && d.options.every((o) => o.wire)) return "layouts";
   // a hint is the option's consequence: in view, not only on hover (AG-20)
   return d.options.length <= 4 && !d.options.some((o) => o.hint) ? "chips" : "list";
 }
@@ -402,7 +416,12 @@ function ChoiceMark({ d, live }: { d: PeekChoiceData; live: boolean }) {
   const kind = wait ? "blank" : d.state === "picked" ? "guess" : "set";
   const label = aria(d.question, wordOf(d), wait ? "waits" : d.state);
   // its card follows the sentence
-  if (d.card) return <span className="font-medium">{wordOf(d)}</span>;
+  if (d.card)
+    return (
+      <span key={wordOf(d)} className="ui-mark-swap font-medium">
+        {wordOf(d)}
+      </span>
+    );
   return (
     <Mark
       kind={kind}
@@ -429,7 +448,10 @@ function useSet(d: PeekChoiceData, live: boolean) {
 function ValueCard({ d, live }: { d: PeekChoiceData; live: boolean }) {
   const set = useSet(d, live);
   return (
-    <section
+    // a group, not a landmark: a turn can hold many cards
+    // biome-ignore lint/a11y/useSemanticElements: a card of prose and a part, not a form; a fieldset adds form styles
+    <div
+      role="group"
       aria-label={d.question}
       data-peek={d.id}
       className={cx(
@@ -440,7 +462,7 @@ function ValueCard({ d, live }: { d: PeekChoiceData; live: boolean }) {
       )}
     >
       <ValueBody d={d} onSet={set} />
-    </section>
+    </div>
   );
 }
 
@@ -481,7 +503,11 @@ function ValueBody({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Enter applies from any part inside
     <div
-      className={cx("grid gap-2.5", control === "range" && "min-w-64")}
+      className={cx(
+        "grid gap-2.5",
+        control === "range" && "min-w-64",
+        control === "layouts" && "min-w-80",
+      )}
       onKeyDown={(e) => {
         if (e.key !== "Enter" || !(apply || open) || !changed || !onSet) return;
         e.preventDefault();
@@ -500,10 +526,13 @@ function ValueBody({
           </span>
         ) : null}
       </div>
-      <Part control={control} d={d} value={draft} onChange={change} disabled={!onSet} />
-      {d.why && (d.state === "picked" || d.state === "open") ? (
-        <p className="m-0 text-[12.5px]/[1.45] text-(--ui-ink-2)">{d.why}</p>
-      ) : null}
+      {/* one cell, so the why's room closes with it and no gap jumps */}
+      <div className="grid">
+        <Part control={control} d={d} value={draft} onChange={change} disabled={!onSet} />
+        <Grow show={Boolean(d.why) && (d.state === "picked" || d.state === "open")} id="why">
+          <p className="m-0 pt-1.5 text-[12.5px]/[1.45] text-(--ui-ink-2)">{d.why}</p>
+        </Grow>
+      </div>
       <div className="flex min-h-7 items-center justify-between gap-3">
         <WhoLine state={blocks(d) ? "waits" : d.state} />
         {/* only once there is something to apply: a disabled slab reads as mud */}
@@ -614,9 +643,165 @@ function Part({
       return (
         <OptionList label={d.question} options={d.options} value={value as string} onPick={pick} />
       );
+    case "layouts":
+      return (
+        <Layouts
+          label={d.question}
+          options={d.options}
+          value={value as string}
+          who={
+            !same(value, d.value)
+              ? "set"
+              : d.state === "open"
+                ? "blank"
+                : d.state === "picked"
+                  ? "guess"
+                  : "set"
+          }
+          onPick={pick}
+        />
+      );
     default:
       return <Chips label={d.question} options={d.options} value={value as string} onPick={pick} />;
   }
+}
+
+const LINE = "h-1 rounded-full bg-[color-mix(in_oklch,var(--ui-ink)_30%,transparent)]";
+// static class names, so Tailwind sees each one
+const FILL = {
+  bar: "bg-[color-mix(in_oklch,var(--ui-ink)_9%,transparent)]",
+  panel: "bg-[color-mix(in_oklch,var(--ui-ink)_13%,transparent)]",
+  image: "bg-[color-mix(in_oklch,var(--ui-ink)_20%,transparent)]",
+} as const;
+
+/** One block of a wireframe: its height says its kind, so a row of them reads as a page. */
+function Block({ kind }: { kind: WireBlock }) {
+  const box = "min-w-0 flex-1 rounded-[3px]";
+  switch (kind) {
+    case "nav":
+    case "footer":
+      return <span className={cx(box, "h-2", FILL.bar)} />;
+    case "hero":
+      return (
+        <span className={cx(box, "grid h-10 content-center gap-1 px-1.5", FILL.panel)}>
+          <span className={cx(LINE, "w-3/5")} />
+          <span className={cx(LINE, "w-2/5")} />
+        </span>
+      );
+    case "image":
+      return <span className={cx(box, "h-8", FILL.image)} />;
+    case "text":
+      return (
+        <span className={cx(box, "grid h-8 content-center gap-1")}>
+          <span className={cx(LINE, "w-4/5")} />
+          <span className={cx(LINE, "w-3/5")} />
+          <span className={cx(LINE, "w-2/3")} />
+        </span>
+      );
+    case "card":
+      return (
+        <span
+          className={cx(
+            box,
+            "grid h-8 content-end gap-1 p-1 shadow-[inset_0_0_0_1px_var(--ui-hair)]",
+          )}
+        >
+          <span className={cx(LINE, "w-3/4")} />
+        </span>
+      );
+    case "form":
+      return (
+        <span className={cx(box, "grid h-8 content-center gap-1 px-1")}>
+          <span className="h-2 rounded-[2px] shadow-[inset_0_0_0_1px_var(--ui-edge)]" />
+          <span className="h-2 rounded-[2px] shadow-[inset_0_0_0_1px_var(--ui-edge)]" />
+        </span>
+      );
+  }
+}
+
+// the pick's ring says who set it, as the word's line does (Decision 2)
+const RING = {
+  guess: "shadow-[inset_0_0_0_1.5px_var(--ui-ink-2)]",
+  set: "shadow-[inset_0_0_0_1.5px_var(--ui-live)]",
+  blank: "outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-(--ui-ink-2)",
+} as const;
+
+/** Layout options as wireframes; each draws row by row as the part opens. */
+function Layouts({
+  label,
+  options,
+  value,
+  who,
+  onPick,
+}: {
+  label: string;
+  options: readonly PeekOption[];
+  value: string;
+  /** who set the value, as on the word (AG-26) */
+  who: keyof typeof RING;
+  onPick: ((label: string) => void) | null;
+}) {
+  return (
+    <div className="@container">
+      <fieldset
+        disabled={!onPick}
+        aria-label={label}
+        className={cx(
+          "m-0 grid min-w-0 gap-2.5 border-0 p-0",
+          // four: 2 x 2 when narrow, never one left alone on a row
+          options.length === 4 ? "grid-cols-2 @md:grid-cols-4" : "grid-cols-3",
+        )}
+      >
+        {options.map((o) => {
+          const on = o.label === value;
+          return (
+            <button
+              key={o.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onPick?.(o.label)}
+              className="group row-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-1.5 text-left transition-[scale] duration-150 active:enabled:scale-[0.98]"
+            >
+              <span
+                className={cx(
+                  // 3:2 at least; a narrow column grows the row to the tallest wireframe, so none clips
+                  "grid aspect-[3/2] w-full self-stretch content-start gap-1 rounded-(--ui-radius) bg-(--ui-paper) p-1.5 transition-shadow duration-200",
+                  on
+                    ? RING[who]
+                    : "shadow-[inset_0_0_0_1px_var(--ui-hair)] group-enabled:group-hover:shadow-[inset_0_0_0_1px_var(--ui-edge)]",
+                )}
+              >
+                {o.wire?.map((row, i) => (
+                  <span
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a row has no id; the list never reorders
+                    key={i}
+                    className="flex gap-1 [animation:ui-enter_var(--ui-motion-enter)_var(--ui-ease)_both]"
+                    style={{ animationDelay: `${i * 70}ms` }}
+                  >
+                    {row.map((b, j) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: as above
+                      <Block key={j} kind={b} />
+                    ))}
+                  </span>
+                ))}
+              </span>
+              <span
+                className={cx(
+                  // whole label, wrapped: the subgrid keeps the tiles in line
+                  "min-w-0 text-[12.5px]/[1.4] wrap-anywhere transition-colors duration-150",
+                  on && who !== "blank"
+                    ? "font-medium text-(--ui-ink)"
+                    : "text-(--ui-ink-2) group-hover:text-(--ui-ink)",
+                )}
+              >
+                {o.label}
+              </span>
+            </button>
+          );
+        })}
+      </fieldset>
+    </div>
+  );
 }
 
 /** Five or more options: one per row, the one in force checked. */
@@ -758,7 +943,8 @@ function Grow({ show, id, children }: { show: boolean; id: string; children: Rea
             opacity: 0,
             filter: "blur(2px)",
             transition: {
-              height: { ...room, delay: still ? 0 : 0.1 },
+              // content first, then the room shuts on SETTLE: an ease-out edge drops half its height in one frame
+              height: still ? { duration: 0 } : { duration: 0.24, ease: SETTLE, delay: 0.1 },
               opacity: ink(0),
               filter: ink(0),
             },
@@ -857,23 +1043,27 @@ function PeekPlan({ data }: { data: unknown }) {
     : d.goal;
   const rest = d.items.filter((it) => !used.has(it.id));
   return (
-    <section aria-label="The plan" className="ui-arrive grid">
-      <p className={SAY}>
-        {head}
-        {rest.map((it) => (
-          <Fragment key={it.id}>
-            {" "}
-            {words(sayOf(it.question, it.say), () => markOf(it, live))}
-          </Fragment>
-        ))}
-      </p>
+    // a group, not a landmark: a turn can hold many plans
+    // biome-ignore lint/a11y/useSemanticElements: the agent's sentence, not a form
+    <div role="group" aria-label="The plan" className="ui-arrive grid">
+      <FitHeight>
+        <p className={SAY}>
+          {head}
+          {rest.map((it) => (
+            <Fragment key={it.id}>
+              {" "}
+              {words(sayOf(it.question, it.say), () => markOf(it, live))}
+            </Fragment>
+          ))}
+        </p>
+      </FitHeight>
       {d.items.map((it) =>
         it.kind === "choice" && it.card ? <ValueCard key={it.id} d={it} live={live} /> : null,
       )}
       {d.items.map((it) => (
         <After key={it.id} it={it} />
       ))}
-    </section>
+    </div>
   );
 }
 
@@ -1142,7 +1332,12 @@ function DockRows({
           data-dock
           initial={{ height: 0, opacity: 0, marginBottom: 0 }}
           animate={{ height: "auto", opacity: 1, marginBottom: stacked ? 0 : 8 }}
-          exit={{ height: 0, opacity: 0, marginBottom: 0 }}
+          exit={{
+            height: 0,
+            opacity: 0,
+            marginBottom: 0,
+            transition: still ? { duration: 0 } : { duration: 0.24, ease: SETTLE },
+          }}
           transition={still ? { duration: 0 } : { duration: 0.24, ease: EASE }}
           className="overflow-hidden"
         >
@@ -1177,7 +1372,19 @@ function Slide({ children, still }: { children: ReactNode; still: boolean }) {
     <motion.div
       initial={{ height: 0, opacity: 0, filter: "blur(4px)" }}
       animate={{ height: "auto", opacity: 1, filter: "blur(0px)" }}
-      exit={{ height: 0, opacity: 0, filter: "blur(2px)" }}
+      exit={{
+        height: 0,
+        opacity: 0,
+        filter: "blur(2px)",
+        // words first, then the room shuts (see Grow)
+        transition: still
+          ? { duration: 0 }
+          : {
+              opacity: { duration: 0.12, ease: EASE },
+              filter: { duration: 0.12, ease: EASE },
+              height: { duration: 0.24, ease: SETTLE, delay: 0.08 },
+            },
+      }}
       transition={still ? { duration: 0 } : { duration: 0.24, ease: EASE }}
       className="overflow-hidden [&+&]:border-t [&+&]:border-(--ui-hair)"
     >
