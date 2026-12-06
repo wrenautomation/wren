@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { PEEK_VIEWS, type PeekBlankData, PeekDock, PeekProvider } from "./agent-peeks.js";
+import {
+  PEEK_VIEWS,
+  type PeekBlankData,
+  PeekDock,
+  PeekProvider,
+  type PeekValue,
+} from "./agent-peeks.js";
 import {
   type AgentMessage,
   AgentThread,
@@ -10,7 +16,15 @@ import {
   LiveTurn,
 } from "./agent-thread.js";
 import { Button } from "./controls.js";
-import { EMPTY_FRAME, FLOWS, type Flow, type FlowFrame, PEEK_CHOICE } from "./fixtures/index.js";
+import {
+  EMPTY_FRAME,
+  FLOWS,
+  type Flow,
+  type FlowFrame,
+  PEEK_CHOICE,
+  TURN_ALL,
+  TURN_WORST,
+} from "./fixtures/index.js";
 import { cx } from "./format.js";
 
 export default {
@@ -50,7 +64,7 @@ function useSide(redo: Flow["redo"]) {
     f,
     setF,
     later,
-    onSwitch: (id: string, value: string) => {
+    onSwitch: (id: string, value: PeekValue) => {
       setF((x) => ({
         ...x,
         messages: patchPeek(x.messages, id, { value, state: "pending" }),
@@ -644,4 +658,65 @@ export const LogCopies: Story = {
     await expect(await page.findByText("Never landed")).toBeTruthy();
     for (const b of page.getAllByRole("button", { name: "Name" })) await expect(b).toBeDisabled();
   },
+};
+
+/**
+ * One whole live turn in a thread (designs/2026-12-06-agent-chat-tune.md, Decision 3): picks are
+ * words, the call that waits sits in the box. A switch lands after a beat.
+ */
+function WholeTurn({ start }: { start: AgentMessage[] }) {
+  const [ms, setMs] = useState(start);
+  return (
+    // the side chat sits on paper
+    <div className="h-dvh bg-(--ui-paper)">
+      <div className="mx-auto h-full max-w-[720px]">
+        <PeekProvider
+          onSwitch={(id, value) => {
+            setMs((x) => patchPeek(x, id, { value, state: "pending" }));
+            setTimeout(() => setMs((x) => patchPeek(x, id, { state: "applied" })), 1_200);
+          }}
+          onFill={(id, text) => setMs((x) => patchPeek(x, id, { value: text }))}
+        >
+          <AgentThread
+            messages={ms}
+            running
+            onSend={noop}
+            onStop={noop}
+            onAnswer={noop}
+            views={PEEK_VIEWS}
+            above={<PeekDock />}
+            placeholder="Ask the agent"
+            className="h-full"
+          />
+        </PeekProvider>
+      </div>
+    </div>
+  );
+}
+
+/** Every part in one live turn: a range, a stepper, chips, a list, pick-any, a switch, days, a blank. The call that waits sits in the box. */
+export const Turn: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <WholeTurn start={TURN_ALL} />,
+};
+
+/** A pick in the box answers the call that waits: the row leaves, the word lands in the log. */
+export const TurnAnswered: Story = {
+  ...Turn,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const box = within(await c.findByRole("region", { name: "Needs you" }));
+    await expect(box.getByText("The agent waits on this")).toBeTruthy();
+    await userEvent.click(box.getByRole("button", { name: /^frontdesk@/ }));
+    await waitFor(() => expect(box.queryByText("The agent waits on this")).toBeNull());
+    await waitFor(() =>
+      expect(c.getByRole("button", { name: /^Which inbox sends\?: frontdesk@\./ })).toBeTruthy(),
+    );
+  },
+};
+
+/** The turn at the limits: long words, 12 options, the top of a range, all picked, a pending and a missed switch; one call the agent shows as a card. */
+export const TurnWorst: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <WholeTurn start={TURN_WORST} />,
 };

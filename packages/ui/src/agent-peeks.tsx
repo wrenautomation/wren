@@ -20,7 +20,7 @@ import {
 } from "./agent-thread.js";
 import { Ring } from "./busy.js";
 import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover.js";
-import { Button } from "./controls.js";
+import { Button, PickAny, Range, Seg, Stepper } from "./controls.js";
 import { cx } from "./format.js";
 import { tipProps } from "./hint.js";
 import { Icon, type IconName } from "./icons.js";
@@ -29,19 +29,52 @@ import { EASE, MOVE, useStill } from "./motion.js";
 /**
  * picked: the agent chose and went on. set: you chose. pending: your switch waits for the agent's
  * next step. late: the work it touched went out first. missed: the turn ended with no ack.
+ * open: a call that `waits`, not yet answered; `value` is the agent's suggestion.
  */
-export type PeekState = "picked" | "set" | "pending" | "applied" | "late" | "missed";
+export type PeekState = "picked" | "set" | "pending" | "applied" | "late" | "missed" | "open";
 
 export interface PeekOption {
   label: string;
   hint?: string | undefined;
 }
 
+/**
+ * What a call's value may be, as a JSON Schema fragment (designs/2026-12-06-agent-chat-tune.md,
+ * Decision 1): the agent says the type and limits, `controlFor` picks the part. An enum's items
+ * are the call's `options`, with their hints.
+ */
+export interface PeekSchema {
+  type?: "string" | "number" | "integer" | "boolean" | "array" | undefined;
+  minimum?: number | undefined;
+  maximum?: number | undefined;
+  multipleOf?: number | undefined;
+  format?: "date" | undefined;
+  /** After a number in the sentence ("rows"). */
+  "x-unit"?: string | undefined;
+  /** The word for the maximum ("all rows"). */
+  "x-all"?: string | undefined;
+  /** A switch's two words, on then off ("Skip them", "Keep them"). */
+  "x-words"?: readonly [string, string] | undefined;
+  /** A date's first day, ISO; left out: today. */
+  "x-from"?: string | undefined;
+}
+
+export type PeekValue = string | number | boolean | readonly string[];
+
+/** The part a call opens: chips, a list, a slider, a stepper, pick-any, a switch, day chips. */
+export type PeekControl = "chips" | "list" | "range" | "stepper" | "any" | "switch" | "days";
+
 export interface PeekChoiceData {
   id: string;
   question: string;
   options: readonly PeekOption[];
-  value: string;
+  value: PeekValue;
+  /** Left out: one of `options`. */
+  schema?: PeekSchema | undefined;
+  /** The agent stops until you answer: the call's part sits in the box (D3), its word in the log. */
+  waits?: boolean | undefined;
+  /** The turn's main ask, not a word in a sentence: a card in the turn (D2). Left out: its word (D1). */
+  card?: boolean | undefined;
   state: PeekState;
   /** The agent's sentence, `{}` where the value goes ("Sorted by {}."). Left out: "<question>: {}." */
   say?: string | undefined;
@@ -90,7 +123,7 @@ export interface PeekName {
 
 /** The page's side: a switch and a fill go to the agent as mid-turn messages. */
 export interface PeekHandlers {
-  onSwitch?: ((id: string, value: string) => void) | undefined;
+  onSwitch?: ((id: string, value: PeekValue) => void) | undefined;
   onFill?: ((id: string, text: string) => void) | undefined;
 }
 
@@ -100,10 +133,74 @@ export function PeekProvider({ children, ...h }: PeekHandlers & { children: Reac
   return <Handlers.Provider value={h}>{children}</Handlers.Provider>;
 }
 
+/** A call that stops the agent until you answer. */
+const blocks = (d: PeekChoiceData) => !!d.waits && d.state === "open";
+
 /** The agent's prose: the reply's body text, so a call reads as part of what it says. */
 const SAY = "m-0 min-w-0 text-[14.5px]/[1.55] text-pretty wrap-anywhere text-(--ui-ink)";
 /** A quiet line: under the sentence, in the dock, in a popover's head. */
-const NOTE = "m-0 text-[13px]/[1.45] text-(--ui-ink-3)";
+const NOTE = "m-0 text-[13px]/[1.45] text-(--ui-ink-2)";
+
+/** The schema's part (Decision 1 B): a range over 12 steps slides, a shorter one steps. */
+export function controlFor(d: {
+  schema?: PeekSchema | undefined;
+  options: readonly PeekOption[];
+}): PeekControl {
+  const s = d.schema ?? {};
+  if (s.type === "boolean") return "switch";
+  if (s.type === "array") return "any";
+  if (s.format === "date") return "days";
+  if (s.type === "number" || s.type === "integer") {
+    const span =
+      s.minimum === undefined || s.maximum === undefined
+        ? 0
+        : (s.maximum - s.minimum) / (s.multipleOf ?? 1);
+    return span > 12 ? "range" : "stepper";
+  }
+  // a hint is the option's consequence: in view, not only on hover (AG-20)
+  return d.options.length <= 4 && !d.options.some((o) => o.hint) ? "chips" : "list";
+}
+
+const DAY_MS = 86_400_000;
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const atNoon = (iso: string) => new Date(`${iso}T12:00:00Z`);
+
+/** Today, Tomorrow, then the next five days by weekday. */
+function daysFrom(from: string | undefined) {
+  const start = atNoon(from ?? isoDay(new Date()));
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start.getTime() + i * DAY_MS);
+    const label =
+      i === 0
+        ? "Today"
+        : i === 1
+          ? "Tomorrow"
+          : d.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+    return { iso: isoDay(d), label };
+  });
+}
+
+/** The value as the word in the sentence: "500 rows", "Skip them", "Email and Phone", "Friday". */
+export function wordOf(d: { value: PeekValue; schema?: PeekSchema | undefined }): string {
+  const v = d.value;
+  const s = d.schema ?? {};
+  if (typeof v === "boolean") return (s["x-words"] ?? ["Yes", "No"])[v ? 0 : 1];
+  if (typeof v === "number") {
+    if (s["x-all"] && v === s.maximum) return s["x-all"];
+    const n = v.toLocaleString("en-US");
+    return s["x-unit"] ? `${n} ${s["x-unit"]}` : n;
+  }
+  if (typeof v !== "string") {
+    if (!v.length) return "none";
+    if (v.length <= 2) return v.join(" and ");
+    return `${v.slice(0, 2).join(", ")} and ${v.length - 2} more`;
+  }
+  if (s.format === "date") return daysFrom(s["x-from"]).find((x) => x.iso === v)?.label ?? v;
+  return v;
+}
+
+const same = (a: PeekValue, b: PeekValue) =>
+  typeof a === "object" && typeof b === "object" ? a.join("\u0000") === b.join("\u0000") : a === b;
 
 /** "Sorted by {}." or the question with the slot after it. */
 const sayOf = (question: string, say: string | undefined) =>
@@ -122,21 +219,23 @@ function words(say: string, slot: (key: string) => ReactNode): ReactNode {
   return out;
 }
 
-/** "open": a blank still unanswered; a choice is never open. */
-type Who = PeekState | "open";
+/** open: a blank unanswered, or a choice that waits (shown as `waits`). */
+type Who = PeekState | "waits";
 
 const STATE: Record<Who, { word: string; icon: IconName | null; tone: string }> = {
-  picked: { word: "Picked for you", icon: "agent", tone: "text-(--ui-ink-3)" },
-  set: { word: "You set", icon: "user", tone: "text-(--ui-ink-3)" },
-  pending: { word: "Lands at its next step", icon: null, tone: "text-(--ui-ink-3)" }, // the ring keeps --ui-live
+  // Decision 2: the agent's in ink-2, yours in --ui-live, done in --ui-good
+  picked: { word: "Picked for you", icon: "agent", tone: "text-(--ui-ink-2)" },
+  set: { word: "You set", icon: "user", tone: "text-(--ui-live)" },
+  pending: { word: "Lands at its next step", icon: null, tone: "text-(--ui-live)" },
   open: {
     word: "Open: the agent goes on without it",
     icon: "blank",
-    tone: "text-(--ui-ink-3)",
+    tone: "text-(--ui-ink-2)",
   },
+  waits: { word: "The agent waits on this", icon: "wait", tone: "text-(--ui-live)" },
   applied: { word: "You set. Applied", icon: "check", tone: "text-(--ui-good-ink)" },
-  late: { word: "Too late for this turn", icon: "clock", tone: "text-(--ui-ink-3)" },
-  missed: { word: "Never landed", icon: "clock", tone: "text-(--ui-ink-3)" },
+  late: { word: "Too late for this turn", icon: "clock", tone: "text-(--ui-ink-2)" },
+  missed: { word: "Never landed", icon: "clock", tone: "text-(--ui-ink-2)" },
 };
 
 /** Who set a call: the popover's foot. */
@@ -203,7 +302,7 @@ function Chips({
               key={o.label}
               type="button"
               aria-pressed={on}
-              onClick={() => (on ? undefined : onPick?.(o.label))}
+              onClick={() => onPick?.(o.label)}
               {...tipProps(o.hint)}
               className={cx(CHIP, on ? CHIP_ON : CHIP_OFF)}
             >
@@ -298,45 +397,273 @@ function Mark({
 
 /** A choice's word: the agent's pick dotted, yours solid; its options in the popover. */
 function ChoiceMark({ d, live }: { d: PeekChoiceData; live: boolean }) {
-  const { onSwitch } = useContext(Handlers);
-  const over = d.state === "late" || d.state === "missed";
-  const can = live && !over && !!onSwitch;
+  const set = useSet(d, live);
+  const wait = blocks(d);
+  const kind = wait ? "blank" : d.state === "picked" ? "guess" : "set";
+  const label = aria(d.question, wordOf(d), wait ? "waits" : d.state);
+  // its card follows the sentence
+  if (d.card) return <span className="font-medium">{wordOf(d)}</span>;
   return (
     <Mark
-      kind={d.state === "picked" ? "guess" : "set"}
-      text={d.value}
-      label={aria(d.question, d.value, d.state)}
+      kind={kind}
+      text={wordOf(d)}
+      label={label}
       peek={d.id}
       pending={d.state === "pending"}
+      wait={wait && !!set}
     >
-      <ChoicePop d={d} onPick={can ? (v) => onSwitch?.(d.id, v) : null} />
+      {/* a call that waits answers in the box (D3) */}
+      {wait && live ? null : <ValueBody d={d} onSet={set} />}
     </Mark>
   );
 }
 
-function ChoicePop({ d, onPick }: { d: PeekChoiceData; onPick: ((v: string) => void) | null }) {
-  const close = useContext(Close);
+/** The page's switch for a call, or null when it is read-only (turn over, too late). */
+function useSet(d: PeekChoiceData, live: boolean) {
+  const { onSwitch } = useContext(Handlers);
+  const over = d.state === "late" || d.state === "missed";
+  return live && !over && onSwitch ? (v: PeekValue) => onSwitch(d.id, v) : null;
+}
+
+/** D2: the call as a card in the turn; the one that waits gets the live ring. */
+function ValueCard({ d, live }: { d: PeekChoiceData; live: boolean }) {
+  const set = useSet(d, live);
   return (
-    <>
-      <p className={NOTE}>{d.question}</p>
-      <Chips
-        label={d.question}
-        options={d.options}
-        value={d.value}
-        onPick={
-          onPick
-            ? (v) => {
-                close();
-                onPick(v);
-              }
-            : null
-        }
-      />
-      {d.why && d.state === "picked" ? (
+    <section
+      aria-label={d.question}
+      data-peek={d.id}
+      className={cx(
+        "ui-arrive mt-2 rounded-(--ui-radius-panel) bg-(--ui-paper) p-3.5 transition-shadow duration-200",
+        blocks(d) && set
+          ? "shadow-[inset_0_0_0_1px_var(--ui-live)]"
+          : "shadow-[inset_0_0_0_1px_var(--ui-hair)]",
+      )}
+    >
+      <ValueBody d={d} onSet={set} />
+    </section>
+  );
+}
+
+/** Parts whose value shows large in the head: a number or a count reads before its control. */
+const BIG = new Set<PeekControl>(["range", "stepper", "any", "days"]);
+/** Parts you adjust, then apply (Enter); the rest apply on the click. */
+const APPLY = new Set<PeekControl>(["range", "stepper", "any"]);
+
+/**
+ * A call's body, wherever it opens (under the word, a card in the turn, the box): the question,
+ * the value large where it is a number, the part that fits the value, the agent's reason, who set
+ * it. Read-only (`onSet` null): the same part, disabled.
+ */
+function ValueBody({
+  d,
+  onSet,
+  ask,
+}: {
+  d: PeekChoiceData;
+  onSet: ((v: PeekValue) => void) | null;
+  /** In the box: the question leads, in ink. */
+  ask?: boolean;
+}) {
+  const close = useContext(Close);
+  const control = controlFor(d);
+  const [draft, setDraft] = useState<PeekValue>(d.value);
+  const apply = APPLY.has(control);
+  const open = d.state === "open";
+  const changed = open || !same(draft, d.value);
+  const commit = (v: PeekValue) => {
+    close();
+    onSet?.(v);
+  };
+  const change = (v: PeekValue) => {
+    setDraft(v);
+    if (!apply && (open || !same(v, d.value))) commit(v);
+  };
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: Enter applies from any part inside
+    <div
+      className={cx("grid gap-2.5", control === "range" && "min-w-64")}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || !(apply || open) || !changed || !onSet) return;
+        e.preventDefault();
+        commit(draft);
+      }}
+    >
+      <div className="flex items-baseline justify-between gap-4">
+        <p className={ask ? "m-0 text-[14px]/[1.45] font-medium text-(--ui-ink)" : NOTE}>
+          {d.question}
+        </p>
+        {BIG.has(control) ? (
+          <span className="text-[20px]/none font-semibold tracking-[-0.01em] text-(--ui-ink) tabular-nums whitespace-nowrap">
+            {control === "any"
+              ? `${(draft as readonly string[]).length} of ${d.options.length}`
+              : wordOf({ ...d, value: draft })}
+          </span>
+        ) : null}
+      </div>
+      <Part control={control} d={d} value={draft} onChange={change} disabled={!onSet} />
+      {d.why && (d.state === "picked" || d.state === "open") ? (
         <p className="m-0 text-[12.5px]/[1.45] text-(--ui-ink-2)">{d.why}</p>
       ) : null}
-      <WhoLine state={d.state} />
-    </>
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <WhoLine state={blocks(d) ? "waits" : d.state} />
+        {/* only once there is something to apply: a disabled slab reads as mud */}
+        {onSet && (apply || open) && changed ? (
+          <Button size="dense" tone="primary" className="ui-enter" onClick={() => commit(draft)}>
+            {open ? "Use this" : "Apply"} <kbd className="font-sans text-[11px] opacity-70">↵</kbd>
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The part for the value (the map in the design doc). */
+function Part({
+  control,
+  d,
+  value,
+  onChange,
+  disabled,
+}: {
+  control: PeekControl;
+  d: PeekChoiceData;
+  value: PeekValue;
+  onChange: (v: PeekValue) => void;
+  disabled: boolean;
+}) {
+  const s = d.schema ?? {};
+  const pick = disabled ? null : (v: string) => onChange(v);
+  switch (control) {
+    case "range": {
+      const min = s.minimum ?? 0;
+      const max = s.maximum ?? 100;
+      return (
+        <Range
+          label={d.question}
+          value={value as number}
+          min={min}
+          max={max}
+          step={s.multipleOf}
+          disabled={disabled}
+          onChange={onChange}
+          ends={[wordOf({ value: min, schema: s }), wordOf({ value: max, schema: s })]}
+        />
+      );
+    }
+    case "stepper":
+      return (
+        <Stepper
+          label={d.question}
+          value={value as number}
+          min={s.minimum}
+          max={s.maximum}
+          step={s.multipleOf}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      );
+    case "any":
+      return (
+        <PickAny
+          label={d.question}
+          options={d.options.map((o) => ({ value: o.label, label: o.label, hint: o.hint }))}
+          value={value as readonly string[]}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      );
+    case "switch": {
+      const [on, off] = s["x-words"] ?? ["Yes", "No"];
+      // long words do not fit a half each on a phone: chips wrap
+      if (on.length > 14 || off.length > 14)
+        return (
+          <Chips
+            label={d.question}
+            options={[{ label: on }, { label: off }]}
+            value={value ? on : off}
+            onPick={pick ? (v) => onChange(v === on) : null}
+          />
+        );
+      return (
+        <Seg
+          label={d.question}
+          fill
+          value={value ? "on" : "off"}
+          items={[
+            { value: "on", label: on },
+            { value: "off", label: off },
+          ]}
+          onChange={(v) => (disabled ? undefined : onChange(v === "on"))}
+        />
+      );
+    }
+    case "days": {
+      const days = daysFrom(s["x-from"]);
+      return (
+        <Chips
+          label={d.question}
+          options={days.map((x) => ({ label: x.label }))}
+          value={days.find((x) => x.iso === value)?.label}
+          onPick={
+            pick ? (label) => onChange(days.find((x) => x.label === label)?.iso ?? label) : null
+          }
+        />
+      );
+    }
+    case "list":
+      return (
+        <OptionList label={d.question} options={d.options} value={value as string} onPick={pick} />
+      );
+    default:
+      return <Chips label={d.question} options={d.options} value={value as string} onPick={pick} />;
+  }
+}
+
+/** Five or more options: one per row, the one in force checked. */
+function OptionList({
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  label: string;
+  options: readonly PeekOption[];
+  value: string;
+  onPick: ((label: string) => void) | null;
+}) {
+  return (
+    <fieldset
+      disabled={!onPick}
+      aria-label={label}
+      className="-mx-2 m-0 grid max-h-64 min-w-0 gap-px overflow-y-auto border-0 p-0"
+    >
+      {options.map((o) => {
+        const on = o.label === value;
+        return (
+          <button
+            key={o.label}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onPick?.(o.label)}
+            className={cx(
+              "flex min-h-8 pointer-coarse:min-h-11 items-center gap-2 rounded-(--ui-radius) px-2 py-1.5 text-left text-[13px] transition-colors duration-150 enabled:hover:bg-[color-mix(in_oklch,var(--ui-ink)_6%,transparent)]", // shows on paper and on the box's fill
+              on
+                ? "bg-[color-mix(in_oklch,var(--ui-ink)_4%,transparent)] font-medium text-(--ui-ink)"
+                : "text-(--ui-ink-2)",
+            )}
+          >
+            {/* one row: the label, its hint after it in ink-3, the check at the end */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 wrap-anywhere">
+              {o.label}
+              {o.hint ? (
+                <small className="text-[12px] font-normal text-(--ui-ink-3)">{o.hint}</small>
+              ) : null}
+            </span>
+            {on ? <Icon name="check" size={14} className="flex-none text-(--ui-live)" /> : null}
+          </button>
+        );
+      })}
+    </fieldset>
   );
 }
 
@@ -474,7 +801,7 @@ function After({ it }: { it: PeekPlanItem }) {
             : "The turn ended before the agent took your switch."}
           <Button
             size="dense"
-            onClick={() => say(`${it.question}: use ${it.value}, and redo what it touched.`)}
+            onClick={() => say(`${it.question}: use ${wordOf(it)}, and redo what it touched.`)}
           >
             Send as a follow-up
           </Button>
@@ -490,9 +817,14 @@ const markOf = (it: PeekPlanItem, live: boolean) =>
 /** One call on its own, at the step it was made: its sentence, then its state's line. */
 function Call({ it }: { it: PeekPlanItem }) {
   const live = useContext(LiveTurn);
+  const card = it.kind === "choice" && it.card;
   return (
     <div className="ui-arrive grid">
-      <p className={SAY}>{words(sayOf(it.question, it.say), () => markOf(it, live))}</p>
+      {card ? (
+        <ValueCard d={it} live={live} />
+      ) : (
+        <p className={SAY}>{words(sayOf(it.question, it.say), () => markOf(it, live))}</p>
+      )}
       <After it={it} />
     </div>
   );
@@ -535,6 +867,9 @@ function PeekPlan({ data }: { data: unknown }) {
           </Fragment>
         ))}
       </p>
+      {d.items.map((it) =>
+        it.kind === "choice" && it.card ? <ValueCard key={it.id} d={it} live={live} /> : null,
+      )}
       {d.items.map((it) => (
         <After key={it.id} it={it} />
       ))}
@@ -603,21 +938,34 @@ export const PEEK_VIEWS = {
 function callsOf(m: AgentMessage | undefined) {
   const waits: ChoicesData[] = [];
   const blanks: PeekBlankData[] = [];
-  if (m?.role !== "assistant" || m.state !== "live") return { waits, blanks };
-  const blank = (d: PeekBlankData) => {
-    if (d.value === undefined) blanks.push(d);
+  const stops: PeekChoiceData[] = [];
+  if (m?.role !== "assistant" || m.state !== "live") return { waits, blanks, stops };
+  const add = (it: PeekPlanItem) => {
+    if (it.kind === "blank" && it.value === undefined) blanks.push(it);
+    if (it.kind === "choice" && blocks(it)) stops.push(it);
   };
   for (const p of m.parts) {
     if (p.type === "tool" && p.name === "AskUserQuestion") {
       const c = choicesOf(p);
       if (c.open && simpleWait(c)) waits.push(c);
     } else if (p.type === "view" && p.name === "peek.blank") {
-      blank(p.data as PeekBlankData);
+      add({ kind: "blank", ...(p.data as PeekBlankData) });
+    } else if (p.type === "view" && p.name === "peek.choice") {
+      add({ kind: "choice", ...(p.data as PeekChoiceData) });
     } else if (p.type === "view" && p.name === "peek.plan") {
-      for (const it of (p.data as PeekPlanData).items) if (it.kind === "blank") blank(it);
+      for (const it of (p.data as PeekPlanData).items) add(it);
     }
   }
-  return { waits, blanks };
+  return { waits, blanks, stops };
+}
+
+/** D3: a call that stops the agent, its part in the box. */
+function StopRow({ d }: { d: PeekChoiceData }) {
+  return (
+    <div data-peek={d.id}>
+      <ValueBody d={d} onSet={useSet(d, true)} ask />
+    </div>
+  );
 }
 
 /** The question the agent stopped on: its options in view, since nothing moves until you pick (AG-20). */
@@ -641,29 +989,52 @@ function WaitRow({ c }: { c: ChoicesData }) {
   );
 }
 
-/** An open blank's one home is its word in the log; this line points at it (AG-23). */
-function BlankPointer({ blanks }: { blanks: readonly PeekBlankData[] }) {
+/** An open call's one home is in the log; this line points at it (AG-23). A call that waits leads. */
+function Pointer({
+  stops,
+  blanks,
+}: {
+  stops: readonly PeekChoiceData[];
+  blanks: readonly PeekBlankData[];
+}) {
   const go = (id: string) => {
-    const el = document.querySelector<HTMLElement>(
-      `[data-peek="${CSS.escape(id)}"][role="button"]`,
-    );
+    const el = document.querySelector<HTMLElement>(`[data-peek="${CSS.escape(id)}"]`);
     if (!el) return;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
-    window.setTimeout(() => el.click(), 280);
+    // a word opens; a card is already open
+    if (el.role === "button") window.setTimeout(() => el.click(), 280);
   };
+  const to = [
+    ...stops.map((d) => ({ id: d.id, text: d.question.replace(/\?$/, "").toLowerCase() })),
+    ...blanks.map((d) => ({ id: d.id, text: d.slot ?? d.question.toLowerCase() })),
+  ];
   return (
-    <p className={cx(NOTE, "text-(--ui-ink-2)")}>
-      Fill in the blank and I’ll go on:{" "}
-      {blanks.map((d, i) => (
-        <Fragment key={d.id}>
-          {i ? ", " : null}
-          <button
-            type="button"
-            onClick={() => go(d.id)}
-            className="ui-mark ui-mark-blank border-0 bg-transparent p-0 font-[inherit] text-[length:inherit]"
+    <p className={NOTE}>
+      {stops.length ? (
+        <span className="text-(--ui-live)">
+          <Icon name="wait" size={13} className="mr-1.5 inline-block align-[-2px]" />
+          I’m waiting on you:
+        </span>
+      ) : (
+        "Fill in the blank and I’ll go on:"
+      )}{" "}
+      {to.map((x, i) => (
+        <Fragment key={x.id}>
+          {/* biome-ignore lint/a11y/useSemanticElements: a <button> is inline-block and cannot wrap with its sentence */}
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={() => go(x.id)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              go(x.id);
+            }}
+            className="ui-mark ui-mark-blank"
           >
-            {d.slot ?? d.question.toLowerCase()}
-          </button>
+            {x.text}
+          </span>
+          {i < to.length - 1 ? ", " : null}
         </Fragment>
       ))}
     </p>
@@ -744,7 +1115,11 @@ function DockRows({
   stacked?: boolean;
 }) {
   const still = useStill();
-  const { waits, blanks } = callsOf(last);
+  const calls = callsOf(last);
+  const { waits, blanks } = calls;
+  // a call that waits is its own row; a card already shows its part, so the pointer names it
+  const stops = calls.stops.filter((d) => !d.card);
+  const pointTo = calls.stops.filter((d) => d.card);
   const rows: { key: string; node: ReactNode }[] = [];
   if (reading) rows.push({ key: "reading", node: <ReadingRow text={reading} /> });
   if (name && name.picked === undefined)
@@ -753,8 +1128,11 @@ function DockRows({
       node: <NameRow n={name} onPick={onPickName ? (x) => onPickName(name.typed, x) : undefined} />,
     });
   for (const c of waits) rows.push({ key: c.id, node: <WaitRow c={c} /> });
-  if (blanks.length) rows.push({ key: "blanks", node: <BlankPointer blanks={blanks} /> });
-  const title = waits.length || blanks.length ? "Needs you" : "Before you send";
+  for (const d of stops) rows.push({ key: d.id, node: <StopRow d={d} /> });
+  if (blanks.length || pointTo.length)
+    rows.push({ key: "blanks", node: <Pointer stops={pointTo} blanks={blanks} /> });
+  const title =
+    waits.length || blanks.length || calls.stops.length ? "Needs you" : "Before you send";
   return (
     <AnimatePresence initial={false}>
       {rows.length ? (

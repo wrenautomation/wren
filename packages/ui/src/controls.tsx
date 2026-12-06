@@ -1,5 +1,7 @@
 /** Things you press: square buttons, and pill tags for status. */
 
+import { NumberField } from "@base-ui/react/number-field";
+import { Slider } from "@base-ui/react/slider";
 import { cn } from "cn";
 import {
   type AnchorHTMLAttributes,
@@ -415,4 +417,146 @@ export function Check({
 /** A check list: the lines 2 px apart. */
 export function Checks({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("ui-checks", className)}>{children}</div>;
+}
+
+/**
+ * A value on a scale (Base UI Slider): a 4 px track, the accent grown to the value, a round thumb.
+ * The ends are labelled; the value itself shows where the part puts it (a peek's large number).
+ */
+export function Range({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  ends,
+  disabled,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number | undefined;
+  onChange: (value: number) => void;
+  /** The words under each end ("100", "All"); left out: the numbers. */
+  ends?: readonly [ReactNode, ReactNode] | undefined;
+  disabled?: boolean | undefined;
+}) {
+  return (
+    <Slider.Root
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      disabled={disabled}
+      onValueChange={(v) => onChange(v as number)}
+      className="grid gap-1.5"
+    >
+      <Slider.Control className="flex h-6 w-full touch-none items-center pointer-coarse:h-11">
+        <Slider.Track className="relative h-1 w-full rounded-full bg-(--ui-fill) shadow-[inset_0_0_0_1px_var(--ui-hair)]">
+          <Slider.Indicator className="rounded-full bg-(--ui-accent)" />
+          <Slider.Thumb
+            aria-label={label}
+            className="size-4.5 rounded-full bg-(--ui-paper) shadow-(--ui-knob) outline-none transition-[scale,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_2px_var(--ui-focus)] data-dragging:scale-110"
+          />
+        </Slider.Track>
+      </Slider.Control>
+      <span className="flex justify-between text-[12px] text-(--ui-ink-3) tabular-nums">
+        <span>{ends?.[0] ?? min.toLocaleString()}</span>
+        <span>{ends?.[1] ?? max.toLocaleString()}</span>
+      </span>
+    </Slider.Root>
+  );
+}
+
+/** A count you step (Base UI NumberField): minus, the number, plus; arrow keys and typing work. */
+export function Stepper({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: number;
+  min?: number | undefined;
+  max?: number | undefined;
+  step?: number | undefined;
+  onChange: (value: number) => void;
+  disabled?: boolean | undefined;
+}) {
+  const btn =
+    "grid size-8 pointer-coarse:size-11 place-items-center rounded-(--ui-radius) text-(--ui-ink-2) transition-[background-color,color,scale] duration-150 enabled:hover:bg-(--ui-fill) enabled:hover:text-(--ui-ink) active:enabled:scale-[0.94] disabled:opacity-40";
+  return (
+    <NumberField.Root
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      disabled={disabled}
+      onValueChange={(v) => (v === null ? undefined : onChange(v))}
+    >
+      <NumberField.Group className="inline-flex items-center gap-0.5 rounded-(--ui-radius) bg-(--ui-paper) p-0.5 shadow-[inset_0_0_0_1px_var(--ui-edge)]">
+        <NumberField.Decrement aria-label={`Fewer: ${label}`} className={btn}>
+          <Icon name="minus" size={14} />
+        </NumberField.Decrement>
+        <NumberField.Input
+          aria-label={label}
+          className="h-8 w-12 border-0 bg-transparent text-center text-[14px] font-medium text-(--ui-ink) tabular-nums outline-none"
+        />
+        <NumberField.Increment aria-label={`More: ${label}`} className={btn}>
+          <Icon name="plus" size={14} />
+        </NumberField.Increment>
+      </NumberField.Group>
+    </NumberField.Root>
+  );
+}
+
+/** Pick any of a set: one row per option, the kit's checkbox (its tick draws in). */
+export function PickAny({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  options: readonly { value: string; label: ReactNode; hint?: ReactNode }[];
+  value: readonly string[];
+  onChange: (value: string[]) => void;
+  disabled?: boolean | undefined;
+}) {
+  return (
+    <fieldset
+      aria-label={label}
+      disabled={disabled}
+      className="m-0 grid min-w-0 gap-px border-0 p-0"
+    >
+      {options.map((o) => (
+        <label
+          key={o.value}
+          className="flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 rounded-(--ui-radius) px-1.5 text-[13px] text-(--ui-ink) transition-colors duration-150 hover:bg-(--ui-fill) has-disabled:cursor-default has-disabled:hover:bg-transparent"
+        >
+          <input
+            type="checkbox"
+            checked={value.includes(o.value)}
+            onChange={(e) =>
+              onChange(
+                e.currentTarget.checked
+                  ? options.map((x) => x.value).filter((v) => v === o.value || value.includes(v))
+                  : value.filter((v) => v !== o.value),
+              )
+            }
+          />
+          <span className="grid min-w-0">
+            <span className="wrap-anywhere">{o.label}</span>
+            {o.hint ? <small className="text-[12px] text-(--ui-ink-3)">{o.hint}</small> : null}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
 }

@@ -181,6 +181,7 @@
   --ui-raise:
     0 0 0 1px var(--ui-hair), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px rgb(20 30 60 / 0.06);
   --ui-float: var(--ui-raise); /* popovers, menus, the hover text */
+  --ui-knob: 0 0 0 1px var(--ui-edge), 0 1px 3px rgb(0 0 0 / 0.18); /* slider thumb */
   --ui-float-paper: color-mix(
     in srgb,
     var(--ui-focus) 5%,
@@ -1201,27 +1202,36 @@ html[data-morph="cards"]::view-transition-new(*) {
     background-color 0.16s var(--ui-ease),
     box-shadow 0.16s var(--ui-ease);
 }
+/* Decision 2 (designs/2026-12-06-agent-chat-tune.md): guess dotted ink-2, yours solid --ui-live on its tint, open dashed */
 .ui-mark-guess {
-  --ui-mark-line: color-mix(in oklch, var(--ui-ink-3) 90%, transparent);
+  --ui-mark-line: var(--ui-ink-2);
   background-image: radial-gradient(circle, var(--ui-mark-line) 0.8px, transparent 1px);
   background-position: 0 100%;
   background-repeat: round no-repeat;
   background-size: 4px 2px;
 }
-.ui-mark-set,
-.ui-mark-blank {
-  --ui-mark-line: color-mix(in oklch, var(--ui-ink) 45%, transparent);
+.ui-mark-set {
+  --ui-mark-line: var(--ui-live);
+  --ui-lift: color-mix(in oklch, var(--ui-live) 16%, transparent);
+  --ui-mark-tint: color-mix(in oklch, var(--ui-live) 10%, transparent);
+  background-color: var(--ui-mark-tint);
+  box-shadow:
+    3px 0 0 var(--ui-mark-tint),
+    -3px 0 0 var(--ui-mark-tint);
   background-image: linear-gradient(var(--ui-mark-line), var(--ui-mark-line));
   background-position: 0 calc(100% - 0.5px);
   background-size: 100% 1px;
 }
 .ui-mark-blank {
-  --ui-mark-line: color-mix(in oklch, var(--ui-ink) 30%, transparent);
-  color: var(--ui-ink-3);
+  --ui-mark-line: var(--ui-ink-2);
+  color: var(--ui-ink-2);
+  background-image: linear-gradient(90deg, var(--ui-mark-line) 60%, transparent 0);
+  background-position: 0 calc(100% - 0.5px);
+  background-repeat: repeat-x;
+  background-size: 5px 1px;
 }
 :is(.ui-mark[role="button"], button.ui-mark):is(:hover, :focus-visible),
 .ui-mark[data-popup-open] {
-  --ui-mark-line: color-mix(in oklch, var(--ui-ink) 55%, transparent);
   cursor: pointer;
   background-color: var(--ui-lift);
   box-shadow:
@@ -1237,7 +1247,7 @@ button.ui-mark {
   outline-offset: 2px;
 }
 .ui-mark-blank:is([role="button"]:hover, [data-popup-open], :focus-visible) {
-  color: var(--ui-ink-2);
+  color: var(--ui-ink);
 }
 /* An open blank in a live turn breathes until someone opens it. */
 .ui-mark-wait:not(:hover):not([data-popup-open]) {
