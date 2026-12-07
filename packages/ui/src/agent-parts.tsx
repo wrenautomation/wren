@@ -389,8 +389,8 @@ function Tiles({
                   <span
                     // biome-ignore lint/suspicious/noArrayIndexKey: a row has no id; the list never reorders
                     key={i}
-                    className="flex gap-1 [animation:ui-enter_var(--ui-motion-enter)_var(--ui-ease)_both]"
-                    style={{ animationDelay: `${i * 70}ms` }}
+                    // still: the tile arrives with its popup or row
+                    className="flex gap-1"
                   >
                     {row.map((b, j) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: as above

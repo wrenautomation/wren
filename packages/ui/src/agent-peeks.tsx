@@ -317,9 +317,8 @@ function Mark({
         className="w-auto max-w-[min(28rem,calc(100vw-1.5rem))] min-w-60 gap-0 bg-(--ui-paper) p-3.5 text-(--ui-ink)"
       >
         <Close.Provider value={() => setOpen(false)}>
-          <div className="grid gap-2.5 [animation:ui-enter_var(--ui-motion-enter)_var(--ui-ease)_both]">
-            {children}
-          </div>
+          {/* still: the popup's own pop is the motion */}
+          <div className="grid gap-2.5">{children}</div>
         </Close.Provider>
       </PopoverContent>
     </Popover>
