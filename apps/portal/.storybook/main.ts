@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { granule } from "@william_jin/granule/vite";
+import type { granule as Granule } from "@william_jin/granule/vite";
 import { codeInspectorPlugin } from "code-inspector-plugin";
 import { mergeConfig, type Plugin, runnerImport } from "vite";
 import { nodeStubs } from "../web/node-stubs.js";
@@ -58,6 +58,25 @@ const recordTypes: Plugin = {
   },
 };
 
+/**
+ * `GRANULE_DEV=<a granule checkout, built>`: Granule from that checkout, to try a change on these
+ * stories before it ships. Unset: the pinned package.
+ */
+const GRANULE_DEV = process.env.GRANULE_DEV;
+const { granule } = (await import(
+  GRANULE_DEV ? `${GRANULE_DEV}/dist/vite.js` : "@william_jin/granule/vite"
+)) as { granule: typeof Granule };
+const granuleDev = GRANULE_DEV
+  ? {
+      resolve: {
+        alias: [
+          { find: /^@william_jin\/granule\/(.+)$/, replacement: `${GRANULE_DEV}/dist/$1.js` },
+        ],
+        dedupe: ["react", "react-dom"],
+      },
+    }
+  : {};
+
 /** ui's own Storybook config: its stories, and its head (Storybook's padding off; the frame pads). */
 const UI = fileURLToPath(new URL("../../../packages/ui/", import.meta.url));
 
@@ -97,13 +116,19 @@ const config: StorybookConfig = {
         ...(configType === "DEVELOPMENT"
           ? [
               codeInspectorPlugin({ bundler: "vite" }),
-              granule({ file: createRequire(import.meta.url).resolve("@wren/ui/tune.json") }),
+              granule({
+                file: createRequire(import.meta.url).resolve("@wren/ui/tune.json"),
+                // the board: every story on one surface (/__granule/board, WA-1622); its shot
+                // pass takes the Mac's checks lock per batch of 10, so a gate never waits long
+                board: { lock: "/tmp/wren_automation-checks.lock" },
+              }),
             ]
           : []),
         react(),
         tailwindcss(),
       ],
       build: { chunkSizeWarningLimit: 4000 },
+      ...(configType === "DEVELOPMENT" ? granuleDev : {}),
     }),
 };
 export default config;
