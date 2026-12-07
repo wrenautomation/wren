@@ -5,8 +5,8 @@
     "key": "WREN_MAC_TOKEN"
   },
   "budget": {
-    "chrome": 5,
-    "claude": 2,
+    "chrome": 8,
+    "claude": 5,
     "freePct": 25,
     "loadPerCore": 3,
     "resumePerCore": 2.4
@@ -78,7 +78,7 @@
     },
     {
       "service": "CareersAgentTask",
-      "size": 1,
+      "size": 4,
       "root": "../../../careers",
       "specs": "jobs.json",
       "uses": {
