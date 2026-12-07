@@ -836,7 +836,7 @@ function SampleFull({
   // biome-ignore lint/correctness/useExhaustiveDependencies: rebound per sample
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as Element).closest?.("input, textarea, [role=slider]")) return;
+      if ((e.target as Element).closest?.("input, textarea, [role=slider], [role=dialog]")) return; // a dialog keeps its keys
       if (e.key === "Escape") back();
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);

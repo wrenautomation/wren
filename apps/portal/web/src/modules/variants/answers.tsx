@@ -214,9 +214,9 @@ export function Answers({ kind, sample }: { kind: Kind; sample: Sample }) {
   if (!got.length) return null;
   return (
     <section className="flex flex-col gap-1.5">
-      <h4 className="m-0 text-[12.5px] font-medium text-(--ui-ink-2)">
+      <h3 className="m-0 text-[12.5px] font-medium text-(--ui-ink-2)">
         {got.length === 1 ? "Answers 1 mark" : `Answers ${got.length} marks`}
-      </h4>
+      </h3>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {got.map((a) => {
           const mark = a.note as Note;

@@ -721,6 +721,12 @@ export const ComparePage = pageAt("/variants/batches?b=hero-background:1", {
     await p.findByText(/Lifted the top third/, {}, LATE);
     const box = await compareOpen(page);
     await box.findByText("hero-background:2 #1");
+    // keys stay in the dialog: → and j move nothing, Escape closes Compare only
+    await userEvent.keyboard("{ArrowRight}j");
+    await box.findByText("hero-background:2 #1");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull(), LATE);
+    await p.findByText(/Lifted the top third/);
   },
 });
 export const ComparePagePhone: StoryObj = {

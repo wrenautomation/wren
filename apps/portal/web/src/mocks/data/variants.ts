@@ -554,8 +554,8 @@ const answer = (
   ];
   for (const [ref, at, why] of children) {
     const got = batchOf(ref).samples[at - 1] as unknown as Held | undefined;
-    // a child in a batch the mocks hold: the mark shows there too
-    if (got)
+    // closed child: the mark shows there too; open: none, he judges blind (D11)
+    if (got && batchOf(ref).state === "closed")
       got.answers = [...(got.answers ?? []), { why, note: mark, parent: versionOf(...parent) }];
   }
 };
