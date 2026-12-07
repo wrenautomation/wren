@@ -368,6 +368,12 @@ const ANCHOR = z.union([
   }),
   z.object({ type: z.literal("box"), x: z.number(), y: z.number(), w: z.number(), h: z.number() }),
   z.object({
+    type: z.literal("point"),
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    t: z.number().min(0).optional(),
+  }),
+  z.object({
     type: z.literal("time"),
     start: z.number().min(0),
     end: z.number().min(0).optional(),

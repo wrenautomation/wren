@@ -46,7 +46,7 @@
     "@wren/voice": "workspace:*",
     "@wren/watch": "workspace:*",
     "@william_jin/aerie": "0.8.11",
-    "@william_jin/vireo": "0.19.1",
+    "@william_jin/vireo": "0.23.0",
     "htmlparser2": "12.0.0",
     "mammoth": "1.13.0",
     "phonemizer": "1.2.1",

@@ -26,6 +26,7 @@ export type Box = { x: number; y: number; w: number; h: number };
 export type Anchor =
   | { type: "quote"; exact: string; prefix?: string; suffix?: string }
   | ({ type: "box" } & Box)
+  | { type: "point"; x: number; y: number; t?: number }
   | { type: "time"; start: number; end?: number; box?: Box };
 export interface Note {
   id: number;
@@ -64,7 +65,9 @@ export const anchorLabel = (a: Anchor | null): string =>
       ? `“${a.exact.length > 60 ? `${a.exact.slice(0, 60)}…` : a.exact}”`
       : a.type === "box"
         ? "Area"
-        : `${clock(a.start)}${a.end != null ? `–${clock(a.end)}` : ""}${a.box ? " · area" : ""}`;
+        : a.type === "point"
+          ? `Spot${a.t != null ? ` · ${clock(a.t)}` : ""}`
+          : `${clock(a.start)}${a.end != null ? `–${clock(a.end)}` : ""}${a.box ? " · area" : ""}`;
 
 const TONE_LINE = { good: "bg-(--ui-good-tint)", bad: "bg-(--ui-bad-tint)" } as const;
 const TONE_EDGE = { good: "border-(--ui-good)", bad: "border-(--ui-bad)" } as const;

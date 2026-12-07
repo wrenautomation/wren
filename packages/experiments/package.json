@@ -12,7 +12,7 @@
     "test:unit": "vitest run src"
   },
   "dependencies": {
-    "@william_jin/vireo": "0.19.1",
+    "@william_jin/vireo": "0.23.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
