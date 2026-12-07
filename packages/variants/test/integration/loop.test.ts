@@ -45,7 +45,13 @@ describe("variants loop", () => {
     expect(f.leaders[0]?.sample).toBe(a);
     expect(f.guides[0]?.effect.with).toEqual({ good: 1, n: 1 });
     const notes = f.batches[0]?.samples.find((s) => s.id === q)?.notes;
-    expect(notes?.[0]?.anchor).toEqual({ type: "quote", exact: "Quick question" });
+    // the quote sits once in the body: vireo keeps its words each side
+    expect(notes?.[0]?.anchor).toEqual({
+      type: "quote",
+      exact: "Quick question",
+      prefix: "",
+      suffix: " about your pipeline?",
+    });
     expect((await v.catalog()).map((r) => r.sample.id)).toEqual([a]);
 
     // the Batches page: newest first; an open batch hides what each sample tests
