@@ -13,7 +13,7 @@
   },
   "idle": {
     "afterSec": 300,
-    "chrome": 6,
+    "chrome": 9,
     "sizes": {
       "CareersApply": 5
     }
