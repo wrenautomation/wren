@@ -3,7 +3,7 @@
   "css": "src/tune.css",
   "knobs": {
     "motion.press.scale": {
-      "value": 0.98,
+      "value": 0.93,
       "start": 0.97,
       "schema": {
         "type": "number",
@@ -14,11 +14,11 @@
       "label": "Scale",
       "group": "Press",
       "css": "--ui-motion-press-scale",
-      "by": "william@wrenautomation.com",
-      "at": "2026-12-06T22:17:57.611Z"
+      "by": "williamjin",
+      "at": "2026-12-07T13:43:00.653Z"
     },
     "motion.press.cardScale": {
-      "value": 0.97,
+      "value": 0.95,
       "start": 0.985,
       "schema": {
         "type": "number",
@@ -28,8 +28,8 @@
       },
       "label": "Card scale",
       "group": "Press",
-      "by": "william@wrenautomation.com",
-      "at": "2026-12-06T22:18:13.043Z"
+      "by": "williamjin",
+      "at": "2026-12-07T13:43:05.257Z"
     },
     "motion.press.iconScale": {
       "value": 0.925,
@@ -248,7 +248,7 @@
       "why": "Agentation closes in 135-150 ms (WA-1612)"
     },
     "motion.swap.blur": {
-      "value": 2,
+      "value": 0,
       "start": 2,
       "schema": {
         "type": "number",
@@ -260,7 +260,8 @@
       "label": "Blur",
       "group": "Swap",
       "css": "--ui-motion-swap-blur",
-      "by": "agent"
+      "by": "williamjin",
+      "at": "2026-12-07T13:43:07.928Z"
     },
     "motion.swap.scale": {
       "value": 0.97,
@@ -633,7 +634,7 @@
       "why": "Agentation's value (WA-1612)"
     },
     "motion.lessMs": {
-      "value": 120,
+      "value": 400,
       "start": 120,
       "schema": {
         "type": "number",
@@ -645,7 +646,248 @@
       "label": "Fade time",
       "group": "Reduced motion",
       "css": "--ui-motion-less",
-      "by": "agent"
+      "by": "williamjin",
+      "at": "2026-12-07T13:43:13.198Z"
+    },
+    "size.button.text": {
+      "value": 14,
+      "start": 14,
+      "schema": {
+        "type": "number",
+        "minimum": 11,
+        "maximum": 20,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Text",
+      "group": "Button",
+      "css": "--ui-button-text",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.button.padX": {
+      "value": 16,
+      "start": 16,
+      "schema": {
+        "type": "number",
+        "minimum": 6,
+        "maximum": 32,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Side padding",
+      "group": "Button",
+      "css": "--ui-button-pad-x",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.button.padY": {
+      "value": 9,
+      "start": 9,
+      "schema": {
+        "type": "number",
+        "minimum": 2,
+        "maximum": 20,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Top and bottom padding",
+      "group": "Button",
+      "css": "--ui-button-pad-y",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonSm.text": {
+      "value": 13,
+      "start": 13,
+      "schema": {
+        "type": "number",
+        "minimum": 10,
+        "maximum": 18,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Text",
+      "group": "Small button",
+      "css": "--ui-button-sm-text",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonSm.padX": {
+      "value": 14,
+      "start": 14,
+      "schema": {
+        "type": "number",
+        "minimum": 4,
+        "maximum": 28,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Side padding",
+      "group": "Small button",
+      "css": "--ui-button-sm-pad-x",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonSm.padY": {
+      "value": 6,
+      "start": 6,
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 16,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Top and bottom padding",
+      "group": "Small button",
+      "css": "--ui-button-sm-pad-y",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonDense.height": {
+      "value": 32,
+      "start": 32,
+      "schema": {
+        "type": "number",
+        "minimum": 24,
+        "maximum": 48,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Height",
+      "group": "Dense button",
+      "css": "--ui-button-dense-height",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonDense.text": {
+      "value": 13,
+      "start": 13,
+      "schema": {
+        "type": "number",
+        "minimum": 10,
+        "maximum": 18,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Text",
+      "group": "Dense button",
+      "css": "--ui-button-dense-text",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonDense.padX": {
+      "value": 12,
+      "start": 12,
+      "schema": {
+        "type": "number",
+        "minimum": 4,
+        "maximum": 24,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Side padding",
+      "group": "Dense button",
+      "css": "--ui-button-dense-pad-x",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonNext.height": {
+      "value": 36,
+      "start": 36,
+      "schema": {
+        "type": "number",
+        "minimum": 28,
+        "maximum": 52,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Height",
+      "group": "Next button",
+      "css": "--ui-button-next-height",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.buttonNext.text": {
+      "value": 14,
+      "start": 14,
+      "schema": {
+        "type": "number",
+        "minimum": 11,
+        "maximum": 20,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Text",
+      "group": "Next button",
+      "css": "--ui-button-next-text",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.field.minHeight": {
+      "value": 38,
+      "start": 38,
+      "schema": {
+        "type": "number",
+        "minimum": 28,
+        "maximum": 56,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Height",
+      "group": "Field",
+      "css": "--ui-field-height",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.field.text": {
+      "value": 14,
+      "start": 14,
+      "schema": {
+        "type": "number",
+        "minimum": 11,
+        "maximum": 20,
+        "multipleOf": 0.5
+      },
+      "unit": "px",
+      "label": "Text",
+      "group": "Field",
+      "css": "--ui-field-text",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.field.padX": {
+      "value": 12,
+      "start": 12,
+      "schema": {
+        "type": "number",
+        "minimum": 4,
+        "maximum": 24,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Side padding",
+      "group": "Field",
+      "css": "--ui-field-pad-x",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
+    },
+    "size.field.padY": {
+      "value": 9,
+      "start": 9,
+      "schema": {
+        "type": "number",
+        "minimum": 2,
+        "maximum": 20,
+        "multipleOf": 1
+      },
+      "unit": "px",
+      "label": "Top and bottom padding",
+      "group": "Field",
+      "css": "--ui-field-pad-y",
+      "by": "agent",
+      "at": "2026-12-07T15:28:29.249Z"
     }
   }
 }

@@ -717,7 +717,6 @@ export {
 } from "./timeline.js";
 export {
   applyTune,
-  followTuneFile,
   onTune,
   onTuneFile,
   TUNE,

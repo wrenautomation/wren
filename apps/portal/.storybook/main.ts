@@ -6,11 +6,12 @@
  */
 
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { granule } from "@wren/ui/granule/vite";
+import { granule } from "@william_jin/granule/vite";
 import { codeInspectorPlugin } from "code-inspector-plugin";
 import { mergeConfig, type Plugin, runnerImport } from "vite";
 import { nodeStubs } from "../web/node-stubs.js";
@@ -92,9 +93,12 @@ const config: StorybookConfig = {
         nodeStubs,
         dictateOff,
         recordTypes,
-        // Granule's save route and hot knobs (packages/ui/src/granule, WA-1615)
+        // Granule's save route and hot knobs (WA-1615, WA-1618)
         ...(configType === "DEVELOPMENT"
-          ? [codeInspectorPlugin({ bundler: "vite" }), granule()]
+          ? [
+              codeInspectorPlugin({ bundler: "vite" }),
+              granule({ file: createRequire(import.meta.url).resolve("@wren/ui/tune.json") }),
+            ]
           : []),
         react(),
         tailwindcss(),

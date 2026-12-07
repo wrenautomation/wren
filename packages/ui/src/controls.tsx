@@ -44,15 +44,17 @@ interface ButtonLook {
  * paper with a hairline and a hairline edge. No hover fill: the press is the feedback.
  */
 const BUTTON =
-  "h-auto gap-[0.8em] px-4 py-[9px] border-0 rounded-(--ui-radius) bg-(--ui-primary) text-(--ui-on-accent) font-(family-name:--ui-font) font-(--ui-button-weight) text-[14px]/[1.55] tracking-(--ui-button-tracking) [text-transform:var(--ui-button-case)] no-underline whitespace-nowrap cursor-pointer transition-[transform,box-shadow] duration-[120ms] ease-[ease] hover:bg-(--ui-primary) disabled:opacity-40 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)";
+  "h-auto gap-[0.8em] px-(--ui-button-pad-x) [--ui-act-pad:var(--ui-button-pad-x)] py-(--ui-button-pad-y) border-0 rounded-(--ui-radius) bg-(--ui-primary) text-(--ui-on-accent) font-(family-name:--ui-font) font-(--ui-button-weight) text-(length:--ui-button-text)/[1.55] tracking-(--ui-button-tracking) [text-transform:var(--ui-button-case)] no-underline whitespace-nowrap cursor-pointer transition-[transform,box-shadow] duration-[120ms] ease-[ease] hover:bg-(--ui-primary) disabled:opacity-40 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-(--ui-focus)";
 const BUTTON_SIZE = {
   md: "",
-  sm: "px-3.5 [--ui-act-pad:14px] py-1.5 text-[13px]/[1.55]",
+  sm: "px-(--ui-button-sm-pad-x) [--ui-act-pad:var(--ui-button-sm-pad-x)] py-(--ui-button-sm-pad-y) text-(length:--ui-button-sm-text)/[1.55]",
   dense: "",
   next: "",
 };
-const DENSE = "h-8 px-3 [--ui-act-pad:12px] py-0 text-[13px]/none";
-const NEXT = "h-9 px-4 text-[14px]/none font-semibold";
+const DENSE =
+  "h-(--ui-button-dense-height) px-(--ui-button-dense-pad-x) [--ui-act-pad:var(--ui-button-dense-pad-x)] py-0 text-(length:--ui-button-dense-text)/none";
+const NEXT =
+  "h-(--ui-button-next-height) px-(--ui-button-pad-x) [--ui-act-pad:var(--ui-button-pad-x)] text-(length:--ui-button-next-text)/none font-semibold";
 const DENSE_TONE: Record<ButtonTone, string> = {
   primary: DENSE,
   secondary: `${DENSE} shadow-[inset_0_0_0_1px_var(--ui-hair)]`,

@@ -5,10 +5,13 @@ import { gzipSync } from "node:zlib";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { granule } from "@wren/ui/granule/vite";
+import { granule } from "@william_jin/granule/vite";
 import { defineConfig, type Plugin, type Rollup } from "vite";
 import { BUILD_FILE, BUILD_META } from "../src/build.js";
 import { nodeStubs } from "./node-stubs.js";
+
+/** wren's knobs: Granule saves here, and `wren tune set` writes here too. */
+const TUNE_FILE = createRequire(import.meta.url).resolve("@wren/ui/tune.json");
 
 /**
  * Sonner adds its CSS as a <style> at load, which the CSP's style-src refuses. The same CSS comes
@@ -168,8 +171,8 @@ export default defineConfig(({ command }) => ({
     ownOrtWasm,
     serverOnly,
     buildId(),
-    // granule: the Granule bar's save route and hot knobs (WA-1615)
-    ...(command === "serve" ? [nodeStubs, worker(), granule()] : []),
+    // granule: the overlay's save route and hot knobs (WA-1615, WA-1618)
+    ...(command === "serve" ? [nodeStubs, worker(), granule({ file: TUNE_FILE })] : []),
   ],
   // The dev mark (src/dev-banner.tsx): the dev server only.
   ...(command === "serve"

@@ -1,6 +1,6 @@
-/* Made from tune.json by Granule (wren tune set, the Granule bar). Do not edit. */
+/* Made from tune.json by Granule. Do not edit. */
 :root {
-  --ui-motion-press-scale: 0.98; /* motion.press.scale */
+  --ui-motion-press-scale: 0.93; /* motion.press.scale */
   --ui-motion-press-icon: 0.925; /* motion.press.iconScale */
   --ui-motion-press: 100ms; /* motion.press.ms */
   --ui-motion-state: 400ms; /* motion.state.ms */
@@ -14,7 +14,7 @@
   --ui-motion-arrive: 480ms; /* motion.arrive.ms */
   --ui-motion-exit-blur: 2px; /* motion.exit.blur */
   --ui-motion-exit: 140ms; /* motion.exit.ms */
-  --ui-motion-swap-blur: 2px; /* motion.swap.blur */
+  --ui-motion-swap-blur: 0px; /* motion.swap.blur */
   --ui-motion-swap-out: 100ms; /* motion.swap.outMs */
   --ui-motion-swap-in: 160ms; /* motion.swap.inMs */
   --ui-motion-pop-scale: 0.95; /* motion.pop.scale */
@@ -30,5 +30,20 @@
   --ui-motion-confirm-up: 1.06; /* motion.confirm.up */
   --ui-motion-confirm: 220ms; /* motion.confirm.ms */
   --ui-motion-morph: 360ms; /* motion.morph.ms */
-  --ui-motion-less: 120ms; /* motion.lessMs */
+  --ui-motion-less: 400ms; /* motion.lessMs */
+  --ui-button-text: 14px; /* size.button.text */
+  --ui-button-pad-x: 16px; /* size.button.padX */
+  --ui-button-pad-y: 9px; /* size.button.padY */
+  --ui-button-sm-text: 13px; /* size.buttonSm.text */
+  --ui-button-sm-pad-x: 14px; /* size.buttonSm.padX */
+  --ui-button-sm-pad-y: 6px; /* size.buttonSm.padY */
+  --ui-button-dense-height: 32px; /* size.buttonDense.height */
+  --ui-button-dense-text: 13px; /* size.buttonDense.text */
+  --ui-button-dense-pad-x: 12px; /* size.buttonDense.padX */
+  --ui-button-next-height: 36px; /* size.buttonNext.height */
+  --ui-button-next-text: 14px; /* size.buttonNext.text */
+  --ui-field-height: 38px; /* size.field.minHeight */
+  --ui-field-text: 14px; /* size.field.text */
+  --ui-field-pad-x: 12px; /* size.field.padX */
+  --ui-field-pad-y: 9px; /* size.field.padY */
 }

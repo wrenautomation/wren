@@ -2,7 +2,7 @@ import type { Decorator, Preview } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
 import { QUERIES } from "../src/data/query.js";
-import { GranuleBar } from "../src/granule/bar.js";
+import { GranuleOverlay } from "../src/granule.js";
 import { HintLayer } from "../src/hint-layer.js";
 import { PRESETS, type Theme, usePageTheme, withGlass } from "../src/theme.js";
 import { Feedback } from "./feedback.js";
@@ -66,7 +66,7 @@ function Frame({
         <>
           <Feedback story={id} />
           {/* above the "Send notes to" picker (feedback.tsx) */}
-          <GranuleBar at={{ left: 12, bottom: 52 }} />
+          <GranuleOverlay at={{ left: 12, bottom: 60 }} />
         </>
       ) : null}
     </QueryClientProvider>

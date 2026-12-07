@@ -14,8 +14,8 @@ import { reloadOnce } from "./stale.js";
 window.addEventListener("vite:preloadError", () => reloadOnce());
 
 // `pnpm dev` only: tune knobs on the live page (WA-1615); a build drops the import
-const GranuleBar = import.meta.env.DEV
-  ? lazy(() => import("@wren/ui/granule/bar").then((m) => ({ default: m.GranuleBar })))
+const GranuleOverlay = import.meta.env.DEV
+  ? lazy(() => import("@wren/ui/granule").then((m) => ({ default: m.GranuleOverlay })))
   : null;
 
 // The last load's copy paints first if it's back quickly; the reads go behind it either way.
@@ -29,9 +29,9 @@ void Promise.race([openLocalCopy(), new Promise((r) => setTimeout(r, 250))]).the
             <PortalRouter />
             <HintLayer />
             <DevBanner />
-            {GranuleBar ? (
+            {GranuleOverlay ? (
               <Suspense fallback={null}>
-                <GranuleBar />
+                <GranuleOverlay />
               </Suspense>
             ) : null}
           </ReadingProvider>
