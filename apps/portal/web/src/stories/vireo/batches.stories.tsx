@@ -662,3 +662,83 @@ export const SwitchFailed = pageAt("/variants/batches?b=opener:2", {
     await within(page).findByText(/^Batch 2 ·/);
   },
 });
+
+/** WA-1606: his marks the agent answered: the reply under each, where it landed, Compare. */
+export const Answered = pageAt("/variants/batches?b=opener:1", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await p.findByText(/Named the hour and the place/, {}, LATE);
+    await expect(p.getAllByRole("link", { name: "opener:2 #1" }).length).toBeGreaterThan(0);
+    // a mark answered twice: both replies; a mark with none: no reply
+    await expect(p.getByRole("link", { name: "opener:2 #3" })).toBeVisible();
+  },
+});
+
+/** The version that answers: each mark it answers, from where, with the agent's why. */
+export const AnswersOnChild = pageAt("/variants/batches?b=opener:2", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await p.findAllByText("Answers 1 mark", {}, LATE);
+    await expect(p.getAllByRole("link", { name: "opener:1 #4" }).length).toBe(2);
+  },
+});
+
+/** Compare: the marked version beside the one that answers it, the mark drawn on the first. */
+const compareOpen = async (page: HTMLElement) => {
+  const [go] = await within(page).findAllByRole("button", { name: "Compare" }, LATE);
+  if (!go) throw new Error("no Compare");
+  await userEvent.click(go);
+  const box = await within(document.body).findByRole("dialog", {}, LATE);
+  await within(box).findByText("Before");
+  await within(box).findByText("After");
+  return within(box);
+};
+export const CompareText = pageAt("/variants/batches?b=opener:2", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const box = await compareOpen(page);
+    await box.findByText("This version");
+    await box.findByText(/When exactly\?/);
+  },
+});
+export const CompareTextPhone: StoryObj = {
+  ...CompareText,
+  globals: { viewport: { value: "phone" } },
+};
+
+/** A page: open #1 full, Compare its box mark: both scenes, the box drawn on the first. */
+export const ComparePage = pageAt("/variants/batches?b=hero-background:1", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await userEvent.click(await p.findByRole("button", { name: /^#1 .*open full$/ }, LATE));
+    await p.findByText(/Lifted the top third/, {}, LATE);
+    const box = await compareOpen(page);
+    await box.findByText("hero-background:2 #1");
+  },
+});
+export const ComparePagePhone: StoryObj = {
+  ...ComparePage,
+  globals: { viewport: { value: "phone" } },
+};
+
+/** A spot mark's Compare: the dot on the scene where he put it. */
+export const CompareSpot = pageAt("/variants/batches?b=hero-background:1", {
+  me: ADMIN,
+  empty: false,
+  check: async (page) => {
+    const p = within(page);
+    await userEvent.click(await p.findByRole("button", { name: /^#1 .*open full$/ }, LATE));
+    await p.findByText(/Pinned the light layer/, {}, LATE);
+    const all = await p.findAllByRole("button", { name: "Compare" });
+    await userEvent.click(all[1] as HTMLElement);
+    const box = within(await within(document.body).findByRole("dialog", {}, LATE));
+    await box.findByText(/This spot flickers/);
+  },
+});

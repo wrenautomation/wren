@@ -56,7 +56,7 @@
     "@william_jin/knowledge": "0.86.1",
     "@william_jin/models": "0.86.1",
     "@william_jin/read": "0.86.1",
-    "@william_jin/vireo": "0.23.0",
+    "@william_jin/vireo": "0.24.0",
     "@william_jin/weaver": "0.86.1",
     "commander": "15.0.0",
     "drizzle-orm": "0.45.2",

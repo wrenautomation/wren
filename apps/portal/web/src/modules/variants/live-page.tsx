@@ -136,8 +136,31 @@ interface Frames {
   width: FrameWidth;
   setWidth: (w: FrameWidth) => void;
   ids: number[];
+  /** every frame runs filling its slot, no controls of its own (Compare) */
+  bare?: boolean;
 }
 const Ctx = createContext<Frames | null>(null);
+
+/** Compare (WA-1606): both pages run at one width, one switch for both (Frame.io's linked viewers). */
+export function BareFrames({ width, children }: { width: FrameWidth; children: ReactNode }) {
+  const value = useMemo<Frames>(
+    () => ({
+      bare: true,
+      isLive: () => true,
+      isStarted: () => true,
+      loaded: () => {},
+      run: () => {},
+      watch: () => () => {},
+      stage: null,
+      show: () => {},
+      width,
+      setWidth: () => {},
+      ids: [],
+    }),
+    [width],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
 
 export function FramesProvider({ ids, children }: { ids: number[]; children: ReactNode }) {
   const [near, setNear] = useState<ReadonlySet<number>>(new Set());
@@ -283,7 +306,7 @@ export function LivePage({
   const frames = useFrames();
   const [own, setOwn] = useState(false);
   const [ownWidth, setOwnWidth] = useState<FrameWidth>(first);
-  const staged = frames?.stage === id;
+  const staged = frames?.bare === true || frames?.stage === id;
   const live = frames ? frames.isLive(id) : own;
   /** Kept and given a load slot: the iframe mounts. */
   const mounted = live && (frames ? frames.isStarted(id) : true);

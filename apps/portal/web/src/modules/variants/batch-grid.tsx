@@ -23,16 +23,9 @@ import {
 } from "@wren/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../../api.js";
+import { Answers, MARK_CARD, MarkReplies, MarkWords } from "./answers.js";
 import { FramesProvider, useFrames, WIDTHS } from "./live-page.js";
-import {
-  type Anchor,
-  anchorLabel,
-  type Kind,
-  type Note,
-  NoteStrip,
-  type Sample,
-  SampleBody,
-} from "./marks.js";
+import { type Anchor, type Kind, type Note, NoteStrip, type Sample, SampleBody } from "./marks.js";
 import { CHIP, ScoreBar, ZONE_OF } from "./score.js";
 import {
   FootageLanes,
@@ -103,48 +96,38 @@ export function ZoneChip({ sample }: { sample: Pick<Sample, "score" | "verdict">
   );
 }
 
-const TONE_WORD = { good: "Works", bad: "Breaks" } as const;
-const TONE_INK = { good: "text-(--ui-good-ink)", bad: "text-(--ui-bad)" } as const;
-
-/** His notes, each on a tint: tone, where, why (v116 .tk-note). */
+/** His notes, each on a tint: tone, where, why (v116 .tk-note); `on`: the agent's replies too. */
 export function NoteList({
   notes,
   onRemove,
   className,
+  on,
 }: {
   notes: Note[];
   onRemove?: ((id: number) => void) | undefined;
   className?: string;
+  /** the sample they mark: shows each answer under its mark, with Compare */
+  on?: { kind: Kind; sample: Sample } | undefined;
 }) {
   if (!notes.length) return null;
   return (
     <ul className={cx("m-0 flex list-none flex-col gap-1 p-0", className)}>
       {notes.map((x) => (
-        <li
-          key={x.id}
-          className="flex items-start gap-2 rounded-(--ui-radius) bg-(--ui-fill) px-2.5 py-1.5 text-[13px]/[1.4]"
-        >
-          <span className="min-w-0 flex-1 wrap-anywhere text-(--ui-ink)">
-            {x.tone && (
-              <span className={cx("mr-2 font-semibold", TONE_INK[x.tone])}>
-                {TONE_WORD[x.tone]}
-              </span>
+        <li key={x.id} className={MARK_CARD}>
+          <div className="flex items-start gap-2">
+            <MarkWords note={x} />
+            {onRemove && (
+              <button
+                type="button"
+                aria-label="Remove note"
+                className="cursor-pointer text-(--ui-ink-3) hover:text-(--ui-ink)"
+                onClick={() => onRemove(x.id)}
+              >
+                <Icon name="close" size={14} />
+              </button>
             )}
-            {x.anchor && (
-              <span className="mr-2 text-(--ui-ink-3) tabular-nums">{anchorLabel(x.anchor)}</span>
-            )}
-            {x.text}
-          </span>
-          {onRemove && (
-            <button
-              type="button"
-              aria-label="Remove note"
-              className="cursor-pointer text-(--ui-ink-3) hover:text-(--ui-ink)"
-              onClick={() => onRemove(x.id)}
-            >
-              <Icon name="close" size={14} />
-            </button>
-          )}
+          </div>
+          {on && <MarkReplies kind={on.kind} note={x} on={on.sample} />}
         </li>
       ))}
     </ul>
@@ -942,7 +925,12 @@ function SampleFull({
           ) : (
             <ScoreBar stack score={s.score} onScore={m.judge} />
           )}
-          <NoteList notes={s.notes} onRemove={closed ? undefined : m.unnote} />
+          <NoteList
+            notes={s.notes}
+            onRemove={closed ? undefined : m.unnote}
+            on={{ kind, sample: s }}
+          />
+          <Answers kind={kind} sample={s} />
           {pending && (
             <NoteStrip
               anchor={pending.anchor}

@@ -10,6 +10,7 @@ import { Button, cx, handToChat, LoadFailed, Seg, Tag, Textarea, useEdit, useSee
 import { type ReactNode, useEffect, useState } from "react";
 import { call } from "../../api.js";
 import { useCall } from "../../load.js";
+import { Answers } from "./answers.js";
 import { BatchBoard, NoteList, type Patch, TILE, useMarks, ZoneChip } from "./batch-grid.js";
 import { SubjectBoard } from "./board.js";
 import { type Live, LiveView } from "./live.js";
@@ -245,7 +246,12 @@ function TextCard({
           onCancel={() => setPending(null)}
         />
       )}
-      <NoteList notes={sample.notes} onRemove={closed ? undefined : m.unnote} />
+      <NoteList
+        notes={sample.notes}
+        onRemove={closed ? undefined : m.unnote}
+        on={{ kind: "text", sample }}
+      />
+      <Answers kind="text" sample={sample} />
       {closed ? (
         <div className="mt-auto flex">
           <ZoneChip sample={sample} />

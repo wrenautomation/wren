@@ -28,11 +28,23 @@ export type Anchor =
   | ({ type: "box" } & Box)
   | { type: "point"; x: number; y: number; t?: number }
   | { type: "time"; start: number; end?: number; box?: Box };
+/** An answer's other end (vireo 0.24): `<ref> #<at>`, media signed. */
+export interface Version {
+  id: number;
+  ref: string;
+  at: number;
+  name: string | null;
+  body: string | null;
+  mediaUrl: string | null;
+  posterUrl: string | null;
+}
 export interface Note {
   id: number;
   anchor: Anchor | null;
   tone: "good" | "bad" | null;
   text: string | null;
+  /** the agent's answers, each in a later version; none while that version is judged */
+  answers?: { why: string; child: Version | null }[];
 }
 export type Kind = "text" | "image" | "video" | "page";
 export interface Sample {
@@ -49,6 +61,8 @@ export interface Sample {
   notes: Note[];
   /** A video's footage spans: lets cuts of one footage play in step. */
   source?: Source | null;
+  /** the marks this version answers: each mark (on `parent`) with the agent's why */
+  answers?: { why: string; note: Note | null; parent: Version | null }[];
 }
 
 export const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -69,7 +83,11 @@ export const anchorLabel = (a: Anchor | null): string =>
           ? `Spot${a.t != null ? ` · ${clock(a.t)}` : ""}`
           : `${clock(a.start)}${a.end != null ? `–${clock(a.end)}` : ""}${a.box ? " · area" : ""}`;
 
-const TONE_LINE = { good: "bg-(--ui-good-tint)", bad: "bg-(--ui-bad-tint)" } as const;
+/** a marked line: its tint and a hairline in its tone, so it holds in the dark look too */
+const TONE_LINE = {
+  good: "bg-(--ui-good-tint) shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--ui-good)_45%,transparent)]",
+  bad: "bg-(--ui-bad-tint) shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--ui-bad)_45%,transparent)]",
+} as const;
 const TONE_EDGE = { good: "border-(--ui-good)", bad: "border-(--ui-bad)" } as const;
 
 /** Drag a box over whatever sits under it; `on` false lets clicks through (video controls). */
@@ -79,7 +97,7 @@ function BoxLayer({
   onBox,
 }: {
   on: boolean;
-  boxes: { box: Box; tone: Note["tone"]; live?: boolean }[];
+  boxes: { box: Box; tone: Note["tone"]; live?: boolean; dot?: boolean }[];
   onBox: (b: Box) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -125,15 +143,16 @@ function BoxLayer({
           // biome-ignore lint/suspicious/noArrayIndexKey: boxes have no id while drawn
           key={i}
           className={cx(
-            "absolute rounded-[3px] border-2",
+            "absolute border-2",
+            // a spot: a ring centred on it, filled white so it reads on any frame
+            b.dot ? "size-3.5 -translate-1/2 rounded-full bg-white/90" : "rounded-[3px]",
             b.tone ? TONE_EDGE[b.tone] : "border-(--ui-active)",
             b.live && "border-dashed",
           )}
           style={{
             left: `${b.box.x * 100}%`,
             top: `${b.box.y * 100}%`,
-            width: `${b.box.w * 100}%`,
-            height: `${b.box.h * 100}%`,
+            ...(b.dot ? {} : { width: `${b.box.w * 100}%`, height: `${b.box.h * 100}%` }),
           }}
         />
       ))}
@@ -217,7 +236,8 @@ function TextBody({
 }: {
   body: string;
   notes: Note[];
-  onLine: (a: Anchor) => void;
+  /** none: read only (Compare), no line takes a click or the focus */
+  onLine?: ((a: Anchor) => void) | undefined;
 }) {
   const lines = body.split("\n");
   const toneOf = (line: string) =>
@@ -225,7 +245,18 @@ function TextBody({
   return (
     <div className="text-[14px] leading-[1.6] text-(--ui-ink)">
       {lines.map((line, i) =>
-        line.trim() ? (
+        line.trim() && !onLine ? (
+          <p
+            // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+            key={i}
+            className={cx(
+              "-mx-1 m-0 rounded-[4px] px-1 whitespace-pre-wrap wrap-anywhere",
+              toneOf(line) && TONE_LINE[toneOf(line) as "good" | "bad"],
+            )}
+          >
+            {line}
+          </p>
+        ) : line.trim() ? (
           <button
             type="button"
             // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
@@ -234,7 +265,7 @@ function TextBody({
               "-mx-1 block w-[calc(100%+8px)] cursor-pointer rounded-[4px] px-1 text-left whitespace-pre-wrap wrap-anywhere hover:bg-(--ui-hover)",
               toneOf(line) && TONE_LINE[toneOf(line) as "good" | "bad"],
             )}
-            onClick={() => onLine({ type: "quote", exact: line.trim() })}
+            onClick={() => onLine?.({ type: "quote", exact: line.trim() })}
           >
             {line}
           </button>
@@ -260,7 +291,7 @@ function VideoBody({
   live: Box | undefined;
   /** A moment waiting for its note: dashed on the scrubber. */
   held: { start: number; end?: number } | undefined;
-  onAnchor: (a: Anchor) => void;
+  onAnchor?: ((a: Anchor) => void) | undefined;
   startAt: { t: number; play: boolean } | null | undefined;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -286,7 +317,7 @@ function VideoBody({
   const flag = () => {
     if (start == null) return setStart(now());
     const end = now();
-    onAnchor(end > start + 0.2 ? { type: "time", start, end } : { type: "time", start });
+    onAnchor?.(end > start + 0.2 ? { type: "time", start, end } : { type: "time", start });
     setStart(null);
   };
   if (!sample.mediaUrl) return <Missing />;
@@ -313,23 +344,26 @@ function VideoBody({
             boxes={shownBoxes}
             onBox={(box) => {
               ref.current?.pause();
-              onAnchor({ type: "time", start: now(), box });
+              onAnchor?.({ type: "time", start: now(), box });
             }}
           />
         </>
       }
       tools={
-        <button
-          type="button"
-          className={VIDEO_BUTTON}
-          aria-pressed={start != null}
-          onClick={flag}
-          {...tipProps(start == null ? "Mark a moment" : `End the moment from ${clock(start)}`, {
-            as: "name",
-          })}
-        >
-          <Icon name="flag" size={15} />
-        </button>
+        // read only: no flag
+        onAnchor && (
+          <button
+            type="button"
+            className={VIDEO_BUTTON}
+            aria-pressed={start != null}
+            onClick={flag}
+            {...tipProps(start == null ? "Mark a moment" : `End the moment from ${clock(start)}`, {
+              as: "name",
+            })}
+          >
+            <Icon name="flag" size={15} />
+          </button>
+        )
       }
     />
   );
@@ -355,7 +389,8 @@ export function SampleBody({
   boxing: boolean;
   /** The anchor waiting for its note: its box drawn dashed. */
   pending?: Anchor | null;
-  onAnchor: (a: Anchor) => void;
+  /** none: read only */
+  onAnchor?: ((a: Anchor) => void) | undefined;
   /** A clip: open at this place (carried in from its tile). */
   startAt?: { t: number; play: boolean } | null | undefined;
 }): ReactNode {
@@ -365,6 +400,12 @@ export function SampleBody({
     ...sample.notes
       .filter((n) => n.anchor?.type === "box")
       .map((n) => ({ box: n.anchor as Box, tone: n.tone })),
+    // a spot on a still (a clip's spot has a time: the clip draws it)
+    ...sample.notes.flatMap((n) =>
+      n.anchor?.type === "point" && n.anchor.t == null
+        ? [{ box: { x: n.anchor.x, y: n.anchor.y, w: 0, h: 0 }, tone: n.tone, dot: true }]
+        : [],
+    ),
     ...(live ? [{ box: live, tone: null, live: true }] : []),
   ];
   if (kind === "text")
@@ -384,7 +425,7 @@ export function SampleBody({
     return sample.mediaUrl ? (
       <div className="relative overflow-hidden rounded-(--ui-radius) bg-(--ui-tile)">
         <Img src={sample.mediaUrl} alt="" className="block w-full select-none" draggable={false} />
-        <BoxLayer on={boxing} boxes={boxes} onBox={(b) => onAnchor({ type: "box", ...b })} />
+        <BoxLayer on={boxing} boxes={boxes} onBox={(b) => onAnchor?.({ type: "box", ...b })} />
       </div>
     ) : (
       <Missing />
@@ -393,7 +434,7 @@ export function SampleBody({
   if (sample.mediaUrl)
     return (
       <LivePage id={sample.id} url={sample.mediaUrl} still={sample.posterUrl}>
-        <BoxLayer on={boxing} boxes={boxes} onBox={(b) => onAnchor({ type: "box", ...b })} />
+        <BoxLayer on={boxing} boxes={boxes} onBox={(b) => onAnchor?.({ type: "box", ...b })} />
       </LivePage>
     );
   // A static page: its html in a frame with no origin of its own (nothing of ours reachable).
@@ -405,7 +446,7 @@ export function SampleBody({
         srcDoc={sample.body ?? ""}
         className="block h-[560px] w-full"
       />
-      <BoxLayer on={boxing} boxes={boxes} onBox={(b) => onAnchor({ type: "box", ...b })} />
+      <BoxLayer on={boxing} boxes={boxes} onBox={(b) => onAnchor?.({ type: "box", ...b })} />
     </div>
   );
 }

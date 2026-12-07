@@ -194,7 +194,28 @@ export function variantsConsoleApi(db: Db, sign: Sign | null = null, ports: Boar
         const ref = String(req.ref ?? "");
         if (!ref) throw new PortalRefusal("which batch?", 400);
         const b = await v.batch(ref, by(req));
-        return { ...b, samples: await Promise.all(b.samples.map((x) => media(x))) };
+        // an answer's other end plays beside this one: sign it too
+        const end = <T extends Pick<SampleRow, "media" | "poster"> | null>(x: T) =>
+          x ? media(x) : null;
+        return {
+          ...b,
+          samples: await Promise.all(
+            b.samples.map(async (x) => ({
+              ...(await media(x)),
+              notes: await Promise.all(
+                x.notes.map(async (n) => ({
+                  ...n,
+                  answers: await Promise.all(
+                    n.answers.map(async (a) => ({ ...a, child: await end(a.child) })),
+                  ),
+                })),
+              ),
+              answers: await Promise.all(
+                x.answers.map(async (a) => ({ ...a, parent: await end(a.parent) })),
+              ),
+            })),
+          ),
+        };
       }),
     catalog: (req: Req) =>
       refuse(async () => {

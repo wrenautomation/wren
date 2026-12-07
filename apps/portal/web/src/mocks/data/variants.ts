@@ -526,6 +526,73 @@ const wholeOf = (r: Mock) => {
       .map((x) => ({ n: x.n, title: x.title ?? null, state: x.state, ref: refOf(x) })),
   };
 };
+/** WA-1606: the agent's answers to his marks, both ends (vireo 0.24): opener 1 → 2, a page's box and spot. */
+type Held = { id: number; notes: unknown[]; answers?: unknown[] } & Record<string, unknown>;
+const batchOf = (ref: string) => BATCHES.find((b) => refOf(b) === ref) as Mock;
+const versionOf = (ref: string, at: number) => {
+  const x = batchOf(ref).samples[at - 1] as unknown as Held;
+  const str = (k: string) => (x[k] as string | null | undefined) ?? null;
+  return {
+    id: x.id,
+    ref,
+    at,
+    name: str("name"),
+    body: str("body"),
+    mediaUrl: str("mediaUrl"),
+    posterUrl: str("posterUrl"),
+  };
+};
+const answer = (
+  parent: [string, number],
+  mark: { id: number; anchor: unknown; tone: "good" | "bad" | null; text: string },
+  children: [string, number, string][],
+) => {
+  const on = batchOf(parent[0]).samples[parent[1] - 1] as unknown as Held;
+  on.notes = [
+    ...on.notes,
+    { ...mark, answers: children.map(([ref, at, why]) => ({ why, child: versionOf(ref, at) })) },
+  ];
+  for (const [ref, at, why] of children) {
+    const got = batchOf(ref).samples[at - 1] as unknown as Held | undefined;
+    // a child in a batch the mocks hold: the mark shows there too
+    if (got)
+      got.answers = [...(got.answers ?? []), { why, note: mark, parent: versionOf(...parent) }];
+  }
+};
+answer(
+  ["opener:1", 2],
+  { id: 901, anchor: { type: "quote", exact: "by noon" }, tone: "bad", text: "When exactly?" },
+  [["opener:2", 1, "Named the hour and the place: the market stall sells out by 11."]],
+);
+answer(
+  ["opener:1", 4],
+  { id: 902, anchor: null, tone: "good", text: "Specific. Keep the number." },
+  [
+    ["opener:2", 2, "Kept three and named two of the cafes, so the number reads as checked."],
+    [
+      "opener:2",
+      3,
+      "Kept the number but moved it to the second line, after a greeting, to test whether a warmer start costs the specific claim anything; the first line now reads like a person wrote it and the claim still lands before the reader decides to stop, which the last batch said was the point of an opener.",
+    ],
+  ],
+);
+answer(["opener:1", 6], { id: 903, anchor: null, tone: "bad", text: "Generic. Says nothing." }, []);
+answer(
+  ["hero-background:1", 1],
+  {
+    id: 905,
+    anchor: { type: "box", x: 0.08, y: 0.06, w: 0.5, h: 0.26 },
+    tone: "bad",
+    text: "Too dark at the top",
+  },
+  [["hero-background:2", 1, "Lifted the top third two stops and kept the bottom as it was."]],
+);
+answer(
+  ["hero-background:1", 1],
+  { id: 906, anchor: { type: "point", x: 0.72, y: 0.62 }, tone: null, text: "This spot flickers" },
+  [["hero-background:2", 1, "Pinned the light layer; it no longer redraws on scroll."]],
+);
+
 const VERDICTS = ["amazing", "good", "okay", "bad"] as const;
 const rowOf = (r: Mock) => {
   const open = r.state === "open";
