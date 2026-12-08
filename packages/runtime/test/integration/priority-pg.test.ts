@@ -1,4 +1,4 @@
-// Run priority: claim takes due rows by priority DESC, run_at; per-key FIFO stays.
+// Run priority: claim takes due rows by priority DESC, run_at; per key: priority DESC, then FIFO.
 import { startTestPostgres } from "@wren/db/testing";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -71,13 +71,16 @@ describe("priority", () => {
     expect(await take("PrioC")).toEqual([a, b, low]);
   });
 
-  it("per-key FIFO holds: the oldest on a key goes first whatever the priority", async () => {
+  it("per key: higher priority first, then FIFO; one holder per key", async () => {
     const first = await add("PrioD", ago(9_000), 0, "k");
     const second = await add("PrioD", ago(8_000), 1, "k");
+    const third = await add("PrioD", ago(7_500), 0, "k");
     const other = await add("PrioD", ago(7_000), 0, "j");
-    expect(await take("PrioD")).toEqual([first, other]);
+    expect(await take("PrioD")).toEqual([second, other]);
+    await sql`UPDATE rt.invocations SET status = 'done', holds = false WHERE id = ${second}`;
+    expect(await take("PrioD")).toEqual([first]);
     await sql`UPDATE rt.invocations SET status = 'done', holds = false WHERE id = ${first}`;
-    expect(await take("PrioD")).toEqual([second]);
+    expect(await take("PrioD")).toEqual([third]);
   });
 
   it("a release keeps the row's priority", async () => {

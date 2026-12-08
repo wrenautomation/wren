@@ -26,7 +26,7 @@ Competing consumers on one Postgres queue, split into lanes (bulkheads) by where
 
 - **Burst of background work.** It fills at most 3 Lambda slots; a portal click still gets one.
 - **Handler not in this build.** The row is unpinned for another build (`unpin`), else fails.
-- **Priority.** `claim` takes due rows by `priority DESC, run_at` (door `?priority=-10..10`, default 0; a retry or release keeps it). A not-yet-due high row blocks nothing. The per-key FIFO still orders by `created_at`.
+- **Priority.** `claim` takes due rows by `priority DESC, run_at` (door `?priority=-10..10`, default 0; a retry or release keeps it). A not-yet-due high row blocks nothing. On one key the head is `priority DESC, created_at` (still one holder per key).
 - **Connections.** The box connects direct (prepared statements); Lambda through PgBouncer in transaction mode.
 
 ## Used by

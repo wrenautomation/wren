@@ -138,7 +138,7 @@ export async function claim(
             SELECT o.id FROM rt.invocations o
             WHERE o.service = i.service AND o.key = i.key AND o.exclusive AND o.status = 'pending'
               AND NOT o.holds AND o.run_at <= ${at}
-            ORDER BY o.created_at, o.id LIMIT 1)))
+            ORDER BY o.priority DESC, o.created_at, o.id LIMIT 1)))
       ORDER BY i.priority DESC, i.run_at
       LIMIT ${n}
       FOR UPDATE OF i SKIP LOCKED)
