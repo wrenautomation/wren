@@ -25,7 +25,7 @@
     "@huggingface/transformers": "4.3.1",
     "@tanstack/react-router": "1.170.41",
     "@william_jin/aerie": "0.8.11",
-    "@william_jin/granule": "0.3.10",
+    "@william_jin/granule": "0.3.12",
     "@william_jin/vireo": "0.24.0",
     "@wren/aerie": "workspace:*",
     "@wren/auth": "workspace:*",
