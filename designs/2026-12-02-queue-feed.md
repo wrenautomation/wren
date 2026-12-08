@@ -41,6 +41,14 @@ The agent reads `os.loadavg()[0]` (1-minute) and `os.cpus().length` each turn, b
 - Pools with `uses: {}` (scan, intake, mail, Sheet sync) still claim while paused. They are small Node jobs and need no browser list. Trade-off: they claim with no memory check while paused.
 - `admit()` stays pure. The agent passes `cpu: { load1, cores, paused }` in with the probes. Tests sit in `admission.test.ts` beside the memory gate.
 
+**12-08: load now plus reservations.** The 1-minute average lagged a burst: on 12-08 at 01:33 it read 7, the agent claimed about 6 Chrome jobs in 12 s, and the average rose 15 → 34 → 61 → 131 in two minutes. The gate paused at 34. Faster polling would not help: claims already ran every 1 to 5 s. The fix (`admission.ts`):
+
+- **Load now.** The kernel folds the run queue into `load1` every 5 s with a known weight (e^(−5/60)). Two samples decode the run queue at that tick (`instantLoad`). One snapshot is noisy (23, then 4), so the gate averages them over 15 s (`fastLoad`). A 1 s sampler reads it; over the pause line it drops the open claim at once.
+- **Reservations.** A heavy run counts its start cost for 20 s after its claim (`reservedLoad`). The cost comes from declared use: 1 for the job's node process, 6 per Chrome, 2 per claude session (`LOAD_COST`, `budget.loadCost` overrides). Source: the 12-08 burst, about 7 per heavy start in its first 10 s.
+- **Headroom caps.** The gate load is load now plus reserved. Heavy pool caps fit `pause − gate load`, so one claim cannot start a burst. `uses: {}` pools cost 0 and claim as before.
+- Auto load (§7) still reads the 1-minute average: it counts sustained crossings.
+- Considered: an optimistic recheck as each run starts, with a few ms of offset. Rejected: a start does not raise the load for 2 to 10 s, so runs ms apart all read the same "fine" value. One loop decides every start, so there is no race between processes to lock against.
+
 Below the limit, the probe stays `autobrowse load --json`. If a timing below the limit still shows slow starts, add a `load` fast path to the shim (like `cmd` and `stop`, `bin/autobrowse:5-16`).
 
 Options considered for the probe:
@@ -221,3 +229,4 @@ One implementer at a time, each in its own worktree.
 - 2026-12-04: auto load (§7), option A: the line drops from 30 to 25 after 2 crossings in 15 min, back after 30 min under 30. William can fix it from the hub. Run time (B, C) waits on per-job baselines. Not live: the agent restart is William's call.
 - 2026-12-05: `hold.you` (William: one grey line and one purple line for the same reason). Careers sets it for the Go gate and answer holds; the hub tints only those.
 - 2026-12-05: Done log (§8): an append-only daily log, closed days write-once to Deep Archive, local 180 days; replaces the proof-folder plan (William: basic dump info only). Daily segments over monthly (loss window) and per-send objects (cost).
+- 2026-12-08: the CPU gate reads load now (the run queue decoded from `load1`, averaged over 15 s) plus reservations by declared use, and drops an open claim within 1 s of a crossing (§1). William chose a fast signal over a start ramp and asked that the cost guesses follow declared use (Chrome, claude).

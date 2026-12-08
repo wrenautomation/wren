@@ -290,6 +290,7 @@ describe("host agent", () => {
       door,
       token: TOKEN,
       shortWaitMs: 7,
+      sampleMs: 5,
       say: (m) => lines.push(m),
     });
     await until(() => seen.some((x) => x.path === "/rt/claim"));
@@ -309,7 +310,11 @@ describe("host agent", () => {
     const n = seen.length;
     await until(() => seen.length > n + 2);
     expect(probes).toBe(0);
-    load1 = 10;
+    // three kernel ticks of an empty run queue: the gate's 15 s average falls under resume (16)
+    for (const v of [2, 1, 0.5]) {
+      load1 = v;
+      await new Promise((r) => setTimeout(r, 30));
+    }
     await until(() => probes > 0);
     await until(() => host().status.state === "running");
     agent.stop();
@@ -318,11 +323,44 @@ describe("host agent", () => {
     expect(lines).toContain("resumed");
   });
 
+  it("a load jump drops the open claim at once, not after the long poll", async () => {
+    let load1 = 1;
+    const s = setup(
+      {},
+      () => idle,
+      () => ({ load1, cores: 10 }),
+    );
+    let claims = 0;
+    let dropped = 0;
+    const door: Door = async (path, _body, signal) => {
+      if (path !== "/rt/claim") return { status: 200, json: {} };
+      claims++;
+      await new Promise((r) => {
+        const t = setTimeout(r, 60_000);
+        signal?.addEventListener("abort", () => {
+          dropped++;
+          clearTimeout(t);
+          r(null);
+        });
+      });
+      return { status: 200, json: { calls: [] } };
+    };
+    const agent = startAgent({ ...s, door, token: TOKEN, waitMs: 60_000, sampleMs: 5, idleMs: 10 });
+    await until(() => claims === 1);
+    load1 = 60; // one kernel tick of a run queue near 750
+    await until(() => dropped === 1);
+    const host = () => JSON.parse(readFileSync(join(s.feeds, "host.json"), "utf8"));
+    await until(() => host().status.state === "paused");
+    expect(claims).toBe(1);
+    agent.stop();
+    await agent.done;
+  });
+
   it("fixed load from the controls: its limit gates, the feed says not auto", async () => {
     const s = setup(
       {},
       () => idle,
-      () => ({ load1: 38, cores: 10 }),
+      () => ({ load1: 30, cores: 10 }), // over the config's 20, under 40 with room for one Chrome start (7)
     );
     const { door, seen } = fakeDoor([]);
     const agent = startAgent({

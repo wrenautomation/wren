@@ -7,8 +7,15 @@ import {
   cpuLimits,
   cpuPaused,
   estMb,
+  FAST_SEC,
+  fastLoad,
+  instantLoad,
+  LOAD_COST,
   type Load,
+  loadCost,
   loadLimit,
+  RESERVE_MS,
+  reservedLoad,
   tagOf,
 } from "./admission.js";
 import type { HostConfig } from "./config.js";
@@ -185,8 +192,12 @@ describe("admission", () => {
     const mail = { id: "m", service: "CareersMail", job: "mail", uses: {} };
     expect(admit(config, [mail], null, 0, cpu).caps.CareersMail).toBe(0); // pool full
     // not paused: the probe decides, as before
-    const run = admit(config, [], load([]), 0, { ...cpu, load1: 18, paused: false });
-    expect(run).toMatchObject({ paused: false, caps: { CareersApply: 2 } });
+    const run = admit(config, [], load([]), 0, { ...cpu, load1: 2, paused: false });
+    // headroom 18: CommandRun 7, CareersApply 7, CareersDraft 3 (loadCost)
+    expect(run).toMatchObject({
+      paused: false,
+      caps: { CommandRun: 1, CareersApply: 1, CareersDraft: 1, CareersMail: 1 },
+    });
     expect(run.why).toBeUndefined();
     // probe failed: light pools only
     const failed = admit(config, [], null, 0, { ...cpu, paused: false });
@@ -225,5 +236,62 @@ describe("admission", () => {
       paused: false,
       why: "full: 6 Chrome over budget, 2 claude free",
     });
+  });
+
+  it("load now: decodes the run queue from two 1-minute averages", () => {
+    const k = Math.exp(-5 / 60);
+    expect(instantLoad(10, 10, 5000)).toBeCloseTo(10);
+    expect(instantLoad(7, 7 * k + 60 * (1 - k), 5100)).toBeCloseTo(60); // a tick, sampled late
+    const k2 = Math.exp(-10 / 60);
+    expect(instantLoad(7, 7 * k2 + 59 * (1 - k2), 9800)).toBeCloseTo(59); // two ticks
+    expect(instantLoad(20, 0, 5000)).toBe(0); // never negative
+  });
+
+  it("fast load: a FAST_SEC average of snapshots, a burst crosses in two ticks, one spike does not", () => {
+    let g = 7;
+    for (const n of [60, 60]) g = fastLoad(g, n, 5000);
+    expect(g).toBeGreaterThan(30); // 12-08 01:33 shape: paused ~10 s in
+    expect(fastLoad(19, 23, 5000)).toBeLessThan(21);
+    expect(fastLoad(10, 0, 5000 * 3)).toBeCloseTo(10 * Math.exp(-15 / FAST_SEC));
+  });
+
+  it("start cost by declared use; uses {} costs 0", () => {
+    const b = config.budget;
+    expect(loadCost(b, {})).toBe(0);
+    expect(loadCost(b, { chrome: 1 })).toBe(LOAD_COST.base + LOAD_COST.chrome);
+    expect(loadCost(b, { chrome: 1, claude: 1 })).toBe(
+      LOAD_COST.base + LOAD_COST.chrome + LOAD_COST.claude,
+    );
+    expect(loadCost({ ...b, loadCost: { chrome: 3 } }, { chrome: 2 })).toBe(LOAD_COST.base + 6);
+  });
+
+  it("reservations: a run claimed in the last RESERVE_MS holds its start cost", () => {
+    const b = config.budget;
+    const t = 1_000_000;
+    const runs = [
+      { id: "a", service: "CareersApply", job: "apply", uses: { chrome: 1 }, at: t - 1000 },
+      { id: "b", service: "CareersApply", job: "apply", uses: { chrome: 1 }, at: t - RESERVE_MS },
+      { id: "c", service: "CareersMail", job: "mail", uses: {}, at: t },
+      { id: "d", service: "CareersApply", job: "apply", uses: { chrome: 1 } },
+    ];
+    expect(reservedLoad(b, runs, t)).toBe(loadCost(b, { chrome: 1 }));
+  });
+
+  it("heavy caps fit the load headroom, so one claim cannot start a burst", () => {
+    const big: HostConfig = {
+      ...config,
+      budget: { chrome: 20, claude: 20, freePct: 25 },
+      pools: [
+        { service: "CareersApply", size: 10, root: "/r", specs: "s.json", uses: { chrome: 1 } },
+        { service: "CareersMail", size: 1, root: "/r", specs: "s.json", uses: {} },
+      ],
+    };
+    const at = (load1: number) =>
+      admit(big, [], load([]), 0, { load1, cores: 10, paused: false }).caps;
+    expect(at(5)).toEqual({ CareersApply: 2, CareersMail: 1 }); // 15 free, 7 each
+    expect(at(19)).toEqual({ CareersApply: 0, CareersMail: 1 });
+    expect(
+      admit(big, [], load([]), 0, { load1: 19, cores: 10, paused: false }).why,
+    ).toBeUndefined(); // mail still claims
   });
 });

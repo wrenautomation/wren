@@ -4,6 +4,9 @@
  * declared use only (William's own sessions are not jobs). Pure: the agent passes the probes in.
  * CPU gate first (designs/2026-12-02-queue-feed.md §1): over the load limit, no probe, Chrome and
  * claude pools capped to 0, `uses: {}` pools still claim (no memory check).
+ * The gate reads load now (instantLoad, not the lagging 1-minute average) plus reservations: each
+ * heavy run counts its start cost (loadCost) for RESERVE_MS, the gap before its load shows. Heavy
+ * caps fit the headroom, so one claim cannot start a burst (12-08 01:33: load 7 → 131 in 2 min).
  * William's controls (controls.ts) beat both: a pause caps every pool to 0; the memory cap is one
  * more semaphore, in MB, each run charged the larger of its measured tree and its estimate.
  */
@@ -26,6 +29,8 @@ export interface Running {
   uses: Uses;
   /** Measured MB of its process tree and its tagged Chromes; absent when not measured. */
   mb?: number;
+  /** Claim time (ms): reserved load until RESERVE_MS after it. */
+  at?: number;
 }
 
 /** A run's MB before it is measured: a young run's Chromes are not open yet (rough RSS). */
@@ -38,12 +43,53 @@ export const queueMb = (running: Running[]) =>
 /** `AUTOBROWSE_JOB` of a run: autobrowse tags each Chrome it launches with it. */
 export const tagOf = (job: string, id: string) => `job:${job}/${id}`;
 
-/** 1-minute load average, core count, the gate's state this turn (`cpuPaused`), its pause line when not the config's. */
+/** The gate's load (load now + reserved), core count, the gate's state this turn (`cpuPaused`), its pause line when not the config's. */
 export interface Cpu {
   load1: number;
   cores: number;
   paused: boolean;
   limit?: number;
+}
+
+/**
+ * Start cost in run-queue threads, by declared use: base for the job's own node process, per
+ * Chrome, per claude session. 12-08 01:33: 7 heavy starts raised load now by ~52 in 10 s (~7 each,
+ * node runner + Chrome + first page); a bare Chrome start alone is 0.2–0.6 cores. `budget.loadCost` overrides.
+ */
+export const LOAD_COST = { base: 1, chrome: 6, claude: 2 };
+/** How long a start is reserved: load now lags a start by up to 10 s (5 s kernel tick + sample), the start ramps ~10 s. */
+export const RESERVE_MS = 20_000;
+
+/** A pool's start cost; `uses: {}` pools cost 0 (they claim under the gate as before). */
+export function loadCost(b: HostConfig["budget"], u: Uses) {
+  if (!(u.chrome ?? 0) && !(u.claude ?? 0)) return 0;
+  const k = { ...LOAD_COST, ...b.loadCost };
+  return k.base + k.chrome * (u.chrome ?? 0) + k.claude * (u.claude ?? 0);
+}
+
+/** Load reserved by runs claimed in the last RESERVE_MS. */
+export const reservedLoad = (b: HostConfig["budget"], running: Running[], now: number) =>
+  running.reduce(
+    (n, r) => n + (r.at !== undefined && now - r.at < RESERVE_MS ? loadCost(b, r.uses) : 0),
+    0,
+  );
+
+/**
+ * Load now from two 1-minute averages: the kernel (Darwin and Linux) folds the run queue in every
+ * 5 s as L1 = L0·e^(−5/60) + n·(1 − e^(−5/60)), so n = (L1 − L0·k) / (1 − k). `dtMs` rounds to 5 s ticks.
+ */
+export function instantLoad(l0: number, l1: number, dtMs: number) {
+  const k = Math.exp(-(Math.max(1, Math.round(dtMs / 5000)) * 5) / 60);
+  return Math.max(0, (l1 - l0 * k) / (1 - k));
+}
+
+/** Seconds of the gate's own average: one run-queue snapshot is noisy (23 then 4 on a busy Mac), 15 s still sees a burst in ~10 s. */
+export const FAST_SEC = 15;
+
+/** The gate's load now: a FAST_SEC average of the decoded snapshots, stepped per 5 s tick. */
+export function fastLoad(prev: number, n: number, dtMs: number) {
+  const w = Math.exp(-(Math.max(1, Math.round(dtMs / 5000)) * 5) / FAST_SEC);
+  return prev * w + n * (1 - w);
 }
 
 const LOAD_PER_CORE = 2;
@@ -150,6 +196,9 @@ export function admit(
       mem,
     );
   if (!load) return admitPaused(c, running, "load probe failed", mem);
+  let loadFree = cpu
+    ? cpuLimits(c.budget, cpu.cores, cpu.limit).pause - cpu.load1
+    : Number.POSITIVE_INFINITY;
   const live = load.browsers.length;
   const reserved = running.reduce((n, r) => {
     const own = r.job
@@ -182,9 +231,11 @@ export function admit(
         howMany(chromeFree, p.uses.chrome),
         howMany(claudeFree, p.uses.claude),
         howMany(memFree, estMb(p.uses)),
+        howMany(loadFree, loadCost(c.budget, p.uses)),
       ),
     );
     caps[p.service] = k;
+    loadFree -= k * loadCost(c.budget, p.uses);
     chromeFree -= k * (p.uses.chrome ?? 0);
     claudeFree -= k * (p.uses.claude ?? 0);
     memFree -= k * estMb(p.uses);
@@ -193,11 +244,16 @@ export function admit(
   const any = Object.values(caps).some((k) => k > 0);
   const room = (n: number, what: string) =>
     n < 0 ? `${-n} ${what} over budget` : `${n} ${what} free`;
+  const cpuRoom = cpu
+    ? `, load ${Math.round(cpu.load1)} of ${Math.round(cpuLimits(c.budget, cpu.cores, cpu.limit).pause)}`
+    : "";
   return {
     caps,
     ...(any
       ? {}
-      : { why: `full: ${room(base.chromeFree, "Chrome")}, ${room(base.claudeFree, "claude")}` }),
+      : {
+          why: `full: ${room(base.chromeFree, "Chrome")}, ${room(base.claudeFree, "claude")}${cpuRoom}`,
+        }),
     paused: false,
     ...base,
   };

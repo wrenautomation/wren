@@ -28,7 +28,7 @@ export interface HostConfig {
   /** Env file and key that hold the door token; read by the agent, never passed to a child. */
   token: { file: string; key: string };
   /**
-   * `loadPerCore`: pause Chrome and claude pools at a 1-minute load over this × cores (default 2.0);
+   * `loadPerCore`: pause Chrome and claude pools at a load (load now + reserved starts) over this × cores (default 2.0);
    * `resumePerCore`: resume under this × cores (default 1.6). Between: keep the last state.
    * `lowPerCore`: auto load's low pause line, × cores (default 2.5; admission.ts autoStep).
    */
@@ -39,6 +39,8 @@ export interface HostConfig {
     loadPerCore?: number;
     resumePerCore?: number;
     lowPerCore?: number;
+    /** Start cost in run-queue threads (admission.ts LOAD_COST): base, per Chrome, per claude. */
+    loadCost?: { base?: number; chrome?: number; claude?: number };
   };
   /** No keyboard or mouse for `afterSec`: the Chrome budget and these pool sizes apply. The memory floor still holds. */
   idle?: { afterSec: number; chrome: number; sizes: Record<string, number> };

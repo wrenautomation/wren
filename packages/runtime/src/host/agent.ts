@@ -18,10 +18,13 @@ import {
   autoStep,
   cpuLimits,
   cpuPaused,
+  fastLoad,
+  instantLoad,
   type Load,
   loadLimit,
   queueMb,
   type Running,
+  reservedLoad,
   tagOf,
 } from "./admission.js";
 import { type HostConfig, type JobSpec, type Pool, readSpecs } from "./config.js";
@@ -72,6 +75,8 @@ export interface AgentDeps {
   shortWaitMs?: number;
   /** Pause between looks while full. */
   idleMs?: number;
+  /** Load sample: load now is decoded on each change of the 1-minute average (admission.ts instantLoad). */
+  sampleMs?: number;
   build?: string;
 }
 
@@ -175,6 +180,22 @@ export function startAgent(d: AgentDeps): Agent {
     claimNow?.abort();
     wake();
   });
+  // load now: run queue decoded at each kernel update of load1, averaged over FAST_SEC; over the pause line, an open claim drops
+  let last = { at: Date.now(), load1: d.cpu().load1 };
+  let now = last.load1;
+  let pauseAt = Number.POSITIVE_INFINITY;
+  const gateLoad = () => now + reservedLoad(c.budget, [...runs.values()], Date.now());
+  const sampler = setInterval(() => {
+    const s = { at: Date.now(), load1: d.cpu().load1 };
+    if (s.load1 === last.load1) return;
+    now = fastLoad(now, instantLoad(last.load1, s.load1, s.at - last.at), s.at - last.at);
+    last = s;
+    if (claimNow && gateLoad() > pauseAt) {
+      claimNow.abort();
+      wake();
+    }
+  }, d.sampleMs ?? 1_000);
+  sampler.unref?.();
   let stopping = false;
   const claimAbort = new AbortController();
   let wake: () => void = () => {};
@@ -252,6 +273,7 @@ export function startAgent(d: AgentDeps): Agent {
       service: call.service,
       job: null,
       uses: pool.uses,
+      at: Date.now(),
       slot,
     };
     runs.set(call.id, me);
@@ -452,10 +474,12 @@ export function startAgent(d: AgentDeps): Agent {
       if (ctl.pause !== held) say(ctl.pause ? `paused by you: ${ctl.pause}` : "resumed by you");
       held = ctl.pause;
       if (ctl.pause === "hard") for (const s of stops.values()) s("paused");
-      const { load1, cores } = d.cpu();
+      const { load1: avg1, cores } = d.cpu();
+      const load1 = gateLoad();
       const wasLow = auto.low;
-      auto = autoStep(auto, load1, cpuLimits(c.budget, cores).pause, Date.now());
+      auto = autoStep(auto, avg1, cpuLimits(c.budget, cores).pause, Date.now());
       const limit = loadLimit(c.budget, cores, ctl.load, auto);
+      pauseAt = cpuLimits(c.budget, cores, limit).pause;
       if (!ctl.load && auto.low !== wasLow)
         say(auto.low ? "auto load: low" : "auto load: high", { load1, limit });
       const was: boolean = paused;
@@ -549,6 +573,7 @@ export function startAgent(d: AgentDeps): Agent {
           claudeFree: a.claudeFree,
           freePct: load?.memory.freePct ?? null,
           load1,
+          avg1: Math.round(d.cpu().load1 * 10) / 10,
         });
       for (const call of calls) {
         const p: Promise<void> = run(call)
@@ -567,6 +592,7 @@ export function startAgent(d: AgentDeps): Agent {
       if (stopping) return;
       stopping = true;
       unwatchFile(ctlPath);
+      clearInterval(sampler);
       claimAbort.abort();
       wake();
       for (const s of stops.values()) s("agent stops");
