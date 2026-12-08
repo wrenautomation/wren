@@ -15,6 +15,7 @@ import type { granule as Granule } from "@william_jin/granule/vite";
 import { codeInspectorPlugin } from "code-inspector-plugin";
 import { mergeConfig, type Plugin, runnerImport } from "vite";
 import { nodeStubs } from "../web/node-stubs.js";
+import { wrenMarks } from "./marks.js";
 
 /**
  * Dictation asks `GET /api/dictate` as the app loads, before MSW starts; the dev server says it is
@@ -77,6 +78,8 @@ const granuleDev = GRANULE_DEV
     }
   : {};
 
+const TUNE = createRequire(import.meta.url).resolve("@wren/ui/tune.json");
+
 /** ui's own Storybook config: its stories, and its head (Storybook's padding off; the frame pads). */
 const UI = fileURLToPath(new URL("../../../packages/ui/", import.meta.url));
 
@@ -117,7 +120,9 @@ const config: StorybookConfig = {
           ? [
               codeInspectorPlugin({ bundler: "vite" }),
               granule({
-                file: createRequire(import.meta.url).resolve("@wren/ui/tune.json"),
+                file: TUNE,
+                // marks: vireo notes on prod, the session woken through Devboard (marks.ts)
+                marks: wrenMarks(TUNE),
                 // the board: every story on one surface (/__granule/board, WA-1622); its shot
                 // pass takes the Mac's checks lock per batch of 10, so a gate never waits long
                 board: { lock: "/tmp/wren_automation-checks.lock" },

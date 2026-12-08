@@ -33,3 +33,7 @@ packages/ui/test-results/
 
 # kestrel paused 11-04 (WA-1049): no session read the generated map. Never commit it.
 map/generated/
+
+# Granule beside tune.json: its value log and the marks outbox (WA-1632)
+packages/ui/tune.log.jsonl
+packages/ui/marks.journal.jsonl

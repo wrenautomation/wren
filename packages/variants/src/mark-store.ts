@@ -19,6 +19,10 @@ export interface VireoMarksOptions {
   /** a new version's knob values and commit */
   version?: () => Promise<{ params?: Record<string, unknown>; change?: string }>;
   log?: (line: string) => void;
+  /** the sessions a mark can go to (Devboard) */
+  targets?: () => Promise<string[]>;
+  /** wake the mark's session once its note is in vireo */
+  wake?: (mark: Mark, at: { note: number; subject: string }) => Promise<void>;
   /** ms to wait for the shot add (granule's shot times out at 60 s) */
   shotWait?: number;
   /** ms before each retry */
@@ -199,7 +203,14 @@ export function vireoMarks(o: VireoMarksOptions): MarkStore & { idle(): Promise<
         if (delay) await sleep(delay);
         try {
           const note = await write(id);
-          save({ mark: (rows.get(id) as Row).mark, note });
+          const { mark } = rows.get(id) as Row;
+          save({ mark, note });
+          if (mark.to && o.wake)
+            await o
+              .wake(mark, { note, subject: subjectOf(mark.where) })
+              .catch((e) =>
+                log(`granule mark ${id}: no wake: ${e instanceof Error ? e.message : String(e)}`),
+              );
           return;
         } catch (e) {
           const error = e instanceof Error ? e.message : String(e);
@@ -255,6 +266,7 @@ export function vireoMarks(o: VireoMarksOptions): MarkStore & { idle(): Promise<
       else waiting.get(mark.id)?.();
       return mark;
     },
+    ...(o.targets ? { targets: o.targets } : {}),
     list: async () => {
       load();
       if (!refreshing && Date.now() - refreshed > stale) void refresh();
