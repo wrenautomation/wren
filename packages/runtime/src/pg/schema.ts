@@ -462,6 +462,14 @@ CREATE TABLE rt.dead_subjects (
 CREATE UNIQUE INDEX dead_subjects_open ON rt.dead_subjects (service, subject) WHERE closed_at IS NULL;
 `;
 
+const V18 = `
+-- run priority (careers tier A before B): claim takes due rows by priority DESC, run_at. The door's
+-- ?priority= sets it (-10..10); retries and releases keep the row. invocations_due stays for nextDue
+ALTER TABLE rt.invocations ADD COLUMN priority smallint NOT NULL DEFAULT 0;
+CREATE INDEX invocations_due_priority ON rt.invocations (priority DESC, run_at)
+  WHERE status IN ('pending', 'suspended');
+`;
+
 const MIGRATIONS: readonly string[] = [
   V1,
   V2,
@@ -480,6 +488,7 @@ const MIGRATIONS: readonly string[] = [
   V15,
   V16,
   V17,
+  V18,
 ];
 
 /** Bring schema `rt` up to date. One advisory lock, so parallel starts take turns. */

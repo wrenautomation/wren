@@ -139,7 +139,7 @@ export async function claim(
             WHERE o.service = i.service AND o.key = i.key AND o.exclusive AND o.status = 'pending'
               AND NOT o.holds AND o.run_at <= ${at}
             ORDER BY o.created_at, o.id LIMIT 1)))
-      ORDER BY i.run_at
+      ORDER BY i.priority DESC, i.run_at
       LIMIT ${n}
       FOR UPDATE OF i SKIP LOCKED)
     UPDATE rt.invocations i SET
@@ -566,6 +566,8 @@ export interface Submit {
   callerWaits?: boolean;
   /** The thing it works on (header `wren-subject`): strikes and dead holds key on it. */
   subject?: string | null;
+  /** Claim order among due rows: higher first (-10..10, default 0). */
+  priority?: number;
 }
 
 /**
@@ -574,12 +576,12 @@ export interface Submit {
  */
 export async function submit(sql: Sql, s: Submit): Promise<{ id: string; fresh: boolean }> {
   const [row] = await sql<{ id: string }[]>`
-    INSERT INTO rt.invocations (id, service, handler, key, exclusive, input, headers, idem_key, run_at, reply, caller_waits, subject)
+    INSERT INTO rt.invocations (id, service, handler, key, exclusive, input, headers, idem_key, run_at, reply, caller_waits, subject, priority)
     SELECT ${s.id}, ${s.service}, ${s.handler}, ${s.key},
       coalesce((SELECT exclusive FROM rt.handlers WHERE service = ${s.service} AND handler = ${s.handler}), ${s.key}::text IS NOT NULL),
       ${Buffer.from(s.input)}, ${json(s.headers)}::text::jsonb, ${s.idemKey},
       ${s.runAt.toISOString()}::timestamptz, ${s.reply ?? null},
-      ${s.callerWaits ?? false}, ${s.subject ?? null}
+      ${s.callerWaits ?? false}, ${s.subject ?? null}, ${s.priority ?? 0}
     ON CONFLICT DO NOTHING
     RETURNING id`;
   if (row) {

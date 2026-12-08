@@ -1,7 +1,7 @@
 /**
  * The door: Restate's ingress HTTP protocol over the Postgres runtime, so
  * `@restatedev/restate-sdk-clients`, the CLI and the portal call it unchanged.
- *   POST /{svc}[/{key}]/{handler}[/send[?delay=10s]]    header idempotency-key
+ *   POST /{svc}[/{key}]/{handler}[/send[?delay=10s&priority=1]]    header idempotency-key
  *   POST /restate/a/{id}/resolve | /reject   (also /restate/awakeables/...)
  *   GET  /restate/invocation/{id}/attach | /output    (output: 470 while it runs, as Restate; + `retry`)
  *   GET  /restate/invocation/{svc}[/{key}]/{handler}/{idempotency-key}/attach | /output
@@ -58,6 +58,13 @@ const subjectOf = (v: string | string[] | undefined) => {
 const FRESH_MS = 5_000;
 
 const MS = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+
+/** `?priority=`: integer, clamped to -10..10; absent is 0. Null: not an integer. */
+export function parsePriority(v: string | null): number | null {
+  if (!v) return 0;
+  if (!/^-?\d+$/.test(v)) return null;
+  return Math.max(-10, Math.min(10, Number(v)));
+}
 
 /** Restate's `delay`: humantime (`10s`, `1h30m`, `500ms`) or ISO 8601 (`PT10S`). Null: not a duration. */
 export function parseDelay(v: string | null): number | null {
@@ -412,6 +419,8 @@ export async function serveDoor(
     if (!(await mayCallOn(grant, service))) return forbidden(res, service);
     const delay = parseDelay(url.searchParams.get("delay"));
     if (delay === null) return send(res, 400, JSON.stringify({ message: "bad delay" }));
+    const priority = parsePriority(url.searchParams.get("priority"));
+    if (priority === null) return send(res, 400, JSON.stringify({ message: "bad priority" }));
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers))
       if (!DROP.has(k) && typeof v === "string" && !k.startsWith("x-restateclient")) headers[k] = v;
@@ -430,6 +439,7 @@ export async function serveDoor(
       runAt: new Date(Date.now() + delay),
       callerWaits: !isSend && delay === 0,
       subject,
+      priority,
     });
     const t1 = performance.now();
     o.time?.("submit", t1 - t0);
