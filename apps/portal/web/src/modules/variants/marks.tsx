@@ -27,7 +27,9 @@ export type Anchor =
   | { type: "quote"; exact: string; prefix?: string; suffix?: string }
   | ({ type: "box" } & Box)
   | { type: "point"; x: number; y: number; t?: number }
-  | { type: "time"; start: number; end?: number; box?: Box };
+  | { type: "time"; start: number; end?: number; box?: Box }
+  /** vireo 0.25: a part of a live page (a Granule mark); box in page px */
+  | { type: "element"; url: string; selector: string; component?: string; box?: Box };
 /** An answer's other end (vireo 0.24): `<ref> #<at>`, media signed. */
 export interface Version {
   id: number;
@@ -81,7 +83,9 @@ export const anchorLabel = (a: Anchor | null): string =>
         ? "Area"
         : a.type === "point"
           ? `Spot${a.t != null ? ` · ${clock(a.t)}` : ""}`
-          : `${clock(a.start)}${a.end != null ? `–${clock(a.end)}` : ""}${a.box ? " · area" : ""}`;
+          : a.type === "element"
+            ? (a.component ?? a.selector)
+            : `${clock(a.start)}${a.end != null ? `–${clock(a.end)}` : ""}${a.box ? " · area" : ""}`;
 
 /** a marked line: its tint and a hairline in its tone, so it holds in the dark look too */
 const TONE_LINE = {

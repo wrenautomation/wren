@@ -29,7 +29,7 @@
     "@wren/research": "workspace:*",
     "@wren/runtime": "workspace:*",
     "@wren/variants": "workspace:*",
-    "@william_jin/vireo": "0.24.0",
+    "@william_jin/vireo": "0.25.0",
     "drizzle-orm": "0.45.2",
     "zod": "4.6.6"
   },
