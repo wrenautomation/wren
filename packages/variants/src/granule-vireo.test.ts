@@ -155,27 +155,6 @@ it("a story's first mark: the add answers at once; after the shot, a subject, v1
   );
 }, 30_000);
 
-it("a mark with a session wakes it once its note is written; one with none wakes no one", async () => {
-  const woke: [string, { note: number; subject: string } | undefined][] = [];
-  const s = store(join(dir, "e.jsonl"), {
-    targets: async () => ["wren-ui"],
-    wake: async (m, at) => void woke.push([m.id, at]),
-  });
-  expect(await s.targets?.()).toEqual(["wren-ui"]);
-  const m = { ...mark("m9", "pages-e--one"), to: "wren-ui" };
-  await s.add(m);
-  expect(woke).toEqual([]);
-  await s.add(m);
-  await s.add(mark("m10", "pages-e--one"));
-  await s.add(mark("m10", "pages-e--one"));
-  await s.idle();
-  const [n] = await sql<{ id: number; to: string }>(
-    `select id, anchor->>'to' "to" from vireo.notes where anchor->>'mark' = 'm9'`,
-  );
-  expect(n?.to).toBe("wren-ui");
-  expect(woke).toEqual([["m9", { note: n?.id, subject: "ui-pages-e-one" }]]);
-}, 30_000);
-
 it("a failed shot still writes: no shot, the version from the story url; a closed batch gets a new one", async () => {
   const s = store(join(dir, "b.jsonl"));
   const m = mark("m3", "pages-team--empty");

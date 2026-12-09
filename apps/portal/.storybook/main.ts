@@ -121,7 +121,7 @@ const config: StorybookConfig = {
               codeInspectorPlugin({ bundler: "vite" }),
               granule({
                 file: TUNE,
-                // marks: vireo notes on prod, the session woken through Devboard (marks.ts)
+                // marks: vireo notes on prod; the agent reads them when told (marks.ts)
                 ...wrenMarks,
                 // the board: every story on one surface (/__granule/board, WA-1622); its shot
                 // pass takes the Mac's checks lock per batch of 10, so a gate never waits long
