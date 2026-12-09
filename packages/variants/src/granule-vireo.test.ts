@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import type { Mark } from "@william_jin/granule";
+import { type RunVireo, subjectOf, vireoMarks } from "@william_jin/granule/vireo";
 import { Vireo } from "@william_jin/vireo";
 import { registerCommands } from "@william_jin/vireo/cli";
 import { MIGRATIONS } from "@william_jin/vireo/migrations";
@@ -10,7 +11,6 @@ import { Command } from "commander";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { type RunVariants, subjectOf, vireoMarks } from "./mark-store.js";
 
 // vireo's own CLI on PGlite: the argv, the batch file and the stdout parse are the seam under test
 const pg = new PGlite();
@@ -25,7 +25,7 @@ const bucket = {
 let lock = Promise.resolve();
 let calls: string[][] = [];
 let fail: RegExp | null = null;
-const run: RunVariants = (args) => {
+const run: RunVireo = (args) => {
   const next = lock.then(async () => {
     calls.push(args);
     if (fail?.test(args[0] as string)) throw new Error(`${args[0]} failed`);
@@ -81,7 +81,17 @@ const mark = (id: string, story: string | undefined, note = "bigger"): Mark => (
 });
 const sql = async <T>(q: string) => (await pg.query<T>(q)).rows;
 const store = (journal: string, extra: Partial<Parameters<typeof vireoMarks>[0]> = {}) =>
-  vireoMarks({ run, journal, shotWait: 2_000, retries: [10, 10], log: () => {}, ...extra });
+  vireoMarks({
+    // no tune.json here: a version with no knob values unless a test gives some
+    tune: join(dir, "tune.json"),
+    version: async () => ({}),
+    run,
+    journal,
+    shotWait: 2_000,
+    retries: [10, 10],
+    log: () => {},
+    ...extra,
+  });
 
 it("a story's first mark: the add answers at once; after the shot, a subject, v1 from the still, the note with its shot", async () => {
   const journal = join(dir, "a.jsonl");
@@ -146,7 +156,7 @@ it("a story's first mark: the add answers at once; after the shot, a subject, v1
 }, 30_000);
 
 it("a mark with a session wakes it once its note is written; one with none wakes no one", async () => {
-  const woke: [string, { note: number; subject: string }][] = [];
+  const woke: [string, { note: number; subject: string } | undefined][] = [];
   const s = store(join(dir, "e.jsonl"), {
     targets: async () => ["wren-ui"],
     wake: async (m, at) => void woke.push([m.id, at]),

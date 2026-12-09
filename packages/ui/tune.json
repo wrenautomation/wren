@@ -1,893 +1,1263 @@
 {
-  "about": "Granule knobs for @wren/ui (vireo/designs/2026-12-06-studio.md). Set through the Granule bar (a dev server) or `wren tune set`; src/tune.css is made from this file.",
-  "css": "src/tune.css",
-  "knobs": {
-    "motion.press.scale": {
-      "value": 0.93,
-      "start": 0.97,
-      "schema": {
-        "type": "number",
-        "minimum": 0.9,
-        "maximum": 1,
-        "multipleOf": 0.005
+  "$description": "Granule knobs for @wren/ui (vireo/designs/2026-12-06-studio.md). Set through the Granule bar (a dev server) or `wren tune set`; src/tune.css is made from this file.",
+  "$extensions": {
+    "granule": {
+      "css": "src/tune.css"
+    }
+  },
+  "motion": {
+    "press": {
+      "scale": {
+        "$type": "number",
+        "$value": 0.93,
+        "$extensions": {
+          "granule": {
+            "start": 0.97,
+            "range": {
+              "min": 0.9,
+              "max": 1,
+              "step": 0.005
+            },
+            "by": "williamjin",
+            "css": "--ui-motion-press-scale",
+            "label": "Scale",
+            "group": "Press",
+            "at": "2026-12-07T13:43:00.653Z"
+          }
+        }
       },
-      "label": "Scale",
-      "group": "Press",
-      "css": "--ui-motion-press-scale",
-      "by": "williamjin",
-      "at": "2026-12-07T13:43:00.653Z"
+      "cardScale": {
+        "$type": "number",
+        "$value": 0.95,
+        "$extensions": {
+          "granule": {
+            "start": 0.985,
+            "range": {
+              "min": 0.95,
+              "max": 1,
+              "step": 0.005
+            },
+            "by": "williamjin",
+            "label": "Card scale",
+            "group": "Press",
+            "at": "2026-12-07T13:43:05.257Z"
+          }
+        }
+      },
+      "iconScale": {
+        "$type": "number",
+        "$value": 0.925,
+        "$extensions": {
+          "granule": {
+            "start": 0.92,
+            "range": {
+              "min": 0.8,
+              "max": 1,
+              "step": 0.005
+            },
+            "by": "william@wrenautomation.com",
+            "css": "--ui-motion-press-icon",
+            "label": "Icon scale",
+            "group": "Press",
+            "at": "2026-12-06T22:18:10.103Z"
+          }
+        }
+      },
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 100,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 100,
+            "range": {
+              "min": 40,
+              "max": 300,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-press",
+            "label": "Time",
+            "group": "Press"
+          }
+        }
+      }
     },
-    "motion.press.cardScale": {
-      "value": 0.95,
-      "start": 0.985,
-      "schema": {
-        "type": "number",
-        "minimum": 0.95,
-        "maximum": 1,
-        "multipleOf": 0.005
-      },
-      "label": "Card scale",
-      "group": "Press",
-      "by": "williamjin",
-      "at": "2026-12-07T13:43:05.257Z"
+    "state": {
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 400,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 150,
+            "range": {
+              "min": 60,
+              "max": 400,
+              "step": 10
+            },
+            "by": "william@wrenautomation.com",
+            "css": "--ui-motion-state",
+            "label": "Time",
+            "group": "State change",
+            "at": "2026-12-06T22:18:01.317Z"
+          }
+        }
+      }
     },
-    "motion.press.iconScale": {
-      "value": 0.925,
-      "start": 0.92,
-      "schema": {
-        "type": "number",
-        "minimum": 0.8,
-        "maximum": 1,
-        "multipleOf": 0.005
+    "enter": {
+      "y": {
+        "$type": "dimension",
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 6,
+            "range": {
+              "min": 0,
+              "max": 16,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-motion-enter-y",
+            "label": "Rise",
+            "group": "Enter"
+          }
+        }
       },
-      "label": "Icon scale",
-      "group": "Press",
-      "css": "--ui-motion-press-icon",
-      "by": "william@wrenautomation.com",
-      "at": "2026-12-06T22:18:10.103Z"
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 4,
+            "range": {
+              "min": 0,
+              "max": 12,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-motion-enter-blur",
+            "label": "Blur",
+            "group": "Enter"
+          }
+        }
+      },
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 180,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 200,
+            "range": {
+              "min": 80,
+              "max": 800,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-enter",
+            "label": "Fade time",
+            "group": "Enter",
+            "why": "Agentation: the fade lands first, blur and rise settle after (WA-1612)",
+            "at": "2026-12-06T20:43:55.543Z"
+          }
+        }
+      },
+      "blurMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 240,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 240,
+            "range": {
+              "min": 80,
+              "max": 800,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-enter-blur-ms",
+            "label": "Blur time",
+            "group": "Enter",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      },
+      "riseMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 300,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 300,
+            "range": {
+              "min": 80,
+              "max": 800,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-enter-rise",
+            "label": "Rise time",
+            "group": "Enter",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      }
     },
-    "motion.press.ms": {
-      "value": 100,
-      "start": 100,
-      "schema": {
-        "type": "number",
-        "minimum": 40,
-        "maximum": 300,
-        "multipleOf": 10
+    "arrive": {
+      "y": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 4,
+            "range": {
+              "min": 0,
+              "max": 16,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-motion-arrive-y",
+            "label": "Rise",
+            "group": "Arrive"
+          }
+        }
       },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Press",
-      "css": "--ui-motion-press",
-      "by": "agent"
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 4,
+            "range": {
+              "min": 0,
+              "max": 12,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-motion-arrive-blur",
+            "label": "Blur",
+            "group": "Arrive"
+          }
+        }
+      },
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 480,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 480,
+            "range": {
+              "min": 120,
+              "max": 1200,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-arrive",
+            "label": "Time",
+            "group": "Arrive"
+          }
+        }
+      }
     },
-    "motion.state.ms": {
-      "value": 400,
-      "start": 150,
-      "schema": {
-        "type": "number",
-        "minimum": 60,
-        "maximum": 400,
-        "multipleOf": 10
+    "exit": {
+      "y": {
+        "$type": "dimension",
+        "$value": {
+          "value": -4,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": -4,
+            "range": {
+              "min": -16,
+              "max": 0,
+              "step": 1
+            },
+            "by": "agent",
+            "label": "Rise",
+            "group": "Exit"
+          }
+        }
       },
-      "unit": "ms",
-      "label": "Time",
-      "group": "State change",
-      "css": "--ui-motion-state",
-      "by": "william@wrenautomation.com",
-      "at": "2026-12-06T22:18:01.317Z"
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 2,
+            "range": {
+              "min": 0,
+              "max": 12,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-motion-exit-blur",
+            "label": "Blur",
+            "group": "Exit"
+          }
+        }
+      },
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 140,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 120,
+            "range": {
+              "min": 40,
+              "max": 600,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-exit",
+            "label": "Time",
+            "group": "Exit",
+            "why": "Agentation closes in 135-150 ms (WA-1612)",
+            "at": "2026-12-06T20:44:05.910Z"
+          }
+        }
+      }
     },
-    "motion.enter.y": {
-      "value": 6,
-      "start": 6,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 16,
-        "multipleOf": 1
+    "swap": {
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 0,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 2,
+            "range": {
+              "min": 0,
+              "max": 8,
+              "step": 0.5
+            },
+            "by": "williamjin",
+            "css": "--ui-motion-swap-blur",
+            "label": "Blur",
+            "group": "Swap",
+            "at": "2026-12-07T13:43:07.928Z"
+          }
+        }
       },
-      "unit": "px",
-      "label": "Rise",
-      "group": "Enter",
-      "css": "--ui-motion-enter-y",
-      "by": "agent"
+      "scale": {
+        "$type": "number",
+        "$value": 0.97,
+        "$extensions": {
+          "granule": {
+            "start": 0.97,
+            "range": {
+              "min": 0.85,
+              "max": 1,
+              "step": 0.005
+            },
+            "by": "agent",
+            "label": "Scale",
+            "group": "Swap"
+          }
+        }
+      },
+      "outMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 100,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 100,
+            "range": {
+              "min": 40,
+              "max": 400,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-swap-out",
+            "label": "Out time",
+            "group": "Swap"
+          }
+        }
+      },
+      "inMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 160,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 160,
+            "range": {
+              "min": 40,
+              "max": 600,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-swap-in",
+            "label": "In time",
+            "group": "Swap"
+          }
+        }
+      }
     },
-    "motion.enter.blur": {
-      "value": 4,
-      "start": 4,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 12,
-        "multipleOf": 0.5
+    "pop": {
+      "scale": {
+        "$type": "number",
+        "$value": 0.95,
+        "$extensions": {
+          "granule": {
+            "start": 0.93,
+            "range": {
+              "min": 0.6,
+              "max": 1,
+              "step": 0.01
+            },
+            "by": "agent",
+            "css": "--ui-motion-pop-scale",
+            "label": "Scale",
+            "group": "Pop",
+            "why": "Agentation's popups start at 0.95 (WA-1612)",
+            "at": "2026-12-06T20:44:14.245Z"
+          }
+        }
       },
-      "unit": "px",
-      "label": "Blur",
-      "group": "Enter",
-      "css": "--ui-motion-enter-blur",
-      "by": "agent"
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 3,
+            "range": {
+              "min": 0,
+              "max": 8,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-motion-pop-blur",
+            "label": "Blur",
+            "group": "Pop"
+          }
+        }
+      },
+      "y": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 4,
+            "range": {
+              "min": 0,
+              "max": 12,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-motion-pop-y",
+            "label": "Rise",
+            "group": "Pop",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      },
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 200,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 180,
+            "range": {
+              "min": 80,
+              "max": 600,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-pop",
+            "label": "Time",
+            "group": "Pop",
+            "why": "Agentation's popups open in 200 ms (WA-1612)",
+            "at": "2026-12-06T20:44:20.470Z"
+          }
+        }
+      },
+      "bounce": {
+        "$type": "number",
+        "$value": 0.15,
+        "$extensions": {
+          "granule": {
+            "start": 0.15,
+            "range": {
+              "min": 0,
+              "max": 0.5,
+              "step": 0.01
+            },
+            "by": "agent",
+            "label": "Bounce",
+            "group": "Pop"
+          }
+        }
+      }
     },
-    "motion.enter.ms": {
-      "value": 180,
-      "start": 200,
-      "schema": {
-        "type": "number",
-        "minimum": 80,
-        "maximum": 800,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Fade time",
-      "group": "Enter",
-      "css": "--ui-motion-enter",
-      "by": "agent",
-      "at": "2026-12-06T20:43:55.543Z",
-      "why": "Agentation: the fade lands first, blur and rise settle after (WA-1612)"
+    "settle": {
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 300,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 300,
+            "range": {
+              "min": 100,
+              "max": 800,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-settle",
+            "label": "Time",
+            "group": "Settle",
+            "why": "now a CSS var too: ui-rise reads it (WA-1610)",
+            "at": "2026-12-06T21:37:44.223Z"
+          }
+        }
+      }
     },
-    "motion.enter.blurMs": {
-      "value": 240,
-      "start": 240,
-      "schema": {
-        "type": "number",
-        "minimum": 80,
-        "maximum": 800,
-        "multipleOf": 10
+    "panel": {
+      "openMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 160,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 280,
+            "range": {
+              "min": 120,
+              "max": 800,
+              "step": 10
+            },
+            "by": "agent",
+            "label": "Open time",
+            "group": "Panel",
+            "why": "the side panel's live value: opened many times a day, so short and near (redesign D3); the panel now reads this knob (WA-1610)",
+            "at": "2026-12-06T21:38:38.219Z"
+          }
+        }
       },
-      "unit": "ms",
-      "label": "Blur time",
-      "group": "Enter",
-      "css": "--ui-motion-enter-blur-ms",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
+      "closeMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 140,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 200,
+            "range": {
+              "min": 80,
+              "max": 600,
+              "step": 10
+            },
+            "by": "agent",
+            "label": "Close time",
+            "group": "Panel",
+            "why": "the side panel's live value: opened many times a day, so short and near (redesign D3); the panel now reads this knob (WA-1610)",
+            "at": "2026-12-06T21:38:54.552Z"
+          }
+        }
+      }
     },
-    "motion.enter.riseMs": {
-      "value": 300,
-      "start": 300,
-      "schema": {
-        "type": "number",
-        "minimum": 80,
-        "maximum": 800,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Rise time",
-      "group": "Enter",
-      "css": "--ui-motion-enter-rise",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
+    "flight": {
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 280,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 280,
+            "range": {
+              "min": 120,
+              "max": 800,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-flight",
+            "label": "Time",
+            "group": "Door flight",
+            "why": "the agent door's flight (WA-1469); was a literal (WA-1610)",
+            "at": "2026-12-06T21:39:04.950Z"
+          }
+        }
+      }
     },
-    "motion.arrive.y": {
-      "value": 4,
-      "start": 4,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 16,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Rise",
-      "group": "Arrive",
-      "css": "--ui-motion-arrive-y",
-      "by": "agent"
+    "camera": {
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 180,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 180,
+            "range": {
+              "min": 0,
+              "max": 600,
+              "step": 10
+            },
+            "by": "agent",
+            "label": "Time",
+            "group": "Graph camera",
+            "why": "pan, zoom and fit on a graph; keys move it often, so short (MV-1); was a literal (WA-1610)"
+          }
+        }
+      }
     },
-    "motion.arrive.blur": {
-      "value": 4,
-      "start": 4,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 12,
-        "multipleOf": 0.5
+    "hint": {
+      "delayMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 850,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 850,
+            "range": {
+              "min": 0,
+              "max": 1500,
+              "step": 50
+            },
+            "by": "agent",
+            "label": "First wait",
+            "group": "Tooltip",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
       },
-      "unit": "px",
-      "label": "Blur",
-      "group": "Arrive",
-      "css": "--ui-motion-arrive-blur",
-      "by": "agent"
+      "warmMs": {
+        "$type": "duration",
+        "$value": {
+          "value": 300,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 300,
+            "range": {
+              "min": 0,
+              "max": 1000,
+              "step": 50
+            },
+            "by": "agent",
+            "label": "Warm for",
+            "group": "Tooltip",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      },
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 120,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 120,
+            "range": {
+              "min": 40,
+              "max": 400,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-hint",
+            "label": "Time",
+            "group": "Tooltip",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      },
+      "scale": {
+        "$type": "number",
+        "$value": 0.95,
+        "$extensions": {
+          "granule": {
+            "start": 0.95,
+            "range": {
+              "min": 0.8,
+              "max": 1,
+              "step": 0.005
+            },
+            "by": "agent",
+            "css": "--ui-motion-hint-scale",
+            "label": "Scale",
+            "group": "Tooltip",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      },
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 2,
+            "range": {
+              "min": 0,
+              "max": 8,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-motion-hint-blur",
+            "label": "Blur",
+            "group": "Tooltip",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      }
     },
-    "motion.arrive.ms": {
-      "value": 480,
-      "start": 480,
-      "schema": {
-        "type": "number",
-        "minimum": 120,
-        "maximum": 1200,
-        "multipleOf": 10
+    "roll": {
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 250,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 250,
+            "range": {
+              "min": 80,
+              "max": 600,
+              "step": 10
+            },
+            "by": "agent",
+            "label": "Time",
+            "group": "Count roll",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
       },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Arrive",
-      "css": "--ui-motion-arrive",
-      "by": "agent"
+      "blur": {
+        "$type": "dimension",
+        "$value": {
+          "value": 2,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 2,
+            "range": {
+              "min": 0,
+              "max": 8,
+              "step": 0.5
+            },
+            "by": "agent",
+            "label": "Blur",
+            "group": "Count roll",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      }
     },
-    "motion.exit.y": {
-      "value": -4,
-      "start": -4,
-      "schema": {
-        "type": "number",
-        "minimum": -16,
-        "maximum": 0,
-        "multipleOf": 1
+    "confirm": {
+      "down": {
+        "$type": "number",
+        "$value": 0.94,
+        "$extensions": {
+          "granule": {
+            "start": 0.94,
+            "range": {
+              "min": 0.8,
+              "max": 1,
+              "step": 0.005
+            },
+            "by": "agent",
+            "css": "--ui-motion-confirm-down",
+            "label": "Squeeze",
+            "group": "Confirm",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
       },
-      "unit": "px",
-      "label": "Rise",
-      "group": "Exit",
-      "by": "agent"
+      "up": {
+        "$type": "number",
+        "$value": 1.06,
+        "$extensions": {
+          "granule": {
+            "start": 1.06,
+            "range": {
+              "min": 1,
+              "max": 1.2,
+              "step": 0.005
+            },
+            "by": "agent",
+            "css": "--ui-motion-confirm-up",
+            "label": "Overshoot",
+            "group": "Confirm",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      },
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 220,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 220,
+            "range": {
+              "min": 80,
+              "max": 600,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-confirm",
+            "label": "Time",
+            "group": "Confirm",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      }
     },
-    "motion.exit.blur": {
-      "value": 2,
-      "start": 2,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 12,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Blur",
-      "group": "Exit",
-      "css": "--ui-motion-exit-blur",
-      "by": "agent"
+    "morph": {
+      "ms": {
+        "$type": "duration",
+        "$value": {
+          "value": 360,
+          "unit": "ms"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 360,
+            "range": {
+              "min": 120,
+              "max": 800,
+              "step": 10
+            },
+            "by": "agent",
+            "css": "--ui-motion-morph",
+            "label": "Time",
+            "group": "Size change",
+            "why": "Agentation's value (WA-1612)"
+          }
+        }
+      }
     },
-    "motion.exit.ms": {
-      "value": 140,
-      "start": 120,
-      "schema": {
-        "type": "number",
-        "minimum": 40,
-        "maximum": 600,
-        "multipleOf": 10
+    "lessMs": {
+      "$type": "duration",
+      "$value": {
+        "value": 400,
+        "unit": "ms"
       },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Exit",
-      "css": "--ui-motion-exit",
-      "by": "agent",
-      "at": "2026-12-06T20:44:05.910Z",
-      "why": "Agentation closes in 135-150 ms (WA-1612)"
+      "$extensions": {
+        "granule": {
+          "start": 120,
+          "range": {
+            "min": 0,
+            "max": 400,
+            "step": 10
+          },
+          "by": "williamjin",
+          "css": "--ui-motion-less",
+          "label": "Fade time",
+          "group": "Reduced motion",
+          "at": "2026-12-07T13:43:13.198Z"
+        }
+      }
+    }
+  },
+  "size": {
+    "button": {
+      "text": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 14,
+            "range": {
+              "min": 11,
+              "max": 20,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-button-text",
+            "label": "Text",
+            "group": "Button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      },
+      "padX": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 16,
+            "range": {
+              "min": 6,
+              "max": 32,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-button-pad-x",
+            "label": "Side padding",
+            "group": "Button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      },
+      "padY": {
+        "$type": "dimension",
+        "$value": {
+          "value": 9,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 9,
+            "range": {
+              "min": 2,
+              "max": 20,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-button-pad-y",
+            "label": "Top and bottom padding",
+            "group": "Button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      }
     },
-    "motion.swap.blur": {
-      "value": 0,
-      "start": 2,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 8,
-        "multipleOf": 0.5
+    "buttonSm": {
+      "text": {
+        "$type": "dimension",
+        "$value": {
+          "value": 13,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 13,
+            "range": {
+              "min": 10,
+              "max": 18,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-button-sm-text",
+            "label": "Text",
+            "group": "Small button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
       },
-      "unit": "px",
-      "label": "Blur",
-      "group": "Swap",
-      "css": "--ui-motion-swap-blur",
-      "by": "williamjin",
-      "at": "2026-12-07T13:43:07.928Z"
+      "padX": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 14,
+            "range": {
+              "min": 4,
+              "max": 28,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-button-sm-pad-x",
+            "label": "Side padding",
+            "group": "Small button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      },
+      "padY": {
+        "$type": "dimension",
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 6,
+            "range": {
+              "min": 0,
+              "max": 16,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-button-sm-pad-y",
+            "label": "Top and bottom padding",
+            "group": "Small button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      }
     },
-    "motion.swap.scale": {
-      "value": 0.97,
-      "start": 0.97,
-      "schema": {
-        "type": "number",
-        "minimum": 0.85,
-        "maximum": 1,
-        "multipleOf": 0.005
+    "buttonDense": {
+      "height": {
+        "$type": "dimension",
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 32,
+            "range": {
+              "min": 24,
+              "max": 48,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-button-dense-height",
+            "label": "Height",
+            "group": "Dense button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
       },
-      "label": "Scale",
-      "group": "Swap",
-      "by": "agent"
+      "text": {
+        "$type": "dimension",
+        "$value": {
+          "value": 13,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 13,
+            "range": {
+              "min": 10,
+              "max": 18,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-button-dense-text",
+            "label": "Text",
+            "group": "Dense button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      },
+      "padX": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 12,
+            "range": {
+              "min": 4,
+              "max": 24,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-button-dense-pad-x",
+            "label": "Side padding",
+            "group": "Dense button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      }
     },
-    "motion.swap.outMs": {
-      "value": 100,
-      "start": 100,
-      "schema": {
-        "type": "number",
-        "minimum": 40,
-        "maximum": 400,
-        "multipleOf": 10
+    "buttonNext": {
+      "height": {
+        "$type": "dimension",
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 36,
+            "range": {
+              "min": 28,
+              "max": 52,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-button-next-height",
+            "label": "Height",
+            "group": "Next button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
       },
-      "unit": "ms",
-      "label": "Out time",
-      "group": "Swap",
-      "css": "--ui-motion-swap-out",
-      "by": "agent"
+      "text": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 14,
+            "range": {
+              "min": 11,
+              "max": 20,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-button-next-text",
+            "label": "Text",
+            "group": "Next button",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      }
     },
-    "motion.swap.inMs": {
-      "value": 160,
-      "start": 160,
-      "schema": {
-        "type": "number",
-        "minimum": 40,
-        "maximum": 600,
-        "multipleOf": 10
+    "field": {
+      "minHeight": {
+        "$type": "dimension",
+        "$value": {
+          "value": 38,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 38,
+            "range": {
+              "min": 28,
+              "max": 56,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-field-height",
+            "label": "Height",
+            "group": "Field",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
       },
-      "unit": "ms",
-      "label": "In time",
-      "group": "Swap",
-      "css": "--ui-motion-swap-in",
-      "by": "agent"
-    },
-    "motion.pop.scale": {
-      "value": 0.95,
-      "start": 0.93,
-      "schema": {
-        "type": "number",
-        "minimum": 0.6,
-        "maximum": 1,
-        "multipleOf": 0.01
+      "text": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 14,
+            "range": {
+              "min": 11,
+              "max": 20,
+              "step": 0.5
+            },
+            "by": "agent",
+            "css": "--ui-field-text",
+            "label": "Text",
+            "group": "Field",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
       },
-      "label": "Scale",
-      "group": "Pop",
-      "css": "--ui-motion-pop-scale",
-      "by": "agent",
-      "at": "2026-12-06T20:44:14.245Z",
-      "why": "Agentation's popups start at 0.95 (WA-1612)"
-    },
-    "motion.pop.blur": {
-      "value": 3,
-      "start": 3,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 8,
-        "multipleOf": 0.5
+      "padX": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 12,
+            "range": {
+              "min": 4,
+              "max": 24,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-field-pad-x",
+            "label": "Side padding",
+            "group": "Field",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
       },
-      "unit": "px",
-      "label": "Blur",
-      "group": "Pop",
-      "css": "--ui-motion-pop-blur",
-      "by": "agent"
-    },
-    "motion.pop.y": {
-      "value": 4,
-      "start": 4,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 12,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Rise",
-      "group": "Pop",
-      "css": "--ui-motion-pop-y",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.pop.ms": {
-      "value": 200,
-      "start": 180,
-      "schema": {
-        "type": "number",
-        "minimum": 80,
-        "maximum": 600,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Pop",
-      "css": "--ui-motion-pop",
-      "by": "agent",
-      "at": "2026-12-06T20:44:20.470Z",
-      "why": "Agentation's popups open in 200 ms (WA-1612)"
-    },
-    "motion.pop.bounce": {
-      "value": 0.15,
-      "start": 0.15,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 0.5,
-        "multipleOf": 0.01
-      },
-      "label": "Bounce",
-      "group": "Pop",
-      "by": "agent"
-    },
-    "motion.settle.ms": {
-      "value": 300,
-      "start": 300,
-      "schema": {
-        "type": "number",
-        "minimum": 100,
-        "maximum": 800,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Settle",
-      "by": "agent",
-      "css": "--ui-motion-settle",
-      "at": "2026-12-06T21:37:44.223Z",
-      "why": "now a CSS var too: ui-rise reads it (WA-1610)"
-    },
-    "motion.panel.openMs": {
-      "value": 160,
-      "start": 280,
-      "schema": {
-        "type": "number",
-        "minimum": 120,
-        "maximum": 800,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Open time",
-      "group": "Panel",
-      "by": "agent",
-      "at": "2026-12-06T21:38:38.219Z",
-      "why": "the side panel's live value: opened many times a day, so short and near (redesign D3); the panel now reads this knob (WA-1610)"
-    },
-    "motion.panel.closeMs": {
-      "value": 140,
-      "start": 200,
-      "schema": {
-        "type": "number",
-        "minimum": 80,
-        "maximum": 600,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Close time",
-      "group": "Panel",
-      "by": "agent",
-      "at": "2026-12-06T21:38:54.552Z",
-      "why": "the side panel's live value: opened many times a day, so short and near (redesign D3); the panel now reads this knob (WA-1610)"
-    },
-    "motion.flight.ms": {
-      "value": 280,
-      "start": 280,
-      "schema": {
-        "type": "number",
-        "minimum": 120,
-        "maximum": 800,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Door flight",
-      "css": "--ui-motion-flight",
-      "by": "agent",
-      "why": "the agent door's flight (WA-1469); was a literal (WA-1610)",
-      "at": "2026-12-06T21:39:04.950Z"
-    },
-    "motion.camera.ms": {
-      "value": 180,
-      "start": 180,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 600,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Graph camera",
-      "by": "agent",
-      "why": "pan, zoom and fit on a graph; keys move it often, so short (MV-1); was a literal (WA-1610)"
-    },
-    "motion.hint.delayMs": {
-      "value": 850,
-      "start": 850,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 1500,
-        "multipleOf": 50
-      },
-      "unit": "ms",
-      "label": "First wait",
-      "group": "Tooltip",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.hint.warmMs": {
-      "value": 300,
-      "start": 300,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 1000,
-        "multipleOf": 50
-      },
-      "unit": "ms",
-      "label": "Warm for",
-      "group": "Tooltip",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.hint.ms": {
-      "value": 120,
-      "start": 120,
-      "schema": {
-        "type": "number",
-        "minimum": 40,
-        "maximum": 400,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Tooltip",
-      "css": "--ui-motion-hint",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.hint.scale": {
-      "value": 0.95,
-      "start": 0.95,
-      "schema": {
-        "type": "number",
-        "minimum": 0.8,
-        "maximum": 1,
-        "multipleOf": 0.005
-      },
-      "label": "Scale",
-      "group": "Tooltip",
-      "css": "--ui-motion-hint-scale",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.hint.blur": {
-      "value": 2,
-      "start": 2,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 8,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Blur",
-      "group": "Tooltip",
-      "css": "--ui-motion-hint-blur",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.roll.ms": {
-      "value": 250,
-      "start": 250,
-      "schema": {
-        "type": "number",
-        "minimum": 80,
-        "maximum": 600,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Count roll",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.roll.blur": {
-      "value": 2,
-      "start": 2,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 8,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Blur",
-      "group": "Count roll",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.confirm.down": {
-      "value": 0.94,
-      "start": 0.94,
-      "schema": {
-        "type": "number",
-        "minimum": 0.8,
-        "maximum": 1,
-        "multipleOf": 0.005
-      },
-      "label": "Squeeze",
-      "group": "Confirm",
-      "css": "--ui-motion-confirm-down",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.confirm.up": {
-      "value": 1.06,
-      "start": 1.06,
-      "schema": {
-        "type": "number",
-        "minimum": 1,
-        "maximum": 1.2,
-        "multipleOf": 0.005
-      },
-      "label": "Overshoot",
-      "group": "Confirm",
-      "css": "--ui-motion-confirm-up",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.confirm.ms": {
-      "value": 220,
-      "start": 220,
-      "schema": {
-        "type": "number",
-        "minimum": 80,
-        "maximum": 600,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Confirm",
-      "css": "--ui-motion-confirm",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.morph.ms": {
-      "value": 360,
-      "start": 360,
-      "schema": {
-        "type": "number",
-        "minimum": 120,
-        "maximum": 800,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Time",
-      "group": "Size change",
-      "css": "--ui-motion-morph",
-      "by": "agent",
-      "why": "Agentation's value (WA-1612)"
-    },
-    "motion.lessMs": {
-      "value": 400,
-      "start": 120,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 400,
-        "multipleOf": 10
-      },
-      "unit": "ms",
-      "label": "Fade time",
-      "group": "Reduced motion",
-      "css": "--ui-motion-less",
-      "by": "williamjin",
-      "at": "2026-12-07T13:43:13.198Z"
-    },
-    "size.button.text": {
-      "value": 14,
-      "start": 14,
-      "schema": {
-        "type": "number",
-        "minimum": 11,
-        "maximum": 20,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Text",
-      "group": "Button",
-      "css": "--ui-button-text",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.button.padX": {
-      "value": 16,
-      "start": 16,
-      "schema": {
-        "type": "number",
-        "minimum": 6,
-        "maximum": 32,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Side padding",
-      "group": "Button",
-      "css": "--ui-button-pad-x",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.button.padY": {
-      "value": 9,
-      "start": 9,
-      "schema": {
-        "type": "number",
-        "minimum": 2,
-        "maximum": 20,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Top and bottom padding",
-      "group": "Button",
-      "css": "--ui-button-pad-y",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonSm.text": {
-      "value": 13,
-      "start": 13,
-      "schema": {
-        "type": "number",
-        "minimum": 10,
-        "maximum": 18,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Text",
-      "group": "Small button",
-      "css": "--ui-button-sm-text",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonSm.padX": {
-      "value": 14,
-      "start": 14,
-      "schema": {
-        "type": "number",
-        "minimum": 4,
-        "maximum": 28,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Side padding",
-      "group": "Small button",
-      "css": "--ui-button-sm-pad-x",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonSm.padY": {
-      "value": 6,
-      "start": 6,
-      "schema": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 16,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Top and bottom padding",
-      "group": "Small button",
-      "css": "--ui-button-sm-pad-y",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonDense.height": {
-      "value": 32,
-      "start": 32,
-      "schema": {
-        "type": "number",
-        "minimum": 24,
-        "maximum": 48,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Height",
-      "group": "Dense button",
-      "css": "--ui-button-dense-height",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonDense.text": {
-      "value": 13,
-      "start": 13,
-      "schema": {
-        "type": "number",
-        "minimum": 10,
-        "maximum": 18,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Text",
-      "group": "Dense button",
-      "css": "--ui-button-dense-text",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonDense.padX": {
-      "value": 12,
-      "start": 12,
-      "schema": {
-        "type": "number",
-        "minimum": 4,
-        "maximum": 24,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Side padding",
-      "group": "Dense button",
-      "css": "--ui-button-dense-pad-x",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonNext.height": {
-      "value": 36,
-      "start": 36,
-      "schema": {
-        "type": "number",
-        "minimum": 28,
-        "maximum": 52,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Height",
-      "group": "Next button",
-      "css": "--ui-button-next-height",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.buttonNext.text": {
-      "value": 14,
-      "start": 14,
-      "schema": {
-        "type": "number",
-        "minimum": 11,
-        "maximum": 20,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Text",
-      "group": "Next button",
-      "css": "--ui-button-next-text",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.field.minHeight": {
-      "value": 38,
-      "start": 38,
-      "schema": {
-        "type": "number",
-        "minimum": 28,
-        "maximum": 56,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Height",
-      "group": "Field",
-      "css": "--ui-field-height",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.field.text": {
-      "value": 14,
-      "start": 14,
-      "schema": {
-        "type": "number",
-        "minimum": 11,
-        "maximum": 20,
-        "multipleOf": 0.5
-      },
-      "unit": "px",
-      "label": "Text",
-      "group": "Field",
-      "css": "--ui-field-text",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.field.padX": {
-      "value": 12,
-      "start": 12,
-      "schema": {
-        "type": "number",
-        "minimum": 4,
-        "maximum": 24,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Side padding",
-      "group": "Field",
-      "css": "--ui-field-pad-x",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
-    },
-    "size.field.padY": {
-      "value": 9,
-      "start": 9,
-      "schema": {
-        "type": "number",
-        "minimum": 2,
-        "maximum": 20,
-        "multipleOf": 1
-      },
-      "unit": "px",
-      "label": "Top and bottom padding",
-      "group": "Field",
-      "css": "--ui-field-pad-y",
-      "by": "agent",
-      "at": "2026-12-07T15:28:29.249Z"
+      "padY": {
+        "$type": "dimension",
+        "$value": {
+          "value": 9,
+          "unit": "px"
+        },
+        "$extensions": {
+          "granule": {
+            "start": 9,
+            "range": {
+              "min": 2,
+              "max": 20,
+              "step": 1
+            },
+            "by": "agent",
+            "css": "--ui-field-pad-y",
+            "label": "Top and bottom padding",
+            "group": "Field",
+            "at": "2026-12-07T15:28:29.249Z"
+          }
+        }
+      }
     }
   }
 }

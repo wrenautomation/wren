@@ -122,7 +122,7 @@ const config: StorybookConfig = {
               granule({
                 file: TUNE,
                 // marks: vireo notes on prod, the session woken through Devboard (marks.ts)
-                marks: wrenMarks(TUNE),
+                ...wrenMarks,
                 // the board: every story on one surface (/__granule/board, WA-1622); its shot
                 // pass takes the Mac's checks lock per batch of 10, so a gate never waits long
                 board: { lock: "/tmp/wren_automation-checks.lock" },

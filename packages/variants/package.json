@@ -12,8 +12,7 @@
     "./knowledge": "./src/knowledge.ts",
     "./playbook": "./src/playbook.ts",
     "./records": "./src/records.ts",
-    "./restate": "./src/restate.ts",
-    "./mark-store": "./src/mark-store.ts"
+    "./restate": "./src/restate.ts"
   },
   "scripts": {
     "test:integration": "vitest run test/integration",
@@ -34,7 +33,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.15",
     "@testcontainers/postgresql": "12.1.0",
-    "@william_jin/granule": "0.3.18",
+    "@william_jin/granule": "0.4.0",
     "commander": "15.0.0",
     "typescript": "5.9.3",
     "vitest": "5.0.1"
