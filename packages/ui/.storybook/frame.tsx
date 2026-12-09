@@ -5,6 +5,7 @@ import { QUERIES } from "../src/data/query.js";
 import { GranuleOverlay } from "../src/granule.js";
 import { HintLayer } from "../src/hint-layer.js";
 import { PRESETS, type Theme, usePageTheme, withGlass } from "../src/theme.js";
+import { Feedback } from "./feedback.js";
 
 /**
  * The frame every story renders in, shared by each Storybook (`@wren/ui/storybook/frame`): the
@@ -60,11 +61,20 @@ function Frame({
       </div>
       <HintLayer />
       {/* Dev only: a build, a shot or a story test never draws it. */}
-      {/* webdriver: shoot.mjs and probes run dev Storybook */}
-      {import.meta.env.MODE === "development" && !navigator.webdriver ? <GranuleOverlay /> : null}
+      {/* webdriver: shoot.mjs and probes run dev Storybook; the toolbar sits on the agent circle */}
+      {import.meta.env.MODE === "development" && !navigator.webdriver ? (
+        <>
+          {/* a Granule board tile: Granule alone, no Agentation in every frame */}
+          {IN_TILE ? null : <Feedback story={id} />}
+          {/* above the "Send notes to" picker (feedback.tsx) */}
+          <GranuleOverlay at={{ left: 12, bottom: 60 }} />
+        </>
+      ) : null}
     </QueryClientProvider>
   );
 }
+
+const IN_TILE = new URLSearchParams(location.search).get("granule") === "tile";
 
 const frame: Decorator = (Story, { id, globals, parameters }) => (
   <Frame
