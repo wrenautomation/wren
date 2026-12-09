@@ -66,8 +66,8 @@ function Frame({
         <>
           {/* a Granule board tile: Granule alone, no Agentation in every frame */}
           {IN_TILE ? null : <Feedback story={id} />}
-          {/* above the "Send notes to" picker (feedback.tsx) */}
-          <GranuleOverlay at={{ left: 12, bottom: 60 }} />
+          {/* the rail: right edge, centred, clear of Agentation's corner */}
+          <GranuleOverlay />
         </>
       ) : null}
     </QueryClientProvider>

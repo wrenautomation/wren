@@ -5,6 +5,6 @@
 import { Granule } from "@william_jin/granule/react";
 import { tune } from "./tune.js";
 
-export function GranuleOverlay({ at }: { at?: { left: number; bottom: number } }) {
+export function GranuleOverlay({ at }: { at?: { right: number } }) {
   return <Granule tune={tune} {...(at ? { at } : {})} />;
 }
