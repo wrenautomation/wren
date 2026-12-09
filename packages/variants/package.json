@@ -33,7 +33,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.15",
     "@testcontainers/postgresql": "12.1.0",
-    "@william_jin/granule": "0.5.1",
+    "@william_jin/granule": "0.6.0",
     "commander": "15.0.0",
     "typescript": "5.9.3",
     "vitest": "5.0.1"

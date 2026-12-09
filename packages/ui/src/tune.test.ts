@@ -26,8 +26,8 @@ describe("tune knobs", () => {
 
   it("a knob's start sits in its range", () => {
     for (const [key, k] of Object.entries(TUNE.knobs)) {
-      expect(k.start, key).toBeGreaterThanOrEqual(k.schema.minimum);
-      expect(k.start, key).toBeLessThanOrEqual(k.schema.maximum);
+      expect(k.start, key).toBeGreaterThanOrEqual(k.range.min);
+      expect(k.start, key).toBeLessThanOrEqual(k.range.max);
     }
   });
 });

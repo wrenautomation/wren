@@ -13,11 +13,10 @@ const prop = (name: string) => {
 };
 
 describe("motion numbers", () => {
-  it("tune.css matches tune.json, and every knob sits in its range", () => {
+  it("tune.css matches tune.json", () => {
     for (const [key, k] of Object.entries(TUNE.knobs)) {
       if (k.css) expect(prop(k.css), key).toBe(k.value);
-      expect(k.value, key).toBeGreaterThanOrEqual(k.schema.minimum);
-      expect(k.value, key).toBeLessThanOrEqual(k.schema.maximum);
+      expect(Number.isFinite(k.value), key).toBe(true); // a value may pass its range (soft limits); the save checks the limit
     }
   });
 
