@@ -171,6 +171,23 @@ describe("pulled services", () => {
     });
   });
 
+  it("release with delayMs holds the call that long, no failure; past 15 min is a 400", async () => {
+    await post("/desk/call/send", { site: "rel-later" });
+    const [c] = await take();
+    expect(
+      (await rt("release", { id: c?.id, attempt: c?.attempt, delayMs: 16 * 60_000 })).status,
+    ).toBe(400);
+    expect((await rt("release", { id: c?.id, attempt: c?.attempt, delayMs: 120_000 })).status).toBe(
+      200,
+    );
+    const [r] = await sql<{ status: string; failures: number; later: boolean }[]>`
+      SELECT status, failures, run_at > now() + interval '1 minute' AS later FROM rt.invocations WHERE id = ${c?.id as string}`;
+    expect(r).toEqual({ status: "pending", failures: 0, later: true });
+    await sql`UPDATE rt.invocations SET run_at = now() WHERE id = ${c?.id as string}`;
+    const [again] = await take();
+    await rt("finish", { id: again?.id, attempt: again?.attempt, value: b64("ok") });
+  });
+
   it("release puts a call back at once, no failure; a stale attempt gets 409", async () => {
     await post("/desk/call/send", { site: "rel" });
     const [c] = await take();

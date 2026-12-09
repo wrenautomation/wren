@@ -7,7 +7,7 @@
  *     caps: {service: n}, at most n calls of that service (a host's pool slots); 0 skips it
  *     a call a person paused (`refuse`) ends there, terminally; a `locked` service's rows take their key's lock
  *   POST /rt/renew    {id, attempt}               → {cancel}   409: lost the lease
- *   POST /rt/release  {id, attempt}               → {}   back to pending now, no failure counted; 409: lost the lease
+ *   POST /rt/release  {id, attempt, delayMs?}     → {}   back to pending (after delayMs, ≤ 15 min), no failure counted; 409: lost the lease
  *   POST /rt/finish   {id, attempt, value? | error + terminal?, retry?, class?, fingerprint?, retryAfterMs?}
  *     class: known (= terminal) | glitch (no strike) | unknown (default); retry.deadAfter: subject strikes
  *     a call whose subject is dead ends at claim, terminally, as a refused one
@@ -53,6 +53,7 @@ function retryOf(v: unknown): RetryPolicy | undefined | null {
   return r;
 }
 const MAX_CLAIM = 16;
+const RELEASE_MAX_MS = 15 * 60_000;
 
 type Send = (res: ServerResponse, status: number, body: string) => void;
 type Json = Record<string, unknown>;
@@ -231,8 +232,18 @@ export async function pullRoute(
     return true;
   }
   if (op === "release") {
-    // a headed take let go (designs/2026-12-03-headed-take.md): no strike, next claim gets it
-    if (!(await release(o.sql, id, attempt, 0))) {
+    // a headed take let go (designs/2026-12-03-headed-take.md), or a run the caller's machine slept through: no strike
+    const delay = b.delayMs ?? 0;
+    if (
+      !(
+        typeof delay === "number" &&
+        Number.isFinite(delay) &&
+        delay >= 0 &&
+        delay <= RELEASE_MAX_MS
+      )
+    )
+      return bad(send, res, `delayMs: 0 to ${RELEASE_MAX_MS}`);
+    if (!(await release(o.sql, id, attempt, delay))) {
       send(res, 409, JSON.stringify({ message: "lease lost" }));
       return true;
     }
