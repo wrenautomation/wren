@@ -320,8 +320,8 @@ importers:
         specifier: 0.8.11
         version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/granule':
-        specifier: 0.13.0
-        version: 0.13.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.13.1
+        version: 0.13.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/vireo':
         specifier: 0.25.1
         version: 0.25.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -2344,8 +2344,8 @@ importers:
         specifier: 3.14.13
         version: 3.14.13(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@william_jin/granule':
-        specifier: 0.13.0
-        version: 0.13.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.13.1
+        version: 0.13.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/orrery':
         specifier: 0.86.2
         version: 0.86.2
@@ -6784,8 +6784,8 @@ packages:
       vite:
         optional: true
 
-  '@william_jin/granule@0.13.0':
-    resolution: {integrity: sha512-AUatwcyZg0gGDIsQU/FUZt5bexV0sUdJuQt4dTFkBf8EGrvRYiKthCZt9QSPnotOVxe/XbBU9NuMAwOP59jAdg==}
+  '@william_jin/granule@0.13.1':
+    resolution: {integrity: sha512-wDckp8dv4C0w5AHfNTD7VPd/AY8YxfrXQ5JBXgR6QsQC5whLj2RQGXki1FfVOySdz+Giv+qtAnTWAcDJ4d1cEw==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -6925,6 +6925,7 @@ packages:
   agent-desktop@1.3.1:
     resolution: {integrity: sha512-5pBKkFkdB/VIAWRfqoA8lYp5/fenfxUHI15Pc4k8Nn2LmLxxo1PkAb0WLypknyOCczuIwuzFp/rZHGGawEV+hw==}
     engines: {node: '>=18'}
+    cpu: [arm64, x64]
     os: [darwin, win32, linux]
     hasBin: true
 
@@ -15428,7 +15429,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@william_jin/granule@0.13.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
+  '@william_jin/granule@0.13.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
     dependencies:
       '@xstate/react': 6.1.0(@types/react@19.3.0)(react@19.3.0)(xstate@5.33.5)
       commander: 15.0.0
