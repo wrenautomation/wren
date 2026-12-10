@@ -27,13 +27,13 @@ export const SETUPS: readonly Setup[] = [
     skills: ["weaver:weaver", "vireo:variants", "orrery:shape", "folders:folders"],
     // path plugins: wren hosts Vireo's commands (packages/variants) and `shape` (packages/pipeline);
     // folders: the one folder tree (designs/2026-11-08-folders.md)
-    // compaction: ladder folds, experimental (WA-1287); COMPACT_LADDER=off in vars turns it off
+    // self-compact: the model folds itself when done, gate 215k; the Mac's checkout, like its own sessions
     plugins: [
       "@william_jin/weaver",
       "./wren/packages/variants",
       "./wren/packages/pipeline",
       "./wren/packages/folders",
-      "@william_jin/compaction",
+      "./self-compact",
     ],
     allow: [
       "Bash(weaver *)",
