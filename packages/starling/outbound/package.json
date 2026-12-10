@@ -36,7 +36,7 @@
     "@wren/starling-linkedin": "workspace:*",
     "@wren/starling-reddit": "workspace:*",
     "@william_jin/autobrowse": "0.8.82",
-    "@william_jin/read": "0.86.1",
+    "@william_jin/read": "0.86.2",
     "drizzle-orm": "0.45.2",
     "mailifier": "0.3.9",
     "zod": "4.6.6"

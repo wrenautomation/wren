@@ -121,22 +121,22 @@ importers:
         version: 0.86.1
       '@william_jin/granule':
         specifier: 0.12.1
-        version: 0.12.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        version: 0.12.1(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/knowledge':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/models':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@william_jin/vireo':
         specifier: 0.25.1
         version: 0.25.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/weaver':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/agent':
         specifier: workspace:*
         version: link:../../packages/agent
@@ -323,8 +323,8 @@ importers:
         specifier: 0.8.11
         version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/granule':
-        specifier: 0.12.1
-        version: 0.12.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.13.0
+        version: 0.13.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/vireo':
         specifier: 0.25.1
         version: 0.25.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -586,8 +586,8 @@ importers:
         specifier: 0.8.82
         version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/aerie':
         specifier: workspace:*
         version: link:../../packages/aerie
@@ -756,8 +756,8 @@ importers:
         specifier: 0.86.1
         version: 0.86.1
       '@william_jin/weaver':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       ws:
         specifier: 8.21.0
         version: 8.21.0
@@ -815,8 +815,8 @@ importers:
         specifier: 3.1136.0
         version: 3.1136.0
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/config':
         specifier: workspace:*
         version: link:../config
@@ -964,11 +964,11 @@ importers:
   packages/content-standard:
     dependencies:
       '@william_jin/knowledge':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -998,11 +998,11 @@ importers:
         specifier: 0.6.0
         version: 0.6.0
       '@william_jin/models':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       '@william_jin/orrery':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       '@wren/db':
         specifier: workspace:*
         version: link:../db
@@ -1239,8 +1239,8 @@ importers:
   packages/llm:
     dependencies:
       '@william_jin/models':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -1255,8 +1255,8 @@ importers:
   packages/niches:
     dependencies:
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -1341,8 +1341,8 @@ importers:
         specifier: 12.1.0
         version: 12.1.0
       '@william_jin/knowledge':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -1497,8 +1497,8 @@ importers:
   packages/reactivation:
     dependencies:
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/connectors':
         specifier: workspace:*
         version: link:../connectors
@@ -1561,17 +1561,17 @@ importers:
         specifier: 1.5.6-r.1
         version: 1.5.6-r.1
       '@william_jin/knowledge':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/models':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@william_jin/weaver':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/browser':
         specifier: workspace:*
         version: link:../browser
@@ -1742,8 +1742,8 @@ importers:
         specifier: 0.8.82
         version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/config':
         specifier: workspace:*
         version: link:../../../config
@@ -2049,8 +2049,8 @@ importers:
         specifier: 0.8.82
         version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/weaver':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@wren/browser':
         specifier: workspace:*
         version: link:../../browser
@@ -2131,8 +2131,8 @@ importers:
         specifier: 0.8.82
         version: 0.8.82(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/calendar':
         specifier: workspace:*
         version: link:../../calendar
@@ -2244,11 +2244,11 @@ importers:
         specifier: 0.9.30
         version: 0.9.30(@types/node@26.6.4)
       '@william_jin/models':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       '@william_jin/read':
-        specifier: 0.86.1
-        version: 0.86.1(@aws-sdk/client-s3@3.1136.0)
+        specifier: 0.86.2
+        version: 0.86.2(@aws-sdk/client-s3@3.1136.0)
       '@wren/core':
         specifier: workspace:*
         version: link:../../core
@@ -2350,11 +2350,11 @@ importers:
         specifier: 3.14.13
         version: 3.14.13(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@william_jin/granule':
-        specifier: 0.12.1
-        version: 0.12.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.13.0
+        version: 0.13.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/orrery':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       '@wren/core':
         specifier: workspace:*
         version: link:../core
@@ -2510,8 +2510,8 @@ importers:
   packages/variants:
     dependencies:
       '@william_jin/knowledge':
-        specifier: 0.86.1
-        version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+        specifier: 0.86.2
+        version: 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/vireo':
         specifier: 0.25.1
         version: 0.25.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -2545,7 +2545,7 @@ importers:
         version: 12.1.0
       '@william_jin/granule':
         specifier: 0.12.1
-        version: 0.12.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        version: 0.12.1(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       commander:
         specifier: 15.0.0
         version: 15.0.0
@@ -2581,8 +2581,8 @@ importers:
   packages/voice:
     dependencies:
       '@william_jin/models':
-        specifier: 0.86.1
-        version: 0.86.1
+        specifier: 0.86.2
+        version: 0.86.2
       '@wren/calendar':
         specifier: workspace:*
         version: link:../calendar
@@ -6794,8 +6794,27 @@ packages:
       vite:
         optional: true
 
-  '@william_jin/knowledge@0.86.1':
-    resolution: {integrity: sha512-zWs2wkWKXg86r//caGvbaSB+z2xgny1OAhQEONXXqpJg6v8RMxGLvB3gc6aIJ7tAxVQvyEmo/Nvh37/+1gdhdQ==}
+  '@william_jin/granule@0.13.0':
+    resolution: {integrity: sha512-AUatwcyZg0gGDIsQU/FUZt5bexV0sUdJuQt4dTFkBf8EGrvRYiKthCZt9QSPnotOVxe/XbBU9NuMAwOP59jAdg==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      playwright: '>=1.40'
+      react: '>=18'
+      react-dom: '>=18'
+      vite: '>=6'
+    peerDependenciesMeta:
+      playwright:
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      vite:
+        optional: true
+
+  '@william_jin/knowledge@0.86.2':
+    resolution: {integrity: sha512-DzzCK1K+Ckd/QJahp0eVLLI4TRCfkVlFc/GcHJfTe5UBot1W+l4Eghwj5agRebN1IsZ8sFNW7mWFFmjhXjC8fg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -6805,12 +6824,12 @@ packages:
     resolution: {integrity: sha512-MxjmUzxT8L/rCbWxADnR5hrhaYmU7gXU95VEgA/hvviOjSMQT09FOLIa7tTypqZQMYzkGC30r7z+JehonB2tbQ==}
     engines: {node: '>=24'}
 
-  '@william_jin/models@0.86.1':
-    resolution: {integrity: sha512-eHTq3XTSjK/kZXdVMDNfju+ArFvXkoc4FUTIJfPxjDQZEoIxxhPKo6OkXVFTxL5FKeZ/FBKvwGoivC4XggTrSA==}
+  '@william_jin/models@0.86.2':
+    resolution: {integrity: sha512-nBhhkAXx+eq7y2qgevqEshSOaat4zrEai08k1QmE2wYnY+OhCMd3JyJwiOcxcJGkH/0qcx4eOasSlrxnO0GyBg==}
     engines: {node: '>=24'}
 
-  '@william_jin/orrery@0.86.1':
-    resolution: {integrity: sha512-hNefJAr4VyiIlwtyiEo24T4KBKtvgMCUXypWLii7ERRCuhIxxf+cz+KV9sZVz8SonuGZDQIg4Oe170YdVXMsZQ==}
+  '@william_jin/orrery@0.86.2':
+    resolution: {integrity: sha512-YQdMHJz7MDai2A7T3W2QWKGrBaoz28pd3wTXVDG3KWnbA/P8lzg5WEzUyrKMJgIK20EMDqoit+naBVlZmf4Q9g==}
 
   '@william_jin/read@0.77.2':
     resolution: {integrity: sha512-fLegg02qzVRZgyPSPYcIKFpit0ukcHEgkkRS7piJLdjsfqQ6ZC60OLKgx/wo6AsrEmhcJMpEatDplA7gu/IN1Q==}
@@ -6821,8 +6840,8 @@ packages:
       '@aws-sdk/client-s3':
         optional: true
 
-  '@william_jin/read@0.86.1':
-    resolution: {integrity: sha512-c2xz8KkEt4AjRXYrzX08H/rODk3bNerXwW1Mj62LErFrn9JtCUgme4yyHjaf+NaU5augdPmZ29YR37mLKTogoQ==}
+  '@william_jin/read@0.86.2':
+    resolution: {integrity: sha512-b2aWfQCPup1u6fK15jSRlK2c+A8p9SLSMitXV+HN08P45JTpzdBEpeAY6pWc8RkO6TXHQFPaMjwx3Qnu8fpWZQ==}
     engines: {node: '>=24'}
     peerDependencies:
       '@aws-sdk/client-s3': ^3.1136.0
@@ -6835,8 +6854,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@william_jin/weaver@0.86.1':
-    resolution: {integrity: sha512-30B/N6LHCfDanBksNH+vXFCSwD/ZD7myBlnzQF37o9+EbisKzVsgERQwBu9HGePSgrhcY8SDqzLH85kfMRCGEw==}
+  '@william_jin/weaver@0.86.2':
+    resolution: {integrity: sha512-Is8eNgUTITrQ+MSs7OWeNdr3qUosvQ8v6Nk+3vJWrjFf9RXNrQs8cxymIxKl9ll2gav6fQbCbENtadpTVE5AZg==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -15405,7 +15424,7 @@ snapshots:
       '@restatedev/restate-sdk-clients': 1.17.1
       vitest: 5.0.1(@opentelemetry/api@1.9.1)(@types/node@26.6.4)(@vitest/browser-playwright@5.0.1)(@vitest/ui@5.0.1)(happy-dom@20.14.5)(msw@2.15.0(@types/node@26.6.4)(typescript@7.0.2))(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
 
-  '@william_jin/granule@0.12.1(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
+  '@william_jin/granule@0.12.1(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
     dependencies:
       '@xstate/react': 6.1.0(@types/react@19.3.0)(react@19.3.0)(xstate@5.33.5)
       commander: 15.0.0
@@ -15421,7 +15440,23 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@william_jin/knowledge@0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/granule@0.13.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
+    dependencies:
+      '@xstate/react': 6.1.0(@types/react@19.3.0)(react@19.3.0)(xstate@5.33.5)
+      commander: 15.0.0
+      motion-dom: 14.0.0
+      proper-lockfile: 4.1.2
+      react-zoom-pan-pinch: 4.4.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      xstate: 5.33.5
+    optionalDependencies:
+      playwright: 1.63.0
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
+      vite: 8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - '@types/react'
+
+  '@william_jin/knowledge@0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@electric-sql/pglite': 0.5.15
       commander: 15.0.0
@@ -15471,7 +15506,7 @@ snapshots:
       ai: 7.0.155(zod@4.6.6)
       zod: 4.6.6
 
-  '@william_jin/models@0.86.1':
+  '@william_jin/models@0.86.2':
     dependencies:
       '@ai-sdk/anthropic': 4.0.90(zod@4.6.6)
       '@ai-sdk/cohere': 4.0.71(zod@4.6.6)
@@ -15482,7 +15517,7 @@ snapshots:
       ai: 7.0.155(zod@4.6.6)
       zod: 4.6.6
 
-  '@william_jin/orrery@0.86.1': {}
+  '@william_jin/orrery@0.86.2': {}
 
   '@william_jin/read@0.77.2(@aws-sdk/client-s3@3.1136.0)':
     dependencies:
@@ -15500,9 +15535,9 @@ snapshots:
     transitivePeerDependencies:
       - '@napi-rs/canvas'
 
-  '@william_jin/read@0.86.1(@aws-sdk/client-s3@3.1136.0)':
+  '@william_jin/read@0.86.2(@aws-sdk/client-s3@3.1136.0)':
     dependencies:
-      '@william_jin/models': 0.86.1
+      '@william_jin/models': 0.86.2
       culori: 4.0.2
       entities: 8.1.0
       htmlparser2: 12.0.0
@@ -15553,12 +15588,12 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@william_jin/weaver@0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
+  '@william_jin/weaver@0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)':
     dependencies:
       '@hono/node-server': 2.1.3(hono@4.13.12)
-      '@william_jin/knowledge': 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
-      '@william_jin/models': 0.86.1
-      '@william_jin/read': 0.86.1(@aws-sdk/client-s3@3.1136.0)
+      '@william_jin/knowledge': 0.86.2(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
+      '@william_jin/models': 0.86.2
+      '@william_jin/read': 0.86.2(@aws-sdk/client-s3@3.1136.0)
       commander: 15.0.0
       hono: 4.13.12
       htmlparser2: 12.0.0

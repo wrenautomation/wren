@@ -32,6 +32,6 @@ const PALETTE: Palette = {
   curves: ui("ease spring leave expo back"),
 };
 
-export function GranuleOverlay({ at }: { at?: { right: number } }) {
+export function GranuleOverlay({ at }: { at?: { left: number; bottom: number } }) {
   return <Granule tune={tune} palette={PALETTE} {...(at ? { at } : {})} />;
 }
