@@ -377,7 +377,7 @@ export function retryDelay(policy: RetryPolicy | undefined, failures: number) {
  * maxAttempts or striking; 30 s × 2 up to 5 min apart. Past the window: the normal rule.
  * The streak lives in last_failure (glitchSince, glitches); any other failure resets it.
  */
-export const GLITCH_RETRY = { windowMs: 3 * 3_600_000, initialMs: 30_000, maxMs: 5 * 60_000 };
+const GLITCH_RETRY = { windowMs: 3 * 3_600_000, initialMs: 30_000, maxMs: 5 * 60_000 };
 
 export function glitchRetry(
   prev: { glitchSince?: unknown; glitches?: unknown } | null | undefined,
