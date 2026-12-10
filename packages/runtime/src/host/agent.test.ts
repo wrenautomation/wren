@@ -26,7 +26,7 @@ describe("failureOf", () => {
     "step 1\nwren:fingerprint old\nboom at row 7\nwren:fingerprint ats spam flag\nwren:retry-after 1800\n";
   it("unknown: message from the last plain line, the last fingerprint, retry-after in ms", () => {
     expect(failureOf(1, null, false, tail)).toEqual({
-      error: { message: "exit 1: boom at row 7" },
+      error: { message: "exit 1: boom at row 7", tail: "step 1\nboom at row 7" },
       class: "unknown",
       fingerprint: "ats spam flag",
       retryAfterMs: 1_800_000,
@@ -49,6 +49,21 @@ describe("failureOf", () => {
       error: { message: "exit SIGKILL: " },
       class: "unknown",
     });
+  });
+});
+
+describe("failureOf tail", () => {
+  it("keeps the last 30 plain lines, scrubbed; the message stays the last line", () => {
+    const lines = Array.from({ length: 40 }, (_, i) => `at frame ${i}`);
+    const crash = `${lines.join("\n")}\nAuthorization: Bearer abc.def\npassword=hunter2 ok\n${"x".repeat(48)}\nNode.js v25.2.1\n`;
+    const { error } = failureOf(1, null, false, crash) as {
+      error: { message: string; tail: string };
+    };
+    expect(error.message).toBe("exit 1: Node.js v25.2.1");
+    const kept = error.tail.split("\n");
+    expect(kept).toHaveLength(30);
+    expect(kept.at(-1)).toBe("Node.js v25.2.1");
+    expect(error.tail).not.toMatch(/abc\.def|hunter2|x{40}/);
   });
 });
 

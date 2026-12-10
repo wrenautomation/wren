@@ -80,7 +80,7 @@ export interface AgentDeps {
   build?: string;
 }
 
-const TAIL = 4_000;
+const TAIL = 8_000;
 /** Names that may hold a door token; never passed down. */
 const TOKEN_NAMES = ["WREN_MAC_TOKEN", "WREN_API_TOKEN", "WREN_CAREERS_TOKEN"];
 
@@ -108,8 +108,15 @@ const EXIT_GLITCH = 75;
 
 /**
  * A failed run's finish body (designs/2026-12-01-subject-dead-letters.md): class by exit code
- * (timeout or signal: unknown), the last `wren:` lines of the tail, the last other line as message.
+ * (timeout or signal: unknown), the last `wren:` lines of the tail, the last other line as message,
+ * the last 30 other lines (scrubbed) as `error.tail`: the cause of a crash sits above its last line.
  */
+const SECRET_AFTER =
+  /\b(bearer|token|password|passwd|secret|api[_-]?key|authorization)(["']?\s*[:=]\s*["']?|\s+)(?:bearer\s+)?[^\s"',]+/gi;
+/** Values after a secret's name, and long opaque runs (tokens, keys), become `***`. */
+export const scrub = (s: string) =>
+  s.replace(SECRET_AFTER, "$1$2***").replace(/\b[A-Za-z0-9+/_-]{40,}={0,2}/g, "***");
+
 export function failureOf(
   code: number | null,
   signal: string | null,
@@ -130,7 +137,10 @@ export function failureOf(
     }
   }
   const what = timedOut ? "timed out" : `exit ${code ?? signal}`;
-  const error = { message: `${what}: ${plain.at(-1) ?? ""}`.slice(0, 500) };
+  const error = {
+    message: `${what}: ${plain.at(-1) ?? ""}`.slice(0, 500),
+    ...(plain.length > 1 ? { tail: scrub(plain.slice(-30).join("\n")) } : {}),
+  };
   const cls = timedOut
     ? "unknown"
     : code === EXIT_KNOWN
