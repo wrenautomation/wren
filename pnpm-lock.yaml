@@ -120,8 +120,8 @@ importers:
         specifier: 0.86.1
         version: 0.86.1
       '@william_jin/granule':
-        specifier: 0.10.0
-        version: 0.10.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.11.0
+        version: 0.11.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/knowledge':
         specifier: 0.86.1
         version: 0.86.1(@cloudflare/workers-types@5.20260927.1)(@electric-sql/pglite@0.5.15)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -323,8 +323,8 @@ importers:
         specifier: 0.8.11
         version: 0.8.11(@aws-sdk/client-s3@3.1136.0)(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
       '@william_jin/granule':
-        specifier: 0.10.0
-        version: 0.10.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.11.0
+        version: 0.11.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/vireo':
         specifier: 0.25.1
         version: 0.25.1(@cloudflare/workers-types@5.20260927.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
@@ -2347,8 +2347,8 @@ importers:
         specifier: 3.14.13
         version: 3.14.13(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@william_jin/granule':
-        specifier: 0.10.0
-        version: 0.10.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.11.0
+        version: 0.11.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       '@william_jin/orrery':
         specifier: 0.86.1
         version: 0.86.1
@@ -2541,8 +2541,8 @@ importers:
         specifier: 12.1.0
         version: 12.1.0
       '@william_jin/granule':
-        specifier: 0.10.0
-        version: 0.10.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        specifier: 0.11.0
+        version: 0.11.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       commander:
         specifier: 15.0.0
         version: 15.0.0
@@ -6652,8 +6652,8 @@ packages:
       vitest:
         optional: true
 
-  '@william_jin/granule@0.10.0':
-    resolution: {integrity: sha512-fsv6Lw4s5Bhw3uSXXUzff2293KylGosrvZpXyfimy6Bt5aUJNOzz/7qx4C3yUnnAfWO1xMHyzCi8AFITwLojvg==}
+  '@william_jin/granule@0.11.0':
+    resolution: {integrity: sha512-N32mHrwHlnYv5E6wszF3L2FUpacrJW/cXJ5PufYQh8qccnKW+GsvW+0VParkjAw8vA1Bk/PZoQdXxQHP6QvWWg==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -15117,10 +15117,11 @@ snapshots:
       '@restatedev/restate-sdk-clients': 1.17.1
       vitest: 5.0.1(@opentelemetry/api@1.9.1)(@types/node@26.6.4)(@vitest/browser-playwright@5.0.1)(@vitest/ui@5.0.1)(happy-dom@20.14.5)(msw@2.15.0(@types/node@26.6.4)(typescript@5.9.3))(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
 
-  '@william_jin/granule@0.10.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
+  '@william_jin/granule@0.11.0(@types/react@19.3.0)(playwright@1.63.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
     dependencies:
       '@xstate/react': 6.1.0(@types/react@19.3.0)(react@19.3.0)(xstate@5.33.5)
       commander: 15.0.0
+      motion-dom: 14.0.0
       proper-lockfile: 4.1.2
       react-zoom-pan-pinch: 4.4.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       xstate: 5.33.5
