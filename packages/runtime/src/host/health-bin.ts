@@ -8,9 +8,8 @@ import { mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
+import { FEEDS, readControls } from "@william_jin/durable/host";
 import postgres from "postgres";
-import { readControls } from "./controls.js";
-import { FEEDS } from "./feed.js";
 import { BACKLOG, badEnd, changes, evaluate, type HealthInput, LIGHT, message } from "./health.js";
 
 const root = process.env.WREN_ROOT ?? process.cwd();
@@ -20,7 +19,7 @@ const careersEnv = parseEnv(readFileSync(join(home, ".config/careers/env"), "utf
 const hook = env.WREN_DISCORD_WEBHOOK_URL;
 const ping = env.WREN_DISCORD_PING_USER_ID;
 const STATE = join(home, ".local/state/queue-health/open.json");
-const LOG = join(home, "Library/Logs/wren/host-agent.log");
+const LOG = join(home, "Library/Logs/durable/host.log");
 const print = process.argv.includes("--print");
 
 async function post(content: string) {

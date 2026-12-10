@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { AUTO, AUTO_START, autoStep } from "../packages/runtime/src/host/admission.ts";
 
-const [log = join(homedir(), "Library/Logs/wren/host-agent.log"), high = "30", since = ""] =
+const [log = join(homedir(), "Library/Logs/durable/host.log"), high = "30", since = ""] =
   process.argv.slice(2);
 const hi = Number(high);
 const from = since ? Date.parse(since) : 0;

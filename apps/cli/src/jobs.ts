@@ -24,8 +24,9 @@ import {
   addRuntimeJobCommands,
   heldLine,
   type JobsContext,
-  pauseKind,
+  pauseRuntime,
   printRuntimeJobs,
+  resumeRuntime,
   runtimeJobs,
   untilText,
   when,
@@ -52,7 +53,7 @@ const internshipsGroup = (label: string) => {
   return "poll"; // poll, prepare, draft
 };
 
-const JOB_LOGS = join(homedir(), "Library/Logs/wren/jobs");
+const JOB_LOGS = join(homedir(), "Library/Logs/durable/jobs");
 const AUTOBROWSE = join(homedir(), "Documents/wren_automation/autobrowse");
 
 /** This Mac's per-job log (host agent), the sections for run `id` (each attempt), last 40 lines each. */
@@ -168,10 +169,6 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
     by: BY,
     ownWay: OWN_WAY_PAUSES,
   };
-  /** A namespace pause (claim), a schedule, or a desk call: one `rt.pauses` row, no loop. */
-  const rowKind = async (job: string) =>
-    (await withRt(ctx, (s) => pauseKind(s, job, OWN_WAY_PAUSES))) ??
-    (CALL_JOB.test(job) ? "call" : null);
   const loopsNow = () => withMainDb((db) => loopHealth(runtimeAdmin(db).query, new Date()));
   const wake = (l: LoopHealth) =>
     clients
@@ -270,16 +267,17 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
           await withRt(ctx, (s) => pause(s, { job: `launchd:${label}`, why: o.why, by: BY }));
           return;
         }
-        const kind = await rowKind(job);
-        if (kind) {
+        // a namespace, its service or a schedule: the runtime's (durable); a desk call: one row too
+        const held = o.unit
+          ? null
+          : await pauseRuntime(ctx, job, { why: o.why, ...(forMs ? { forMs } : {}) });
+        if (held) return console.log(held);
+        if (CALL_JOB.test(job)) {
           if (o.unit) throw new Error("--unit is for loops");
           const row = await withRt(ctx, (s) => pause(s, { job, why: o.why, by: BY, forMs }));
-          const what = {
-            claim: "its runs wait in the table",
-            schedule: "its ticks are skipped and a queued run is ended",
-            call: "the door ends each matching call before the Mac takes it",
-          }[kind];
-          console.log(`held ${job} ${untilText(row.until)}: ${what}`);
+          console.log(
+            `held ${job} ${untilText(row.until)}: the door ends each matching call before the Mac takes it`,
+          );
           return;
         }
         const loops = loopKeys(job, await loopsNow());
@@ -343,7 +341,9 @@ export function registerJobs(program: Command, withMainDb: WithDb, settings: Set
         await withRt(ctx, (s) => resume(s, `launchd:${label}`, BY));
         return;
       }
-      if (await rowKind(job)) {
+      const ended = await resumeRuntime(ctx, job);
+      if (ended) return console.log(ended);
+      if (CALL_JOB.test(job)) {
         const done = await withRt(ctx, (s) => resume(s, job, BY));
         console.log(done.length ? `resumed ${job}` : `${job} had no hold of its own`);
         return;

@@ -48,7 +48,7 @@ export function evaluate(h: HealthInput, open: Record<string, string> = {}): Map
   if (!(age <= AGENT_STALE))
     out.set(
       "agent",
-      `the host agent is silent: host.json is ${h.hostAt ? `${min(age)} min old` : "missing"} (normal: under 1 min). Log ~/Library/Logs/wren/host-agent.log`,
+      `the host agent is silent: host.json is ${h.hostAt ? `${min(age)} min old` : "missing"} (normal: under 1 min). Log ~/Library/Logs/durable/host.log`,
     );
 
   if (!h.paused && !h.down.wren) {
@@ -82,7 +82,7 @@ export function evaluate(h: HealthInput, open: Record<string, string> = {}): Map
     if (c.n >= FAIL.ends && c.bad >= FAIL.bad && c.bad / c.n >= FAIL.share)
       out.set(
         `fails:${job}`,
-        `${job} is failing: ${c.bad} of ${c.n} runs in the last hour (${Math.round((100 * c.bad) / c.n)}%). Log ~/Library/Logs/wren/jobs/${job}.log`,
+        `${job} is failing: ${c.bad} of ${c.n} runs in the last hour (${Math.round((100 * c.bad) / c.n)}%). Log ~/Library/Logs/durable/jobs/${job}.log`,
       );
 
   for (const s of h.sites)
