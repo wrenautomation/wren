@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
 /**
  * The portal's libraries in a real browser (designs/2026-10-16-portal-libs.md): the address on
  * TanStack Router, the lists on TanStack Table and Virtual, the forms on React Hook Form. A
