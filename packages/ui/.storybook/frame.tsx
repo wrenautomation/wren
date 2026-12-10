@@ -60,8 +60,12 @@ function Frame({
       </div>
       <HintLayer />
       {/* Dev only: a build, a shot or a story test never draws it. */}
-      {/* webdriver: shoot.mjs and probes run dev Storybook; the toolbar sits on the agent circle */}
-      {import.meta.env.MODE === "development" && !navigator.webdriver ? <GranuleOverlay /> : null}
+      {/* webdriver: shoot.mjs and probes run dev Storybook; the toolbar sits on the agent circle.
+          ?granule=off (a mark's shot): no toolbar, pins only, so the shot shows what he saw */}
+      {import.meta.env.MODE === "development" &&
+      (!navigator.webdriver || new URLSearchParams(location.search).get("granule") === "off") ? (
+        <GranuleOverlay />
+      ) : null}
     </QueryClientProvider>
   );
 }

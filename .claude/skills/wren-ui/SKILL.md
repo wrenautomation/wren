@@ -41,7 +41,7 @@ Records pages get the server's own types (`virtual:record-types`, from `apps/wor
 
 ## William's notes on a story
 
-Dev Storybook draws Granule's rail on the right edge. William marks a part and presses Send. The mark is stored as a vireo note (`apps/portal/.storybook/marks.ts`). It never wakes a session. When William says to read marks, run `wren tune marks packages/ui/tune.json --new <this session's name>`. Each mark names its story, part and shot. Fix it, check the story again, and answer it in vireo (`wren variants add`, answers). Desktop browser only.
+Dev Storybook draws Granule's rail on the right edge. William marks a part and presses Send. The mark is stored as a vireo note (`apps/portal/.storybook/marks.ts`). It never wakes a session. When William says to read marks, run `wren tune marks packages/ui/tune.json --new <this session's name>`. It prints `{ marks, pins }`. Each mark names its story, part and shot. Fix it, check the story again, and answer it in vireo (`wren variants add`, answers). A pin is one element's own value (Only here, in a part's popover), stored in `packages/ui/pins.json` (dev only). Move each pin into the code: a class, a scoped variable or a prop. Then close it with `wren tune pin-done packages/ui/tune.json <id> --why "<what you changed>"`. Desktop browser only.
 
 ## Stories
 

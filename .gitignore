@@ -36,4 +36,5 @@ map/generated/
 
 # Granule beside tune.json: its value log and the marks outbox (WA-1632)
 packages/ui/tune.log.jsonl
+packages/ui/pins.json
 packages/ui/marks.journal.jsonl
