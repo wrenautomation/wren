@@ -29,4 +29,4 @@ if [ -z "${CI:-}" ] && [ -z "${CHECKS_LOCKED:-}" ]; then
   # one slot of the Mac's checks pool (peers slot): a full gate waits, a second light check runs beside it
   set -- peers slot --
 fi
-"$@" env CHECKS_LOCKED=1 pnpm -s turbo run typecheck --filter="...[$base]" --output-logs=errors-only
+"$@" env CHECKS_LOCKED=1 pnpm -s turbo run typecheck --filter="...[$base]" --concurrency=1 --output-logs=errors-only

@@ -36,7 +36,7 @@
   "devDependencies": {
     "@testcontainers/postgresql": "12.1.0",
     "@william_jin/knowledge": "0.86.1",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "vitest": "5.0.1"
   }
 }

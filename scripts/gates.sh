@@ -26,8 +26,9 @@ if [ -z "${CI:-}" ] && [ -z "${CHECKS_TMP:-}" ]; then
   rm -rf "$TMPDIR" && mkdir -p "$TMPDIR"
 fi
 WIDE=${CI:+--concurrency=100%}
-# One tsc at a time on the Mac: each takes ~2.8 GB, three at once swapped a 16 GB Mac (11-16).
-TSC=${WIDE:---concurrency=1}
+# tsc on the Mac: ~2.8 GB each, three at once swapped 16 GB (11-16). Holding every checks slot: two at once
+# (TS7 full run 1m24s vs 1m53s at one, 3m at four; 12-10). One slot: one, so two light checks stay at two tsc.
+TSC=${WIDE:-$([ "${PEERS_SLOT:-}" = all ] && echo --concurrency=2 || echo --concurrency=1)}
 lint() {
   echo "==> biome check" && pnpm biome check --error-on-warnings . && echo "==> typecheck" && pnpm turbo run typecheck $TSC &&
     cli && offers && map && layers && isolation && writes && sends && moved && edits && reads && libs && drift && exports && size && determinism
