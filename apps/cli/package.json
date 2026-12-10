@@ -18,7 +18,7 @@
     "@duckdb/node-api": "1.5.6-r.1",
     "@william_jin/autobrowse": "0.8.82",
     "@william_jin/compaction": "0.86.1",
-    "@william_jin/granule": "0.9.1",
+    "@william_jin/granule": "0.9.2",
     "@william_jin/knowledge": "0.86.1",
     "@william_jin/models": "0.86.1",
     "@william_jin/read": "0.86.1",
