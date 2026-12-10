@@ -173,8 +173,7 @@ const CONTRAST = { min: 3, pad: 0.1, ring: 0.3, percentile: 0.8 } as const;
 /** Both texts are filled white (`compositions/index.tsx`, Overlays and Behind). */
 const FILL_LUMINANCE = 1;
 
-export const contrastRatio = (a: number, b: number) =>
-  (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const contrastRatio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /** Text drawn on one output, its box in frame px, its font size, and 3 times at full opacity. */
 export interface TextOnScreen {
