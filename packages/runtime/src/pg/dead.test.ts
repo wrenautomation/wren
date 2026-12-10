@@ -1,6 +1,6 @@
+import { classOf } from "@william_jin/durable";
 import { describe, expect, it } from "vitest";
 import { deadRule, fingerprintOf, ownFingerprint } from "./dead.js";
-import { classOf } from "./turn.js";
 
 describe("fingerprintOf", () => {
   it("drops what changes run to run: urls, ids, numbers, case, spacing", () => {

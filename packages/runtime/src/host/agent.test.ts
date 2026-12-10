@@ -43,6 +43,16 @@ describe("failureOf", () => {
       class: "glitch",
     });
   });
+  it("reads the job: prefix as the old wren: one", () => {
+    expect(
+      failureOf(1, null, false, "boom\njob:fingerprint ats spam flag\njob:retry-after 60\n"),
+    ).toEqual({
+      error: { message: "exit 1: boom" },
+      class: "unknown",
+      fingerprint: "ats spam flag",
+      retryAfterMs: 60_000,
+    });
+  });
   it("a timeout or a signal is unknown, whatever the code", () => {
     expect(failureOf(65, null, true, "")).toMatchObject({ class: "unknown" });
     expect(failureOf(null, "SIGKILL", false, "")).toEqual({

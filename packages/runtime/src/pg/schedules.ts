@@ -8,9 +8,10 @@
  * - a new schedule starts at the next tick, never a past one
  * One pass at a time on all nodes: a transaction-level advisory lock (holds behind PgBouncer too).
  */
+
+import { newInvocationId } from "@william_jin/durable";
 import { Cron } from "croner";
 import type postgres from "postgres";
-import { newInvocationId } from "./ids.js";
 import { submit } from "./store.js";
 
 export interface Schedule {

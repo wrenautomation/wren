@@ -1,6 +1,6 @@
 ---
 title: "Dispatcher lanes: box, read and Lambda lanes in one worker, Macs pull over the door"
-covers: [apps/worker/src/rt.ts, packages/runtime/src/pg/dispatcher.ts, packages/runtime/src/pg/registry.ts]
+covers: [apps/worker/src/rt.ts, packages/runtime/src/pg/dispatcher.ts]
 verified: 2500e1e8c
 ---
 ## In one line
@@ -13,7 +13,7 @@ Competing consumers on one Postgres queue, split into lanes (bulkheads) by where
 
 ## How it works here
 
-1. **Handler kinds** (`registry.ts`). 0 service (no key, parallel), 1 exclusive object (one run per key, FIFO), 2 shared object (reads, no lock), 3 workflow. The kind decides the key lock at claim ([leases](leases-and-fencing.md)).
+1. **Handler kinds** (`Registry`, `@william_jin/durable`). 0 service (no key, parallel), 1 exclusive object (one run per key, FIFO), 2 shared object (reads, no lock), 3 workflow. The kind decides the key lock at claim ([leases](leases-and-fencing.md)).
 2. **Box lane.** `BOX_SERVICES`, concurrency 6, in-process, pinned to this build (`strict`).
 3. **Read lane.** The portal's reads (`PORTAL_READS`), 8 slots in-process: no Lambda cold start on a page (median read 12 ms).
 4. **Lambda lane.** Everything else, one Lambda invoke per turn, pinned to a version ARN. Width `WREN_RT_LAMBDA_CONCURRENCY` (5) under the function's reserved 6. Rows with `caller_waits` (portal, webhooks) claim first; background rows take at most width − 2.

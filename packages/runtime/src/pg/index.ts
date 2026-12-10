@@ -1,5 +1,12 @@
 /** The Postgres runtime (designs/2026-11-09-own-runtime.md). */
 
+export {
+  Crash,
+  type HandlerSpec,
+  newInvocationId,
+  type Outcome,
+  Registry,
+} from "@william_jin/durable";
 export { default as postgres } from "postgres";
 export { rtAdmin, rtPatch } from "./admin.js";
 export {
@@ -21,7 +28,6 @@ export {
   runTurn,
   servedTurn,
 } from "./executor.js";
-export { newInvocationId } from "./ids.js";
 export {
   type Grant,
   listServices,
@@ -37,7 +43,6 @@ export {
   pauseOn,
   resume,
 } from "./pauses.js";
-export { type HandlerSpec, Registry } from "./registry.js";
 export {
   dropSchedule,
   dueTick,
@@ -70,5 +75,4 @@ export {
   type TraceStep,
   traceRun,
 } from "./trace.js";
-export { Crash, type Outcome } from "./turn.js";
 export { fromWire, type TurnAsk, type TurnReply, toWire } from "./wire.js";

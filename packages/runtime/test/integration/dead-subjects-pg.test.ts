@@ -39,8 +39,12 @@ async function rt(op: string, body: unknown) {
   return { status: r.status, body: (await r.json()) as Record<string, unknown> };
 }
 type Call = { id: string; attempt: number; input: string };
-const send = async (subject: string | null, input: unknown = { job: "apply" }) => {
-  const r = await post("/Jobs/run/send", input, subject ? { "wren-subject": subject } : {});
+const send = async (
+  subject: string | null,
+  input: unknown = { job: "apply" },
+  header = "wren-subject",
+) => {
+  const r = await post("/Jobs/run/send", input, subject ? { [header]: subject } : {});
   expect(r.status).toBe(202);
   return ((await r.json()) as { invocationId: string }).invocationId;
 };
@@ -61,15 +65,17 @@ const openDead = (subject: string) =>
 const policy = { maxAttempts: 9, deadAfter: 2 };
 
 describe("subject dead letters", () => {
-  it("a send keeps its subject; none without the header", async () => {
+  it("a send keeps its subject (either header name); none without the header", async () => {
     const a = await send("posting-a");
     const b = await send(null);
+    const j = await send("posting-j", undefined, "job-subject");
     expect(
-      await sql`SELECT id, subject FROM rt.invocations WHERE id IN (${a}, ${b}) ORDER BY id`,
+      await sql`SELECT id, subject FROM rt.invocations WHERE id IN (${a}, ${b}, ${j}) ORDER BY id`,
     ).toEqual(
       [
         { id: a, subject: "posting-a" },
         { id: b, subject: null },
+        { id: j, subject: "posting-j" },
       ].sort((x, y) => x.id.localeCompare(y.id)),
     );
     for (const c of await take()) await rt("finish", { id: c.id, attempt: c.attempt, value: "" });

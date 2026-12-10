@@ -5,7 +5,7 @@ date: 2026-11-09
 area: Runtime
 replaces: []
 replaced_by: []
-covers: [packages/runtime/src/pg/wire.ts, packages/runtime/src/pg/turn.ts]
+covers: [packages/runtime/src/pg/wire.ts, packages/runtime/src/pg/executor.ts]
 verified: 7afacfa8b
 sources: [designs/2026-11-09-own-runtime.md]
 ---

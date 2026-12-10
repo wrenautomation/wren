@@ -2,8 +2,9 @@
  * One loop: claim due invocations and hand each turn to `run` (in process here; Lambda in phase 3).
  * Woken by NOTIFY rt_wake, else sleeps until the next run_at or lease end, at most `pollMs`.
  */
+
+import { deferred } from "@william_jin/durable";
 import type postgres from "postgres";
-import { deferred } from "./promise.js";
 import { type Claim, claim, type Lane, nextDue } from "./store.js";
 
 export interface DispatcherOptions {

@@ -28,7 +28,7 @@ const files = execFileSync(
     (f) => f.endsWith(".ts") && !/\.test\.ts$|\.d\.ts$|\/dist\/|\/test\/|\.stories\./.test(f),
   );
 
-/** Context members `packages/runtime/src/pg/turn.ts` answers with 501. */
+/** Context members the turn (`@william_jin/durable`) answers with 501. */
 const UNSUPPORTED = new Set([
   "workflowClient",
   "workflowSendClient",
@@ -129,7 +129,7 @@ for (const [key, lines] of found) {
   const what = key.slice(i + 1);
   console.error(
     what.includes("Postgres")
-      ? `${key.slice(0, i)}:${lines.join(",")} ctx.${what}: the pg runtime throws 501; use another API or add it to packages/runtime/src/pg/turn.ts with a conformance test`
+      ? `${key.slice(0, i)}:${lines.join(",")} ctx.${what}: the pg runtime throws 501; use another API or add it to the turn in @william_jin/durable with a conformance test`
       : `${key.slice(0, i)}:${lines.join(",")} ${what} in a handler outside ctx.run: use ctx.date / ctx.rand, wrap it in ctx.run, or mark the line "// replay-safe: <why>"`,
   );
 }

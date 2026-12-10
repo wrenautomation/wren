@@ -1,13 +1,14 @@
 // Attach vs the target's finish, in the one order that loses a wake without the share lock
 // (store.ts attachLocks): finish's attach UPDATE runs, then the attacher's flush checks and commits,
 // then finish commits. A held lock on the target's parent pauses finish at that point.
+
+import type { Invocation, Writes } from "@william_jin/durable";
 import { startTestPostgres } from "@wren/db/testing";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { kill } from "../../src/pg/admin.js";
 import { migrate } from "../../src/pg/index.js";
 import { finish, flush } from "../../src/pg/store.js";
-import type { Invocation, Writes } from "../../src/pg/turn.js";
 
 let sql: postgres.Sql;
 let stopPg: () => Promise<void>;

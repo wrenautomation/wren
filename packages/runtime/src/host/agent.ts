@@ -5,7 +5,7 @@
  * - lost lease (409 or 403 on renew), cancel, timeout or agent stop: the job's group dies
  * - a failed exit retries on the job's `retry`, then the row is a dead letter
  * - exit 65 ends it (known), 75 backs off (glitch, no strike), any other failure is unknown; tail
- *   lines `wren:fingerprint <text>` and `wren:retry-after <s>` go up too (`failureOf`)
+ *   lines `job:fingerprint <text>` and `job:retry-after <s>` (or the old `wren:` prefix) go up too (`failureOf`)
  * - a dead agent's groups are reaped at the next start (reap.ts)
  * Probes, the door and spawn come in as arguments: the bin wires them, tests fake them.
  */
@@ -108,7 +108,7 @@ const EXIT_GLITCH = 75;
 
 /**
  * A failed run's finish body (designs/2026-12-01-subject-dead-letters.md): class by exit code
- * (timeout or signal: unknown), the last `wren:` lines of the tail, the last other line as message,
+ * (timeout or signal: unknown), the last `job:` / `wren:` lines of the tail, the last other line as message,
  * the last 30 other lines (scrubbed) as `error.tail`: the cause of a crash sits above its last line.
  */
 const SECRET_AFTER =
@@ -127,7 +127,7 @@ export function failureOf(
   let retryAfterMs: number | undefined;
   const plain: string[] = [];
   for (const line of tail.split("\n")) {
-    const m = /^wren:(fingerprint|retry-after)\s+(.+?)\s*$/.exec(line.trim());
+    const m = /^(?:job|wren):(fingerprint|retry-after)\s+(.+?)\s*$/.exec(line.trim());
     if (!m) {
       if (line.trim()) plain.push(line.trim());
     } else if (m[1] === "fingerprint") fingerprint = m[2];

@@ -1,6 +1,6 @@
 ---
 title: "Durable turns: journal replay per turn, side effects only inside ctx.run"
-covers: [packages/runtime/src/pg/turn.ts, packages/runtime/src/pg/executor.ts]
+covers: [packages/runtime/src/pg/executor.ts, packages/runtime/src/pg/store.ts]
 verified: 2500e1e8c
 ---
 ## In one line
@@ -15,7 +15,7 @@ Durable execution by journal replay (event sourcing of one function's steps), as
 
 1. **Claim.** A [lease](leases-and-fencing.md) gives one worker the invocation and its attempt number.
 2. **Load.** `load()` reads the row and its journal (`rt.journal`). A dead subject ends at once, unrun ([dead letters](retries-and-dead-letters.md)).
-3. **Replay.** `Turn.execute()` calls the handler. Each op takes the next seq. A journaled seq returns its stored result with no side effect. An entry of another kind or name is non-determinism: the run pauses (`non-deterministic replay at seq N`).
+3. **Replay.** `Turn.execute()` (from the package `@william_jin/durable`, WA-1648) calls the handler. Each op takes the next seq. A journaled seq returns its stored result with no side effect. An entry of another kind or name is non-determinism: the run pauses (`non-deterministic replay at seq N`).
 4. **New steps.** Side effects run only in `ctx.run`: at least once, never lost. Its result flushes to the journal before the handler sees it. Other entries (get, set, sleep, call, send, awakeable) buffer and flush in order with the next run result or the outcome.
 5. **Waits.** A short sleep stays inside the turn (`localWaitMs`). A longer one ends the turn `suspended` with `wakeAt`; the row sleeps until then or until `NOTIFY rt_wake`.
 6. **Outcome.** `finish()` writes the outcome, the leftover writes and the retry decision in one transaction, fenced by the attempt.

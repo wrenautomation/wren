@@ -5,12 +5,12 @@
  *   stateOf(svc, key)  get, getAll, set, setAll on rt.state
  */
 import { type Serde, serde as serdes } from "@restatedev/restate-sdk";
+import { Registry } from "@william_jin/durable";
 import postgres from "postgres";
 import { rtAdmin, rtPatch } from "./admin.js";
 import { Dispatcher } from "./dispatcher.js";
 import { serveDoor } from "./door.js";
 import { DEFAULT_LEASE_MS, remoteTurn, servedTurn } from "./executor.js";
-import { Registry } from "./registry.js";
 import { migrate } from "./schema.js";
 import { register } from "./store.js";
 import { fromWire, toWire } from "./wire.js";

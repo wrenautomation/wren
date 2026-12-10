@@ -9,7 +9,7 @@ entity: apps/worker/src/services.ts:80
 
 # restate-services
 
-The set of services one worker serves, built by `buildServices` from settings. The names are the contract with the runtime (`rt.handlers`, the door's paths): rename one and every door URL and CLI call breaks. Written with the Restate SDK's definitions; the runtime reads them (`packages/runtime/src/pg/registry.ts`).
+The set of services one worker serves, built by `buildServices` from settings. The names are the contract with the runtime (`rt.handlers`, the door's paths): rename one and every door URL and CLI call breaks. Written with the Restate SDK's definitions; the runtime reads them (`Registry` from `@william_jin/durable`).
 
 ## Why this shape
 

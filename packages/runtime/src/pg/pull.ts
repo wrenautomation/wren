@@ -15,11 +15,10 @@
  * Values and inputs are base64: the bytes as the caller sent them.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { ErrorJson, RetryPolicy } from "@william_jin/durable";
 import type postgres from "postgres";
 import { DEAD_SUBJECT, ownFingerprint } from "./dead.js";
-import type { RetryPolicy } from "./registry.js";
 import { claim, finish, isFenced, type Lane, load, release, renew } from "./store.js";
-import type { ErrorJson } from "./turn.js";
 
 export interface PullOptions {
   sql: postgres.Sql;

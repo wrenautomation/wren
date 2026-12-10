@@ -8,7 +8,7 @@
  *   GET  /restate/health
  * Plain names, same routes: /health, /calls/... (= /restate/invocation/...), /awakeables/...
  *   POST /rt/register | claim | renew | finish   pulled services (`pull.ts`)
- *   header wren-subject on a call or send: the thing it works on (strikes, dead holds; `dead.ts`)
+ *   header job-subject (or the old wren-subject) on a call or send: the thing it works on (strikes, dead holds; `dead.ts`)
  *   GET  /rt/dead?service=<prefix>   open dead subjects of the grant's services
  *   POST /rt/dead {service, subject, why}   park one by hand (by = the grant)
  * Anything else answers 404. With `grants`, each route checks the caller's grant against the
@@ -16,9 +16,9 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { newInvocationId, parseAwakeableId } from "@william_jin/durable";
 import type postgres from "postgres";
 import { listDead, park } from "./dead.js";
-import { newInvocationId, parseAwakeableId } from "./ids.js";
 import { type Grant, mayCall, mayPull, serviceNamespaces } from "./namespaces.js";
 import { type PullOptions, pullRoute } from "./pull.js";
 import { handlers, resolveAwakeable, result, retrying, submit } from "./store.js";
@@ -47,11 +47,15 @@ export interface DoorOptions {
   natsUrl?: string;
 }
 
-/** The header that names a run's subject. */
-const SUBJECT = "wren-subject";
-const subjectOf = (v: string | string[] | undefined) => {
-  const s = typeof v === "string" ? v.trim().slice(0, 500) : "";
-  return s || null;
+/** The headers that name a run's subject: new name first; old name until every sender moves. */
+const SUBJECTS = ["job-subject", "wren-subject"] as const;
+const subjectOf = (h: Record<string, string | string[] | undefined>) => {
+  for (const k of SUBJECTS) {
+    const v = h[k];
+    const s = typeof v === "string" ? v.trim().slice(0, 500) : "";
+    if (s) return s;
+  }
+  return null;
 };
 
 /** How long the door trusts its copy of `rt.handlers`. */
@@ -425,7 +429,7 @@ export async function serveDoor(
     for (const [k, v] of Object.entries(req.headers))
       if (!DROP.has(k) && typeof v === "string" && !k.startsWith("x-restateclient")) headers[k] = v;
     const idem = (req.headers["idempotency-key"] as string | undefined) ?? null;
-    const subject = subjectOf(req.headers[SUBJECT]);
+    const subject = subjectOf(req.headers);
     const input = await body(req);
     const t0 = performance.now();
     const { id, fresh } = await submit(sql, {

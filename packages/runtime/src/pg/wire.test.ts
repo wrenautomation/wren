@@ -1,5 +1,5 @@
+import type { Loaded, Writes } from "@william_jin/durable";
 import { describe, expect, it } from "vitest";
-import type { Loaded, Writes } from "./turn.js";
 import { fromWire, toWire } from "./wire.js";
 
 const bytes = (s: string) => Buffer.from(s);

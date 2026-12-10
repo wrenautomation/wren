@@ -1,10 +1,7 @@
 /** Runs one claimed turn end to end: load, replay, outcome. Same code on the box and in Lambda. */
 
 import { CancelledError } from "@restatedev/restate-sdk";
-import type postgres from "postgres";
-import { DEAD_SUBJECT } from "./dead.js";
-import type { Registry } from "./registry.js";
-import { type Claim, finish, flush, isFenced, load, renew, unpin } from "./store.js";
+import type { Registry } from "@william_jin/durable";
 import {
   Crash,
   type Invocation,
@@ -12,7 +9,10 @@ import {
   Turn,
   type TurnOptions,
   toErrorJson,
-} from "./turn.js";
+} from "@william_jin/durable";
+import type postgres from "postgres";
+import { DEAD_SUBJECT } from "./dead.js";
+import { type Claim, finish, flush, isFenced, load, renew, unpin } from "./store.js";
 import { type Finish, fromWire, type TurnAsk, type TurnReply, toWire, WIRE_MAX } from "./wire.js";
 
 export interface ExecutorOptions extends TurnOptions {

@@ -2,13 +2,24 @@
  * Every SQL statement of the runtime. Times that decide "is it due" come from the caller's clock
  * (`now`), so one process's clock judges both sides; leases use the server clock (minutes, not ms).
  */
+
+import type {
+  Claim as BaseClaim,
+  Submit as BaseSubmit,
+  ErrorJson,
+  Invocation,
+  Loaded,
+  Outcome,
+  Registry,
+  RetryPolicy,
+  Row,
+  Writes,
+} from "@william_jin/durable";
+import { millis } from "@william_jin/durable";
 import type postgres from "postgres";
 import { deadRule, fingerprintOf, openDead, strike } from "./dead.js";
 import { pauseOpen } from "./pauses.js";
-import type { Registry, RetryPolicy } from "./registry.js";
 import { FENCED } from "./schema.js";
-import type { ErrorJson, Invocation, Loaded, Outcome, Row, Writes } from "./turn.js";
-import { millis } from "./turn.js";
 
 type Sql = postgres.Sql | postgres.TransactionSql;
 const b64 = (b: Uint8Array | null) => (b === null ? null : Buffer.from(b).toString("base64"));
@@ -16,11 +27,8 @@ const json = (v: unknown) => JSON.stringify(v);
 
 export const isFenced = (e: unknown) => (e as { code?: string })?.code === FENCED;
 
-export interface Claim {
-  id: string;
-  attempt: number;
-  service: string;
-  handler: string;
+/** The package's claim, plus the build it is pinned to. */
+export interface Claim extends BaseClaim {
   /** Pinned code: a Lambda version ARN or a box build sha. */
   build: string | null;
 }
@@ -551,20 +559,13 @@ async function struck(
 
 // ── door ─────────────────────────────────────────────────────────────────────────────────────
 
-export interface Submit {
-  service: string;
-  handler: string;
-  key: string | null;
-  input: Uint8Array;
-  headers: Record<string, string>;
-  idemKey: string | null;
-  runAt: Date;
-  id: string;
+/** The package's submit, plus reply, subject and priority. */
+export interface Submit extends BaseSubmit {
   /** A Restate awakeable to resolve with the outcome (a proxy call waits on it). */
   reply?: string | null;
   /** A caller waits on the outcome: the Lambda lane runs it first. */
   callerWaits?: boolean;
-  /** The thing it works on (header `wren-subject`): strikes and dead holds key on it. */
+  /** The thing it works on (header `job-subject`, or `wren-subject`): strikes and dead holds key on it. */
   subject?: string | null;
   /** Claim order among due rows: higher first (-10..10, default 0). */
   priority?: number;

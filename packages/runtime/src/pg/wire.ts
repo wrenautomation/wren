@@ -4,8 +4,7 @@
  * so bytes, maps, sets and dates go as tagged values.
  * Own codec: superjson needs a custom Uint8Array rule, node:v8 ties box and Lambda to one Node major.
  */
-import type { RetryPolicy } from "./registry.js";
-import type { Invocation, Loaded, Outcome, Writes } from "./turn.js";
+import type { Invocation, Loaded, Outcome, RetryPolicy, Writes } from "@william_jin/durable";
 
 const TAG = "__rtw"; // no turn value is an object with this key and an array value
 
