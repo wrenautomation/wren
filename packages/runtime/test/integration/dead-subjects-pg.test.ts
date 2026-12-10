@@ -156,10 +156,37 @@ describe("subject dead letters", () => {
     // no fingerprint sent: the message, normalized
     await step({});
     expect(await strikes("posting-d")).toEqual([{ fingerprint: "boom", streak: 1, total: 3 }]);
-    expect(await row(id)).toMatchObject({ status: "pending", failures: 4 });
+    expect(await row(id)).toMatchObject({ status: "pending", failures: 3 }); // a glitch uses no try
     const [c] = await take();
     await rt("finish", { id: c?.id, attempt: c?.attempt, value: "" });
     expect(await strikes("posting-d")).toEqual([]);
+  });
+
+  it("a glitch retries for 3 h without using up maxAttempts; past the window, the normal rule", async () => {
+    const id = await send("posting-j");
+    const glitch = async () => {
+      const [c] = await take();
+      await fail(c as Call, {
+        retry: { maxAttempts: 1, deadAfter: 1 },
+        retryAfterMs: 0,
+        class: "glitch",
+      });
+    };
+    for (let i = 0; i < 3; i++) await glitch();
+    const lf = async () =>
+      (
+        await sql<
+          { l: Record<string, unknown> }[]
+        >`SELECT last_failure AS l FROM rt.invocations WHERE id = ${id}`
+      )[0]?.l;
+    expect(await row(id)).toMatchObject({ status: "pending", failures: 0 });
+    expect(await lf()).toMatchObject({ message: "boom", glitches: 3 });
+    expect(await strikes("posting-j")).toEqual([]);
+    // the streak began 4 h ago: this glitch takes the normal rule (maxAttempts 1 → dead)
+    await sql`UPDATE rt.invocations SET last_failure = jsonb_set(last_failure, '{glitchSince}',
+      to_jsonb(${new Date(Date.now() - 4 * 3_600_000).toISOString()}::text)) WHERE id = ${id}`;
+    await glitch();
+    expect(await row(id)).toMatchObject({ status: "killed", error: { message: "dead: boom" } });
   });
 
   it("deadTotal backstops fingerprints that never repeat", async () => {
@@ -178,15 +205,15 @@ describe("subject dead letters", () => {
 
   it("maxAttempts used up with a subject: dead, never paused; a known end never strikes", async () => {
     const id = await send("posting-f");
-    for (let i = 0; i < 2; i++) {
+    for (const fp of ["a", "b"]) {
       const [c] = await take();
       await fail(c as Call, {
         retry: { maxAttempts: 2, deadAfter: 5 },
         retryAfterMs: 0,
-        class: "glitch",
+        fingerprint: fp,
       });
     }
-    expect(await row(id)).toMatchObject({ status: "killed", error: { message: "dead: boom" } });
+    expect(await row(id)).toMatchObject({ status: "killed", error: { message: "dead: b" } });
     expect(await openDead("posting-f")).toHaveLength(1);
 
     const k = await send("posting-g");

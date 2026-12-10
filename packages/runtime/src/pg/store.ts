@@ -372,6 +372,32 @@ export function retryDelay(policy: RetryPolicy | undefined, failures: number) {
   return Math.min(initial * factor ** Math.max(0, failures - 1), max);
 }
 
+/**
+ * A glitch (exit 75: offline, a flaky page) retries inside a window without using up
+ * maxAttempts or striking; 30 s × 2 up to 5 min apart. Past the window: the normal rule.
+ * The streak lives in last_failure (glitchSince, glitches); any other failure resets it.
+ */
+export const GLITCH_RETRY = { windowMs: 3 * 3_600_000, initialMs: 30_000, maxMs: 5 * 60_000 };
+
+export function glitchRetry(
+  prev: { glitchSince?: unknown; glitches?: unknown } | null | undefined,
+  error: ErrorJson,
+  retryAfterMs: number | undefined,
+  now: number,
+): { runAt: Date; error: ErrorJson & { glitchSince: string; glitches: number } } | null {
+  const t = typeof prev?.glitchSince === "string" ? Date.parse(prev.glitchSince) : Number.NaN;
+  const since = Number.isFinite(t) ? t : now;
+  if (now - since >= GLITCH_RETRY.windowMs) return null;
+  const glitches =
+    (Number.isFinite(t) && typeof prev?.glitches === "number" ? prev.glitches : 0) + 1;
+  const delay =
+    retryAfterMs ?? Math.min(GLITCH_RETRY.initialMs * 2 ** (glitches - 1), GLITCH_RETRY.maxMs);
+  return {
+    runAt: new Date(now + delay),
+    error: { ...error, glitchSince: new Date(since).toISOString(), glitches },
+  };
+}
+
 /** The statements that end a row: its status, attach waiters, its parent's journal entry. */
 function ending(
   tx: postgres.TransactionSql,
@@ -428,6 +454,23 @@ export async function finish(
   const at = new Date(now);
   const rule = outcome.type === "failed" && inv.subject ? deadRule(policy) : null;
   try {
+    if (outcome.type === "failed" && outcome.class === "glitch") {
+      // we hold the lease: nobody else writes last_failure between this read and the fence
+      const [r] = await sql<{ last_failure: Record<string, unknown> | null }[]>`
+        SELECT last_failure FROM rt.invocations WHERE id = ${inv.id}`;
+      const g = glitchRetry(r?.last_failure, outcome.error, outcome.retryAfterMs, now);
+      if (g) {
+        await sql.begin((tx) => [
+          ...attachLocks(tx, w),
+          tx`SELECT rt.fence(${inv.id}, ${inv.attempt}, ${leaseMs})`,
+          ...(w ? writes(tx, inv, w, at) : []),
+          tx`UPDATE rt.invocations SET status = 'pending', run_at = ${g.runAt},
+            last_failure = ${json(g.error)}::text::jsonb, lease_until = NULL
+          WHERE id = ${inv.id}`,
+        ]);
+        return;
+      }
+    }
     if (rule && outcome.type === "failed" && inv.subject) {
       await struck(sql, inv, w, outcome, policy, rule, inv.subject, leaseMs, now);
       return;

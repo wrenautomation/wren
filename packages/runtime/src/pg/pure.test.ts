@@ -8,7 +8,7 @@ import {
 } from "@william_jin/durable";
 import { describe, expect, it } from "vitest";
 import { parseDelay } from "./door.js";
-import { retryDelay } from "./store.js";
+import { glitchRetry, retryDelay } from "./store.js";
 
 describe("ids", () => {
   it("child id is a pure function of parent and seq", () => {
@@ -61,6 +61,36 @@ describe("retryDelay", () => {
     expect(retryDelay(p, 1)).toBe(1000);
     expect(retryDelay(p, 2)).toBe(3000);
     expect(retryDelay(p, 3)).toBe(5000);
+  });
+});
+
+describe("glitchRetry", () => {
+  const e = { message: "offline" };
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  it("starts a streak: 30 s, then doubles up to 5 min", () => {
+    const a = glitchRetry(null, e, undefined, now);
+    expect(a?.runAt.getTime()).toBe(now + 30_000);
+    expect(a?.error).toMatchObject({
+      message: "offline",
+      glitches: 1,
+      glitchSince: "2026-12-10T12:00:00.000Z",
+    });
+    expect(glitchRetry(a?.error, e, undefined, now)?.runAt.getTime()).toBe(now + 60_000);
+    expect(glitchRetry({ ...a?.error, glitches: 9 }, e, undefined, now)?.runAt.getTime()).toBe(
+      now + 300_000,
+    );
+  });
+  it("keeps the streak start; retryAfterMs wins", () => {
+    const prev = { glitchSince: "2026-12-10T10:00:00.000Z", glitches: 4 };
+    const g = glitchRetry(prev, e, 1_000, now);
+    expect(g?.error).toMatchObject({ glitchSince: prev.glitchSince, glitches: 5 });
+    expect(g?.runAt.getTime()).toBe(now + 1_000);
+  });
+  it("past 3 h: null (the normal rule); a plain failure before it: a new streak", () => {
+    expect(
+      glitchRetry({ glitchSince: "2026-12-10T09:00:00.000Z", glitches: 30 }, e, undefined, now),
+    ).toBeNull();
+    expect(glitchRetry({ message: "boom" } as never, e, undefined, now)?.error.glitches).toBe(1);
   });
 });
 
