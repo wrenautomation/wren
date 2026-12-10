@@ -141,6 +141,21 @@ export async function deadRow(sql: Sql, id: string | number): Promise<DeadRow | 
   return r;
 }
 
+/** `deadRow` and the dead run's `last_failure` (null when parked by hand). */
+export async function deadDetail(
+  sql: Sql,
+  id: string | number,
+): Promise<(DeadRow & { last_failure: unknown }) | undefined> {
+  const [r] = await sql<(DeadRow & { last_failure: unknown })[]>`
+    SELECT ${READ(sql)},
+      (SELECT i.last_failure FROM rt.invocations i WHERE i.id = d.invocation_id) AS last_failure
+    FROM rt.dead_subjects d WHERE id = ${String(id)}::bigint`;
+  return r;
+}
+
+/** The error `closeDead` throws on a row already closed. */
+export const NOT_OPEN = /^rt: no open dead row/;
+
 /**
  * Close an open dead row: the hold lifts. `release`: its strikes go too (a retry); else they stay
  * and the next same failure dies at once (a drop). `resend`: the last run's input again, new id,

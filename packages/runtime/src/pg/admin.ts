@@ -47,6 +47,31 @@ export const rtPatch =
     return true;
   };
 
+export interface PausedRun {
+  id: string;
+  service: string;
+  handler: string;
+  subject: string | null;
+  failures: number;
+  last_failure: unknown;
+  /** When it paused. */
+  at: string;
+}
+
+/** Paused runs, oldest first; `services`: only these (a grant's). */
+export async function pausedRuns(
+  sql: postgres.Sql,
+  o: { prefix?: string; services?: readonly string[] } = {},
+): Promise<PausedRun[]> {
+  if (o.services?.length === 0) return [];
+  return sql<PausedRun[]>`
+    SELECT id, service, handler, subject, failures, last_failure, rt_admin.iso(moved_at) AS at
+    FROM rt.invocations WHERE status = 'paused'
+      ${o.prefix ? sql`AND starts_with(service, ${o.prefix})` : sql``}
+      ${o.services ? sql`AND service IN ${sql(o.services as string[])}` : sql``}
+    ORDER BY moved_at, id`;
+}
+
 export async function resume(sql: postgres.Sql, id: string): Promise<void> {
   await sql`
     UPDATE rt.invocations SET status = 'pending', failures = 0, run_at = now(), build = NULL

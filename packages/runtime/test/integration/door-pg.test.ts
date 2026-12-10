@@ -1,10 +1,11 @@
 // The door's path rules (designs/2026-11-09-own-runtime.md, "Phase 3"): a handler named `send` is
 // a handler, and `/send` after it is still Restate's one-way suffix. Found by the pg suite run.
 import { startTestPostgres } from "@wren/db/testing";
+import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as clients from "../../src/clients.js";
 import * as sdk from "../../src/index.js";
-import { startPgTestEnvironment } from "../../src/pg/index.js";
+import { putService, serveDoor, startPgTestEnvironment } from "../../src/pg/index.js";
 
 const sent: string[] = [];
 const mail = sdk.service({
@@ -43,12 +44,33 @@ const top = sdk.service({
 });
 
 let base = "";
+// a second door on the same rt, with grants: the tenant routes
+let granted = "";
+let sql: postgres.Sql;
+const H = "x-wren-grant";
 let stop = async () => {};
 beforeAll(async () => {
   const pg = await startTestPostgres();
   const rt = await startPgTestEnvironment({ url: pg.url, services: [mail, box, leaf, top] });
   base = rt.baseUrl();
+  sql = postgres(pg.url, { max: 4, onnotice: () => {} });
+  await putService(sql, { service: "CareersJob", namespace: "careers", by: "test" });
+  await putService(sql, { service: "WrenJob", namespace: "wren", by: "test" });
+  const door = await serveDoor({
+    sql,
+    grants: {
+      header: H,
+      fallback: "wren",
+      byName: {
+        wren: { namespaces: ["wren"], pulls: [] },
+        careers: { namespaces: ["careers"], pulls: [] },
+      },
+    },
+  });
+  granted = door.url;
   stop = async () => {
+    await door.close();
+    await sql.end({ timeout: 5 });
     await rt.stop();
     await pg.stop();
   };
@@ -110,5 +132,121 @@ describe("output while a call is tried again", () => {
     const plain = await fetch(`${base}/calls/${invocationId}/output`);
     expect(plain.status).toBe(470);
     expect((await fetch(`${base}/health`)).status).toBe(200);
+  });
+});
+
+describe("tenant routes: dead subjects and paused runs", () => {
+  const call = (method: string, path: string, grant: string, body?: unknown) =>
+    fetch(`${granted}${path}`, {
+      method,
+      headers: { "content-type": "application/json", [H]: grant },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  /** A killed run on `service` and its open dead row; the row's id. */
+  const dead = async (service: string, subject: string) => {
+    const run = `inv_dead_${subject}`;
+    await sql`INSERT INTO rt.invocations (id, service, handler, input, status, subject, last_failure)
+      VALUES (${run}, ${service}, 'run', ${Buffer.from('{"job":"apply"}')}, 'killed', ${subject},
+        ${sql.json({ message: "selector gone" })})`;
+    await sql`INSERT INTO rt.strikes (service, subject, fingerprint, streak, total, last_error)
+      VALUES (${service}, ${subject}, 'selector gone', 3, 3, 'boom')`;
+    const [r] = await sql<{ id: string }[]>`
+      INSERT INTO rt.dead_subjects (service, subject, fingerprint, why, by, invocation_id)
+      VALUES (${service}, ${subject}, 'selector gone', 'boom', 'runtime', ${run}) RETURNING id::text`;
+    return r?.id as string;
+  };
+  const paused = async (service: string, id: string) =>
+    sql`INSERT INTO rt.invocations (id, service, handler, input, status, failures, subject, last_failure)
+      VALUES (${id}, ${service}, 'run', ${Buffer.from("{}")}, 'paused', 5, 'p-1', ${sql.json({ message: "down" })})`;
+  const status = async (id: string) =>
+    (await sql<{ status: string }[]>`SELECT status FROM rt.invocations WHERE id = ${id}`)[0]
+      ?.status;
+
+  it("GET /rt/dead/:id: the row and its run's last failure; 403 on another namespace; 404", async () => {
+    const id = await dead("CareersJob", "post-1");
+    const r = await call("GET", `/rt/dead/${id}`, "careers");
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({
+      id,
+      service: "CareersJob",
+      subject: "post-1",
+      handler: "run",
+      last_failure: { message: "selector gone" },
+    });
+    expect((await call("GET", `/rt/dead/${id}`, "wren")).status).toBe(403);
+    expect((await call("GET", "/rt/dead/999999", "careers")).status).toBe(404);
+    expect((await call("GET", "/rt/dead/abc", "careers")).status).toBe(404);
+  });
+
+  it("POST /rt/dead/:id/retry: closes, clears strikes, resends once under retry:rt:<id>; 409 after", async () => {
+    const id = await dead("CareersJob", "post-2");
+    expect((await call("POST", `/rt/dead/${id}/retry`, "wren")).status).toBe(403);
+    const r = await call("POST", `/rt/dead/${id}/retry`, "careers", { by: "william" });
+    expect(r.status).toBe(200);
+    const b = (await r.json()) as { closed: { closed_by: string }; invocationId: string };
+    expect(b.closed.closed_by).toBe("careers:william");
+    expect(b.invocationId).toMatch(/^inv_/);
+    const sent = await sql<{ id: string; idem_key: string; input: Buffer; subject: string }[]>`
+      SELECT id, idem_key, input, subject FROM rt.invocations
+      WHERE service = 'CareersJob' AND idem_key = ${`retry:rt:${id}`}`;
+    expect(sent.map((x) => [x.id, x.subject, x.input.toString()])).toEqual([
+      [b.invocationId, "post-2", '{"job":"apply"}'],
+    ]);
+    expect(
+      await sql`SELECT 1 FROM rt.strikes WHERE service = 'CareersJob' AND subject = 'post-2'`,
+    ).toHaveLength(0);
+    const again = await call("POST", `/rt/dead/${id}/retry`, "careers");
+    expect(again.status).toBe(409);
+    expect(await again.json()).toEqual({ message: `dead row ${id} already closed` });
+    expect((await call("POST", "/rt/dead/999999/retry", "careers")).status).toBe(404);
+  });
+
+  it("POST /rt/dead/:id/drop: closes, strikes kept, nothing sent; 409 on a double close", async () => {
+    const id = await dead("CareersJob", "post-3");
+    expect((await call("POST", `/rt/dead/${id}/drop`, "wren")).status).toBe(403);
+    const r = await call("POST", `/rt/dead/${id}/drop`, "careers");
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ closed: { closed_by: "careers" } });
+    expect(
+      await sql`SELECT 1 FROM rt.strikes WHERE service = 'CareersJob' AND subject = 'post-3'`,
+    ).toHaveLength(1);
+    expect(
+      await sql`SELECT 1 FROM rt.invocations WHERE idem_key = ${`retry:rt:${id}`}`,
+    ).toHaveLength(0);
+    expect((await call("POST", `/rt/dead/${id}/drop`, "careers")).status).toBe(409);
+    expect((await call("POST", "/rt/dead/999999/drop", "careers")).status).toBe(404);
+  });
+
+  it("GET /rt/paused: only the grant's services", async () => {
+    await paused("CareersJob", "inv_paused_c1");
+    await paused("WrenJob", "inv_paused_w1");
+    const r = await call("GET", "/rt/paused", "careers");
+    expect(r.status).toBe(200);
+    const b = (await r.json()) as { paused: Record<string, unknown>[] };
+    expect(b.paused.map((p) => p.id)).toEqual(["inv_paused_c1"]);
+    expect(b.paused[0]).toMatchObject({
+      service: "CareersJob",
+      handler: "run",
+      subject: "p-1",
+      failures: 5,
+      last_failure: { message: "down" },
+    });
+    const w = (await (await call("GET", "/rt/paused?service=Wren", "wren")).json()) as {
+      paused: { id: string }[];
+    };
+    expect(w.paused.map((p) => p.id)).toEqual(["inv_paused_w1"]);
+  });
+
+  it("POST /rt/calls/:id/retry | kill: a paused run resumes or ends; 403, 404, 409 not paused", async () => {
+    await paused("CareersJob", "inv_paused_c2");
+    await paused("CareersJob", "inv_paused_c3");
+    expect((await call("POST", "/rt/calls/inv_paused_c2/retry", "wren")).status).toBe(403);
+    expect((await call("POST", "/rt/calls/inv_nope/retry", "careers")).status).toBe(404);
+    expect((await call("POST", "/rt/calls/inv_paused_c2/retry", "careers")).status).toBe(200);
+    expect(await status("inv_paused_c2")).toBe("pending");
+    expect((await call("POST", "/rt/calls/inv_paused_c2/retry", "careers")).status).toBe(409);
+    expect((await call("POST", "/rt/calls/inv_paused_c3/kill", "careers")).status).toBe(200);
+    expect(await status("inv_paused_c3")).toBe("killed");
+    expect((await call("POST", "/rt/calls/inv_paused_c3/kill", "careers")).status).toBe(409);
   });
 });

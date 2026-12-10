@@ -1,6 +1,6 @@
 /** The dead-letter queue: a sweep files the runtime's paused calls, tells once, closes what left. */
 import { startTestPostgres, type TestPostgres } from "@wren/db/testing";
-import { migrate, submit } from "@wren/runtime/pg";
+import { migrate, putService, submit } from "@wren/runtime/pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AdminQuery } from "../../src/console.js";
 import {
@@ -223,5 +223,28 @@ describe("subject letters", () => {
       end: "cleared",
       endedBy: "careers",
     });
+  });
+});
+
+describe("alerts for another namespace", () => {
+  it("a careers row names `durable dlq show` with the rt id; a paused careers run, `durable runs show`", async () => {
+    const sql = pg.db.$client;
+    await migrate(sql);
+    for (const service of ["CareersJob", "CareersRun"])
+      await putService(sql, { service, namespace: "careers", by: "test" });
+    const [d] = await sql<{ id: string }[]>`
+      INSERT INTO rt.dead_subjects (service, subject, fingerprint, why, by)
+      VALUES ('CareersJob', 'acme-1', 'parked: cap', 'cap reached', 'careers') RETURNING id::text`;
+    const { n, said } = fakeNotifier();
+    const admin = fakeAdmin(() => [paused("inv_careers1", "CareersRun/run")]);
+    await deadLetterPass({ main: pg.db, admin, notifier: n }, NOW);
+    const subject = said.find((x) => x.includes("dead subject")) ?? "";
+    expect(subject).toContain(`#${d?.id} CareersJob (acme-1): cap reached`);
+    expect(subject).toContain("`durable dlq show <id>`, then `retry` or `drop`.");
+    expect(subject).not.toContain("wren dlq");
+    const call = said.find((x) => x.includes("CareersRun")) ?? "";
+    expect(call).toContain("inv_careers1 CareersRun/run");
+    expect(call).toContain("`durable runs show <id>`, then `retry` or `kill`.");
+    expect(call).not.toContain("wren dlq");
   });
 });

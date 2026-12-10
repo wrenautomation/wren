@@ -9,8 +9,13 @@
  * Plain names, same routes: /health, /calls/... (= /restate/invocation/...), /awakeables/...
  *   POST /rt/register | claim | renew | finish   pulled services (`pull.ts`)
  *   header job-subject (or the old wren-subject) on a call or send: the thing it works on (strikes, dead holds; `dead.ts`)
- *   GET  /rt/dead?service=<prefix>   open dead subjects of the grant's services
+ *   GET  /rt/dead?service=<prefix>   open dead subjects of the grant's services: {dead: [DeadRow]}
  *   POST /rt/dead {service, subject, why}   park one by hand (by = the grant)
+ *   GET  /rt/dead/:id                 the row and its run's last_failure
+ *   POST /rt/dead/:id/retry | drop     close it; retry clears strikes and resends (key retry:rt:<id>)
+ *   GET  /rt/paused?service=<prefix>  paused runs of the grant's services: {paused: [PausedRun]}
+ *   POST /rt/calls/:id/retry | kill    a paused run: resume on the newest build, or end it
+ *   A body `{by}` on a dead retry or drop names the person: closed_by `<grant>:<by>`. 409: closed, or not paused.
  * Anything else answers 404. With `grants`, each route checks the caller's grant against the
  * service's namespace in `rt.services` (`namespaces.ts`): 403 when it may not.
  */
@@ -18,7 +23,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { newInvocationId, parseAwakeableId } from "@william_jin/durable";
 import type postgres from "postgres";
-import { listDead, park } from "./dead.js";
+import { kill, pausedRuns, resume } from "./admin.js";
+import { closeDead, deadDetail, deadRow, listDead, NOT_OPEN, park } from "./dead.js";
 import { type Grant, mayCall, mayPull, serviceNamespaces } from "./namespaces.js";
 import { type PullOptions, pullRoute } from "./pull.js";
 import { handlers, resolveAwakeable, result, retrying, submit } from "./store.js";
@@ -297,6 +303,87 @@ export async function serveDoor(
     return row?.id;
   };
 
+  /** The grant's callable services; undefined: no grants (all). */
+  const callable = async (g: Grant | null) => {
+    if (!g) return undefined;
+    const ns = await spacesFor();
+    return [...ns.keys()].filter((s) => mayCall(g, ns, s));
+  };
+  /** Who acts: the grant, and the person a CLI names. */
+  const actor = async (req: IncomingMessage) => {
+    let by = "";
+    try {
+      const b = JSON.parse((await body(req)).toString() || "{}") as { by?: unknown };
+      if (typeof b.by === "string") by = b.by.trim().slice(0, 100);
+    } catch {}
+    const g = grantName(req) ?? "door";
+    return by ? `${g}:${by}` : g;
+  };
+  const json = (res: ServerResponse, status: number, v: unknown) =>
+    send(res, status, JSON.stringify(v));
+
+  /** A tenant's acts on its dead subjects and paused runs (durable designs/2026-12-10-runtime-split.md). */
+  const tenantRoute = async (
+    req: IncomingMessage,
+    res: ServerResponse,
+    url: URL,
+    parts: string[],
+    grant: Grant | null,
+  ) => {
+    const [, kind, id, verb] = parts;
+    if (kind === "paused" && parts.length === 2) {
+      if (req.method !== "GET") return json(res, 405, { message: "GET only" });
+      const services = await callable(grant);
+      const prefix = url.searchParams.get("service") ?? "";
+      return json(res, 200, {
+        paused: await pausedRuns(sql, { prefix, ...(services ? { services } : {}) }),
+      });
+    }
+    if (kind === "dead" && id && /^\d{1,18}$/.test(id)) {
+      const one = parts.length === 3 && req.method === "GET";
+      const act =
+        parts.length === 4 && req.method === "POST" && (verb === "retry" || verb === "drop");
+      if (!one && !act) return notFound(res);
+      const row = one ? await deadDetail(sql, id) : await deadRow(sql, id);
+      if (!row) return json(res, 404, { message: `no dead row ${id}` });
+      if (!(await mayCallOn(grant, row.service))) return forbidden(res, row.service);
+      if (one) return json(res, 200, row);
+      if (row.closed_at) return json(res, 409, { message: `dead row ${id} already closed` });
+      const retry = verb === "retry";
+      try {
+        const { row: closed, sent } = await closeDead(sql, {
+          id,
+          by: await actor(req),
+          release: retry,
+          ...(retry ? { resend: { idem: `retry:rt:${id}` } } : {}),
+        });
+        return json(res, 200, retry ? { closed, invocationId: sent } : { closed });
+      } catch (e) {
+        if (NOT_OPEN.test((e as Error).message))
+          return json(res, 409, { message: `dead row ${id} already closed` });
+        throw e;
+      }
+    }
+    if (
+      kind === "calls" &&
+      id &&
+      parts.length === 4 &&
+      req.method === "POST" &&
+      (verb === "retry" || verb === "kill")
+    ) {
+      const [run] = await sql<{ service: string; status: string }[]>`
+        SELECT service, status FROM rt.invocations WHERE id = ${id}`;
+      if (!run) return json(res, 404, { message: `no run ${id}` });
+      if (!(await mayCallOn(grant, run.service))) return forbidden(res, run.service);
+      if (run.status !== "paused")
+        return json(res, 409, { message: `run ${id} is ${run.status}, not paused` });
+      if (verb === "retry") await resume(sql, id);
+      else await kill(sql, id);
+      return json(res, 200, {});
+    }
+    return notFound(res);
+  };
+
   const route = async (req: IncomingMessage, res: ServerResponse) => {
     if (o.bearer && req.headers.authorization !== `Bearer ${o.bearer}`)
       return send(res, 401, JSON.stringify({ message: "unauthorized" }));
@@ -325,10 +412,8 @@ export async function serveDoor(
     if (parts[0] === "rt" && parts[1] === "dead" && parts.length === 2) {
       // the grant's callable services: the app that sends the work mirrors its dead state
       if (req.method === "GET") {
-        const g = grant;
         const prefix = url.searchParams.get("service") ?? "";
-        const ns = g ? await spacesFor() : null;
-        const services = g && ns ? [...ns.keys()].filter((s) => mayCall(g, ns, s)) : undefined;
+        const services = await callable(grant);
         const rows = await listDead(sql, { prefix, ...(services ? { services } : {}) });
         return send(res, 200, JSON.stringify({ dead: rows }));
       }
@@ -348,6 +433,11 @@ export async function serveDoor(
       const by = grantName(req) ?? "door";
       return send(res, 200, JSON.stringify(await park(sql, { service, subject, why, by })));
     }
+    if (
+      parts[0] === "rt" &&
+      ((parts[1] === "dead" && parts.length > 2) || parts[1] === "paused" || parts[1] === "calls")
+    )
+      return tenantRoute(req, res, url, parts, grant);
     if (pull && parts[0] === "rt") {
       const g = grant;
       const ns = g ? await spacesFor() : null;

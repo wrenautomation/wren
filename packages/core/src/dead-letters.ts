@@ -17,7 +17,14 @@
 
 import type { Db } from "@wren/db";
 import type * as restate from "@wren/runtime";
-import { closeDead, type DeadRow, deadRow, listDead, park } from "@wren/runtime/pg";
+import {
+  closeDead,
+  type DeadRow,
+  deadRow,
+  listDead,
+  park,
+  serviceNamespaces,
+} from "@wren/runtime/pg";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import type { AdminPatch, AdminQuery } from "./console.js";
 import { type DeadLetterEnd, type DeadLetterRow, deadLetters } from "./dead-letter-schema.js";
@@ -168,10 +175,13 @@ export const pausedUnder =
     return null;
   };
 
-/** One line per letter for the alert: a pointer, the error cut short. */
-export function letterLine(l: Pick<DeadLetterRow, "id" | "target" | "key" | "error">): string {
+/** One line per letter for the alert: a pointer (`ref`, default `#<letter id>`), the error cut short. */
+export function letterLine(
+  l: Pick<DeadLetterRow, "id" | "target" | "key" | "error">,
+  ref = `#${l.id}`,
+): string {
   const what = l.key ? `${l.target} (${l.key})` : l.target;
-  return `#${l.id} ${what}${l.error ? `: ${l.error.replace(/\s+/g, " ").slice(0, 1200)}` : ""}`;
+  return `${ref} ${what}${l.error ? `: ${l.error.replace(/\s+/g, " ").slice(0, 1200)}` : ""}`;
 }
 
 interface DeadLetterDeps {
@@ -295,6 +305,17 @@ export async function deadLetterPass(deps: DeadLetterDeps, now: Date): Promise<D
     .where(and(isNull(deadLetters.endedAt), isNull(deadLetters.toldAt)))
     .orderBy(asc(deadLetters.id));
   // Desk calls lost to the Mac sleeping are posted silent; everything else pings.
+  // A service in another namespace (careers): its owner acts through `durable` with rt ids.
+  const spaces = untold.length
+    ? await serviceNamespaces(deps.main.$client).catch((e: unknown) => {
+        if (noTable(e)) return new Map<string, string>();
+        throw e;
+      })
+    : new Map<string, string>();
+  const outside = (l: DeadLetterRow) => {
+    const n = spaces.get(l.service ?? l.target.split("/")[0] ?? "");
+    return n !== undefined && n !== "wren";
+  };
   const subjects = untold.filter((l) => l.kind === "subject");
   const calls = untold.filter((l) => l.kind !== "subject");
   const asleep = calls.filter(deskUnreachable);
@@ -304,12 +325,13 @@ export async function deadLetterPass(deps: DeadLetterDeps, now: Date): Promise<D
     title: string,
     footer: string,
     level: "info" | "warning",
+    line: (l: DeadLetterRow) => string = (l) => letterLine(l),
   ): Promise<number> => {
     if (!letters.length || !deps.notifier) return 0;
     const sent = await deps.notifier.notify(
       title,
       [
-        ...letters.slice(0, 10).map(letterLine),
+        ...letters.slice(0, 10).map(line),
         letters.length > 10 ? `…and ${letters.length - 10} more` : null,
         footer,
       ]
@@ -330,18 +352,41 @@ export async function deadLetterPass(deps: DeadLetterDeps, now: Date): Promise<D
     return letters.length;
   };
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const callsTitle = (k: number) =>
+    `${n(k, "dead letter", "dead letters")}: Restate gave up on ${k === 1 ? "a call" : "calls"}`;
+  const subjectsTitle = (k: number) =>
+    `${n(k, "dead subject", "dead subjects")}: the same failure kept coming back, held until someone acts`;
+  const [loudOut, loudOwn] = [loud.filter(outside), loud.filter((l) => !outside(l))];
+  const [subjectsOut, subjectsOwn] = [
+    subjects.filter(outside),
+    subjects.filter((l) => !outside(l)),
+  ];
   const told =
     (await tell(
-      loud,
-      `${n(loud.length, "dead letter", "dead letters")}: Restate gave up on ${loud.length === 1 ? "a call" : "calls"}`,
+      loudOwn,
+      callsTitle(loudOwn.length),
       "`wren dlq show <id>`, then `retry`, `kill` or `drop`.",
       "warning",
     )) +
     (await tell(
-      subjects,
-      `${n(subjects.length, "dead subject", "dead subjects")}: the same failure kept coming back, held until someone acts`,
+      loudOut,
+      callsTitle(loudOut.length),
+      "`durable runs show <id>`, then `retry` or `kill`.",
+      "warning",
+      (l) => letterLine(l, l.invocationId),
+    )) +
+    (await tell(
+      subjectsOwn,
+      subjectsTitle(subjectsOwn.length),
       "`wren dlq show <id>`, then `retry` (`--release-only`: no re-send) or `drop`.",
       "warning",
+    )) +
+    (await tell(
+      subjectsOut,
+      subjectsTitle(subjectsOut.length),
+      "`durable dlq show <id>`, then `retry` or `drop`.",
+      "warning",
+      (l) => letterLine(l, `#${deadIdOf(l) ?? "?"}`),
     )) +
     (await tell(
       asleep,

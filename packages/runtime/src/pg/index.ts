@@ -8,11 +8,12 @@ export {
   Registry,
 } from "@william_jin/durable";
 export { default as postgres } from "postgres";
-export { rtAdmin, rtPatch } from "./admin.js";
+export { type PausedRun, pausedRuns, rtAdmin, rtPatch } from "./admin.js";
 export {
   closeDead,
   DEAD_SUBJECT,
   type DeadRow,
+  deadDetail,
   deadRow,
   deadRule,
   fingerprintOf,
