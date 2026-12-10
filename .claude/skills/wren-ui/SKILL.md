@@ -41,7 +41,23 @@ Records pages get the server's own types (`virtual:record-types`, from `apps/wor
 
 ## William's notes on a story
 
-Dev Storybook draws Granule's rail on the right edge. William marks a part and presses Send. The mark is stored as a vireo note (`apps/portal/.storybook/marks.ts`). It never wakes a session. When William says to read marks, run `wren tune marks packages/ui/tune.json --new <this session's name>`. It prints `{ marks, pins }`. Each mark names its story, part and shot. Fix it, check the story again, and answer it in vireo (`wren variants add`, answers). A pin is one element's own value (the "Only …" fold in a part's popover), stored in `packages/ui/pins.json` (dev only). Move each pin into the code: a class, a scoped variable or a prop. Then close it with `wren tune pin-done packages/ui/tune.json <id> --why "<a few plain words, no code>"`. Desktop browser only.
+Dev Storybook draws Granule's rail on the right edge. William marks a part and presses Send. The mark is stored as a vireo note (`apps/portal/.storybook/marks.ts`). It never wakes a session. When William says to read marks, run `wren tune marks packages/ui/tune.json --new <this session's name>`. It prints `{ marks, pins }`. Each mark names its story, part and shot. Fix it, check the story again, and answer it in vireo (`wren variants add`, answers). A pin is one element's own value (the "Only …" fold in a part's popover), stored in `packages/ui/pins.json` (dev only). Write each pin into the code as "Pins into code" says. Desktop browser only.
+
+### Pins into code
+
+A pin is a draft. The page draws it with a plain `!important` rule on a DOM path. That rule never ships. For each open pin:
+
+1. Read its `source`: the rules that set the property on the element, with the file and the value as written (`var(--space-3)`). Edit there. No source means an inherited or default value: set it on the element's own part.
+2. Pick the scope by what the element means, never by its place in the DOM. Ask why this one differs.
+   - A look on one spot: a class on the element, or a scoped variable its part sets.
+   - A reason in data or state (the latest row, an error): a prop or a variant on the component.
+   - Never `nth-child` or a DOM path.
+3. Snap the value to the scale: the token the source uses, or the nearest one. Off the scale: add a token or keep the literal, and say why in the answer.
+4. A value with more numbers (`padding: 0 28px`) holds all of them: keep the ones William did not move.
+5. Find every story that draws the part: `grep -rl "<Part" packages/ui/src apps/portal/src --include=*.stories.tsx`. Shoot them before and after (step 6). Only the pinned element may change.
+6. Close it: `wren tune pin-done packages/ui/tune.json <id> --why "<what changed, plain words>"`. The pin stops drawing, and the code draws the value.
+
+A pin under "Can't apply" matches no element, or several. Find it from its `name` and `where.box`, or ask William.
 
 ## Stories
 
