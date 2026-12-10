@@ -774,7 +774,7 @@ name: ${name}
 description: ${JSON.stringify(`SOP: ${description}`)}
 ---
 
-Follow this SOP start to finish. Its examples and prompts are the bar. Every loaded rule line applies; the procedure names a rule by its id.
+Follow this SOP start to finish. Its examples and prompts are the bar. The procedure names a rule by its id.
 
 !\`${knowledge} render ${name} | grep -v '^<!-- set '\`
 
