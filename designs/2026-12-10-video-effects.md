@@ -20,8 +20,8 @@ the preview plays the new value, a release saves to the edit. The export draws t
 - SSIM against Remotion at the same frame: 4 at .985 to 1.000. impact-cut .924: another seeded
   random, so other speed-line angles. zoom-out-chain .792: the runtime seeks half a frame in, so
   29.97 fps footage lands one footage frame later. Layouts are equal in all 6.
-- The runtime lacks 4 parts the mockups use: a frame-exact video by `startFrom`, `Freeze`, a
-  seeded `random` and `Easing.bezier`. They move into `runtime.tsx` as real exports.
+- The runtime lacked 4 parts the mockups use: `startFrom` on a video, `Freeze`, a seeded
+  `random` and `Easing.bezier`. Build step 1 closes the gap.
 
 ## Pick 1: how an effect enters an edit
 
@@ -46,8 +46,10 @@ The 12-10 decision C puts values in `tune.json` for the build. Prod needs a valu
 
 ## Build, once picked
 
-1. **Runtime.** `OffthreadVideo`-style `startFrom`, `Freeze`, `random`, `Easing.bezier` into
-   `frames/runtime.tsx`, with tests. The shim then shrinks to re-exports.
+1. **Runtime.** Done 12-10, as it serves every option: `Freeze` and `random` are in
+   `frames/runtime.tsx` (955dced23, with tests). Curves use Granule's `easeOf` from
+   `granule/frames` (0.14.1, no dependencies), not a second solver. The kinds use the runtime's
+   `Video trimBefore` for `startFrom`.
 2. **Kinds.** `packages/starling/studio/effects/<kind>.tsx` plus `<kind>.knobs.ts` (Granule
    `frameKnobs`, unchanged tables) and the kit (`Grain`, `Field`, `Digit`, `Rounds`, `Impact`).
    Strict TS (the build's code was never under wren's tsconfig). Input: the edit's picture at the
@@ -82,3 +84,4 @@ The 12-10 decision C puts values in `tune.json` for the build. Prod needs a valu
 ## Decision log
 
 - 2026-12-10: written after the bridge proof (canon 72d7a55d). Recommend A and A. Open for William.
+- 2026-12-10: step 1 done before the picks, since every option needs it (wren 955dced23, granule 0.14.1).
