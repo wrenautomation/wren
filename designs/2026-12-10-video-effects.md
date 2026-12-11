@@ -54,7 +54,10 @@ The 12-10 decision C puts values in `tune.json` for the build. Prod needs a valu
    `frameKnobs`, unchanged tables) and the kit (`Grain`, `Field`, `Digit`, `Rounds`, `Impact`).
    Strict TS (the build's code was never under wren's tsconfig). Input: the edit's picture at the
    effect's moment, not stock clips. The kinds that need several shots (zoom-out-chain, tile-flip,
-   match-cut) take the next N cuts.
+   match-cut) take the next N cuts. Every option of both picks needs this step: a kind takes its
+   knob values as props wherever they live. `granule/frames` imports only React and Granule's own
+   pure modules (all of Granule's peers are optional), so `@william_jin/granule` in studio adds no
+   Vite or Playwright to a render. Copy waits on WA-1674 (`vireo/designs/2026-12-10-granule-text-knobs.md`).
 3. **Store.** Migration: `video_edits.effects jsonb not null default '[]'`. `src/effects.ts`:
    schema, `placeEffect`, `setEffectKnob` (a `runs` row with the why, like `edit.ts`).
 4. **Draw.** `Long` and `Short` draw `effects` in `compositions/index.tsx`, under the captions.
@@ -85,3 +88,4 @@ The 12-10 decision C puts values in `tune.json` for the build. Prod needs a valu
 
 - 2026-12-10: written after the bridge proof (canon 72d7a55d). Recommend A and A. Open for William.
 - 2026-12-10: step 1 done before the picks, since every option needs it (wren 955dced23, granule 0.14.1).
+- 2026-12-10: step 2 named as pick-independent; held for daylight, as it adds a Granule dependency to studio and has no caller until step 4. 13 mockups now (safe-zones, shape-morph).
