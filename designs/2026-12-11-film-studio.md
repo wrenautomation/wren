@@ -1,0 +1,91 @@
+# Film studio: make a video like a film (WA-1682)
+
+Status: design. Three picks are William's (below). Nothing is built until he picks.
+Mockups: the "Studio" tab of https://claude.ai/artifact/Fb3FHaYGATS6TuzG96VyBW (source: canon `topics/video-editing/builds/2026-12-11-film-studio-mockup`).
+
+## William's words (12-11)
+
+- "i want to treat video making as a filmmaking process"
+- The stages (pre-production, production, post, review) "make sense in general".
+- "i dont want to build on the existing studio storyboard its bad."
+- On time: "im fine with a timeline btw. whatever works optimally here allows for quickest editing".
+
+## Target
+
+One board carries a video from idea to render. The unit is the **shot**. A shot is planned before the shoot, filmed, then cut and tuned. Nothing is copied from stage to stage.
+
+1. **Plan.** William gives an idea. The agent drafts beats (talking points, never a script), then shots per beat. Each shot has a framing, a move, a place, a transition (a glossary term), an effect from the kit, a sound and reference reels from Canon. Each shot shows a preview still: the effect drawn over a stand-in.
+2. **Shot list.** The board sorts into a list by setup (place and framing), so each setup is lit and framed once. Each row says what the effect needs ("space behind you", "whole body in frame").
+3. **Shoot.** William films down the list. Each take links to its shot. The agent matches takes by what is said and by order; he confirms.
+4. **Cut.** The agent builds the first cut: best takes, silences out, effects and transitions placed from the board, music and hits. Lanes under the player show shots, effects, captions and sound. Granule tunes every value in the frame (WA-1680).
+5. **Review.** Marks on the cut. The agent answers each with a change and a why. Self-check, render, publish (as today).
+
+Words for transitions: `canon/topics/video-editing/refs/transitions-glossary.md`.
+
+## The chain
+
+| Record | Holds |
+|---|---|
+| Film | idea, formats, target length, music, look |
+| Beat | order, intent (what the viewer gets), talking points, target length |
+| Shot | beat, order, size (ECU, CU, MS, WS), angle, move, place, transition in and out, effect (kind + knobs, WA-1673), sound, Canon refs, needs, preview still |
+| Take | file, shot, take number, in and out, pick, match source (agent or William) |
+| Cut | the shots in order, each with its picked take span; built from the chain, tuned per shot |
+
+The cut is what renders. `video_edits` already holds a cut's words, cuts, captions, overlays and sounds; a film's cut is one `video_edits` row.
+
+## What stays, what goes
+
+- **Goes:** the storyboard page (`storyboard.tsx`, `storyboard.ts`, `change.ts` patch flow) and the Finish timeline, once lanes replace it.
+- **Stays:** the pipeline in `packages/starling/studio`: words and align, cuts, captions, looks, loudness, the frame runtime, render, self-check, the CLI. The Long and Short compositions draw the cut.
+- **New:** films, beats, shots and takes; the board, shot list and cut pages; lanes shared with Granule.
+
+## Pick 1: where the truth lives (hard to change)
+
+| Option | How | Good | Bad |
+|---|---|---|---|
+| **A. Rows in Postgres** (recommend) | New tables `films`, `beats`, `shots`, `takes`; the cut is a `video_edits` row | Render, publish, self-check and the CLI read rows today; phone and prod for free; History and Undo as `runs` | A migration; each UI tweak ships through deploy |
+| B. A film folder | `film.json` + `tune.json` + takes on disk, in git | Fastest to change; git is history; the agent edits files | A second truth beside `video_edits`; no phone; publish needs a sync |
+| C. Rows, plus a folder copy | A, and the folder as an export (`film.html` already exists) | Readable diffs | Two shapes to keep in step; adds nothing A lacks |
+
+A wins on the chain: render and publish already read rows, so a shot reaches the render with no sync.
+
+## Pick 2: where the pages live
+
+The board, shot list and cut are one package with a store port, so the shell can change later.
+
+| Option | Good | Bad |
+|---|---|---|
+| **A. Wren portal, new module** (recommend) | Sign-in, data layer, player runtime and video APIs exist; "the editor we use and sell" (11-10) | The portal's look; William dislikes how Wren turned out |
+| B. Virtuoso | His fresh shell; fits "replace every app" | Virtuoso has no video APIs yet; blocks on it |
+| C. A local app (the mockup player, grown) | Fastest loop | Not sold; no phone; truth is far away (Pick 1 A) |
+
+## Pick 3: preview stills before the shoot
+
+| Option | Good | Bad |
+|---|---|---|
+| **A. Stand-ins** (recommend) | Free: the effect drawn live over a stock clip or a sketch figure, so the still shows the real effect | Not his face or his room |
+| B. AI stills per shot | Looks like the real shot | Money per still; his yes per spend |
+| C. A first, B on request | Cheap by default | A button with a cap |
+
+## The agent's jobs
+
+The agent drives each stage; William tunes. Each draft carries a why and the agent's id.
+
+- Beats and shots from the idea, with effects and refs from Canon (vinspo, the kit, the glossary).
+- Shot list order by setup.
+- Take match: the take's words against the shot's talking points, then order.
+- First cut, transitions placed by glossary term, music and hits.
+- Marks: one change and one why per mark.
+
+## Build order (after the picks)
+
+1. Tables, CLI (`wren film new|beats|shots|takes|cut`), JSON out.
+2. Board page, shot list page.
+3. Take import and match.
+4. Cut page: player + lanes (shared with WA-1680) + Granule; effects (WA-1673), copy (WA-1674).
+5. Retire the storyboard page.
+
+## Decision log
+
+- 2026-12-11: written. Recommend A, A, A. Mockups: https://claude.ai/artifact/Fb3FHaYGATS6TuzG96VyBW, Studio tab. Open for William.
