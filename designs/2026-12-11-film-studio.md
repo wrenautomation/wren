@@ -1,6 +1,6 @@
 # Film studio: make a video like a film (WA-1682)
 
-Status: design. Picks 1 and 3 decided (A, A). Pick 2 open: William wants an app of its own, apart from the portal for now. Nothing is built until it is settled.
+Status: design. Picks decided: 1 A (rows), 2 C (one app, two shells), 3 A (stand-ins). Mockup being redrawn lean.
 Mockups: the "Studio" tab of https://claude.ai/artifact/Fb3FHaYGATS6TuzG96VyBW (source: canon `topics/video-editing/builds/2026-12-11-film-studio-mockup`).
 
 ## William's words (12-11)
@@ -90,3 +90,5 @@ The agent drives each stage; William tunes. Each draft carries a why and the age
 
 - 2026-12-11: written. Recommend A, A, A. Mockups: https://claude.ai/artifact/Fb3FHaYGATS6TuzG96VyBW, Studio tab. Open for William.
 - 2026-12-11: William picked Pick 1 A ("I think database is the best option here yes") and Pick 3 A ("standins are fine for now"). Pick 2: not the portal. "I think I want this to be like maybe an app ... i want it decoupled from the full wren portal for now (FOR NOW) discuss this with me more." He also asked how Granule, an overlay, fits the mockup's dedicated "Tune in time" view. Both are open for discussion.
+- 2026-12-11: Pick 2 is a new option C, one app in two shells (William: "i agree with C"). The app is its own project, apart from the portal: a Mac shell (Tauri) reads takes from disk and renders, and the web build serves phone review and marks. Both read the same rows through Wren's API, so it can merge into Wren later. The other options were A, a web app of its own (Stanley Studio's model: every take uploads first), and B, a Mac app only (DaVinci's model: no phone).
+- 2026-12-11: the split. The studio app owns structure: beats, shots, takes, shot order. Granule owns values and stays an overlay: in a video it is the popover plus one time row (the part's bar, its curve, a loop of its span). No standing parts list and no lane panel in Granule. The Cut page's shot strip is the only full-width strip.
