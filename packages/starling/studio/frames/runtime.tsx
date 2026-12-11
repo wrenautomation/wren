@@ -96,6 +96,27 @@ export const Sequence: FC<{
   return layout === "none" ? inner : <AbsoluteFill>{inner}</AbsoluteFill>;
 };
 
+/** Its children see one fixed frame of their own clock. Silent: a scan lists no sound under it. */
+export const Freeze: FC<{ frame: number; children?: ReactNode }> = ({ frame, children }) => {
+  const c = useClock();
+  if (c.mode === "scan") return null;
+  return (
+    <ClockContext.Provider value={{ ...c, frame: c.start + frame, playing: false }}>
+      {children}
+    </ClockContext.Provider>
+  );
+};
+
+/** Seeded 0..1 (a string hash into mulberry32): the same seed draws the same value every render. */
+export const random = (seed: string | number): number => {
+  let h = 0;
+  for (const ch of String(seed)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  let t = (h + 0x6d2b79f5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
 /** A file in the edit's folder, as the composition names it. Resolved where it is drawn. */
 export const staticFile = (file: string): string => file;
 
