@@ -1,6 +1,6 @@
 # Video effects: the Granule mockups in prod (Granule M5, WA-1669)
 
-Status: design. Two picks are William's (below). Nothing lands until he picks.
+Status: picked (12-11): Pick 1 A, Pick 2 A. Ready to build.
 
 ## Goal
 
@@ -89,3 +89,4 @@ The 12-10 decision C puts values in `tune.json` for the build. Prod needs a valu
 - 2026-12-10: written after the bridge proof (canon 72d7a55d). Recommend A and A. Open for William.
 - 2026-12-10: step 1 done before the picks, since every option needs it (wren 955dced23, granule 0.14.1).
 - 2026-12-10: step 2 named as pick-independent; held for daylight, as it adds a Granule dependency to studio and has no caller until step 4. 13 mockups now (safe-zones, shape-morph).
+- 2026-12-11: William picked A and A ("i agree with your recommended").
