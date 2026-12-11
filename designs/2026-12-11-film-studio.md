@@ -1,6 +1,6 @@
 # Film studio: make a video like a film (WA-1682)
 
-Status: design. Three picks are William's (below). Nothing is built until he picks.
+Status: design. Picks 1 and 3 decided (A, A). Pick 2 open: William wants an app of its own, apart from the portal for now. Nothing is built until it is settled.
 Mockups: the "Studio" tab of https://claude.ai/artifact/Fb3FHaYGATS6TuzG96VyBW (source: canon `topics/video-editing/builds/2026-12-11-film-studio-mockup`).
 
 ## William's words (12-11)
@@ -89,3 +89,4 @@ The agent drives each stage; William tunes. Each draft carries a why and the age
 ## Decision log
 
 - 2026-12-11: written. Recommend A, A, A. Mockups: https://claude.ai/artifact/Fb3FHaYGATS6TuzG96VyBW, Studio tab. Open for William.
+- 2026-12-11: William picked Pick 1 A ("I think database is the best option here yes") and Pick 3 A ("standins are fine for now"). Pick 2: not the portal. "I think I want this to be like maybe an app ... i want it decoupled from the full wren portal for now (FOR NOW) discuss this with me more." He also asked how Granule, an overlay, fits the mockup's dedicated "Tune in time" view. Both are open for discussion.
