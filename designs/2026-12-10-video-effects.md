@@ -90,3 +90,4 @@ The 12-10 decision C puts values in `tune.json` for the build. Prod needs a valu
 - 2026-12-10: step 1 done before the picks, since every option needs it (wren 955dced23, granule 0.14.1).
 - 2026-12-10: step 2 named as pick-independent; held for daylight, as it adds a Granule dependency to studio and has no caller until step 4. 13 mockups now (safe-zones, shape-morph).
 - 2026-12-11: William picked A and A ("i agree with your recommended").
+- 2026-12-12: superseded for films. William picked all-wgpu: the effects port to the native engine (WA-1691, film studio doc 12-12). This doc's Remotion and Finish-page build does not go ahead.
