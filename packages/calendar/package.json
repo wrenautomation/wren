@@ -28,7 +28,7 @@
     "@wren/runtime": "workspace:*",
     "@wren/starling-email": "workspace:*",
     "@wren/starling-sms": "workspace:*",
-    "@william_jin/autobrowse": "0.8.82",
+    "@william_jin/autobrowse": "0.8.121",
     "drizzle-orm": "0.45.2",
     "zod": "4.6.6"
   },
