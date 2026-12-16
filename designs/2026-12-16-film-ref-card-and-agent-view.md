@@ -1,6 +1,6 @@
 # Film studio: the ref card and the agent's film view (WA-1766, WA-1767)
 
-Status: design. Open for William: Part 1 and Part 2 picks.
+Status: building. William picked Part 1 A and Part 2 A (12-16).
 Parent: `designs/2026-12-11-film-studio.md`. Evidence: canon `topics/video-editing/builds/2026-12-16-kit-floor/` (SCORE.md, TOOLS-CHECK.md, `runs/*/notes.md`). Stack: TypeScript (parent log 12-16); the cut format and the change log carry over from the Rust spike.
 
 ## William's words (12-16)
@@ -88,3 +88,5 @@ Switch to B or C if command chains cost more tokens than reads in 3 of the first
 
 - 2026-12-16: written after the kit-floor round. Recommend Part 1 A (with marks as a fix layer) and Part 2 A. Open for William.
 - 2026-12-16: goldfish review: 34 findings, 22 applied, 12 rejected or merged. Applied: the view's numbers now include pins against minified JSON (3.9 to 5.7x, was 5.0 to 8.4x); writes are `set` and `film add` as they exist (no ids, no `add`/`move`/`trim`); the card builds on `read/video`, Vision and `beats.rs`; check strips at the film's frame rate; tempo candidates include 3:2 and 4:3; truth files before scoring; the generator option. Rejected: a full schema and error text (build detail), boilerplate risk lists, a glossary of terms William already knows. Open: Part 1 and Part 2 picks.
+- 2026-12-16: William: "Go", in answer to the three picks. Part 1 A (code measures every frame, the model labels only at events; his marks are a fix layer), Part 2 A (short read-only view, writes through `set` with `*` and `film add`), and rea-video dropped. Build starts at step 1, the truth files.
+- 2026-12-16: step 1 done: truth files in canon `builds/2026-12-16-kit-floor/truth/` (loop 78 cuts, tokyo 7, street-text 13, spiderverse 21). Two Spider-Verse spots (f1, f90) stay unsure; the score skips them.
