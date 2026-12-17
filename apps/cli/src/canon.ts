@@ -121,10 +121,13 @@ function autobrowseGet(
   path: string,
   o: { account?: string; body?: unknown } = {},
 ): unknown {
-  const args = ["-s", "autobrowse", "site", "call", site, "GET", path];
+  const args = ["site", "call", site, "GET", path];
   if (o.account) args.push("--account", o.account);
   if (o.body !== undefined) args.push("--body", JSON.stringify(o.body));
-  const r = spawnSync("pnpm", args, { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(join(dir, "bin/autobrowse"), args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
   if (r.status !== 0)
     throw new Error(`autobrowse ${site} ${path}: ${(r.stderr || r.stdout).trim()}`);
   return JSON.parse(r.stdout) as unknown;

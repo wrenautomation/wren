@@ -49,7 +49,7 @@ export interface Need {
 export const NEEDS = {
   youtubeAnalytics: {
     name: "YouTube Analytics",
-    step: "Turn on the YouTube Analytics and YouTube Reporting APIs in the wrenautomation Cloud project, then run `pnpm -s autobrowse site setup youtube consent --account <the channel's Google login>` and click Allow.",
+    step: "Turn on the YouTube Analytics and YouTube Reporting APIs in the wrenautomation Cloud project, then run `autobrowse site setup youtube consent --account <the channel's Google login>` and click Allow.",
   },
   youtubeReach: {
     name: "YouTube reach report",

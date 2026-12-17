@@ -8,7 +8,7 @@ nothing; texts live in Postgres behind Restate. Sign-in is Wren's shared one
 
 `wren-workers`, minted 2026-09-28 by autobrowse (deterministic flow, no hands):
 
-    cd ../autobrowse && pnpm -s autobrowse cloudflare token wren-workers \
+    autobrowse cloudflare token wren-workers \
       --env WREN_CLOUDFLARE_WORKERS_TOKEN \
       --perm "Account:Workers Scripts:Edit" "Account:Workers KV Storage:Edit" \
              "Account:D1:Edit" "Account:Account Settings:Read" \
@@ -63,7 +63,7 @@ repo root, the value never printed:
     node scripts/secrets.mjs run deploy/prod.env -- sh -c '
       S=$(openssl rand -hex 32); export S
       node scripts/secrets.mjs set CRED_LINK_SECRET=S
-      printf %s "$S" | (cd ../autobrowse && env -i HOME="$HOME" PATH="$PATH" pnpm -s autobrowse env set CRED_LINK_SECRET)
+      printf %s "$S" | (env -i HOME="$HOME" PATH="$PATH" autobrowse env set CRED_LINK_SECRET)
       cd apps/phone && printf %s "$S" | CLOUDFLARE_ACCOUNT_ID=$WREN_CLOUDFLARE_ACCOUNT_ID npx wrangler secret put CRED_LINK_SECRET'
 
 Rotate: run it again. Until set, `POST /links` gets 503.
@@ -78,7 +78,7 @@ Workers scope, so wrangler uses its own login:
 
     node scripts/secrets.mjs run deploy/prod.env -- node scripts/secrets.mjs run ../autobrowse/.env -- sh -c '
       T=${META_WEBHOOK_TOKEN:-$(openssl rand -hex 32)}
-      [ -n "$META_WEBHOOK_TOKEN" ] || printf %s "$T" | (cd ../autobrowse && env -i HOME="$HOME" PATH="$PATH" pnpm -s autobrowse env set META_WEBHOOK_TOKEN)
+      [ -n "$META_WEBHOOK_TOKEN" ] || printf %s "$T" | (env -i HOME="$HOME" PATH="$PATH" autobrowse env set META_WEBHOOK_TOKEN)
       cd apps/phone; put() { env -u CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID=$WREN_CLOUDFLARE_ACCOUNT_ID npx wrangler secret put "$1"; }
       printf %s "$T" | put META_WEBHOOK_TOKEN
       printf %s "$META_CLIENT_SECRET" | put META_APP_SECRET
@@ -127,7 +127,7 @@ lander's signature (`EXPORT_TOKEN`) or the call's signed link. No secret of its 
 ## Gmail push
 
 Made 2026-10-04 in the service account's project (`wrenautomation`) with gcloud as
-william@ (`cd ../autobrowse && pnpm -s autobrowse cli-login gcloud` when it lapses):
+william@ (`autobrowse cli-login gcloud` when it lapses):
 topic `gmail-push`, publisher `gmail-api-push@system.gserviceaccount.com` (the org's
 domain-restricted sharing was lifted on the project for that one binding, then put
 back), and a push subscription to the Worker:

@@ -74,8 +74,7 @@ function browsersOf(
   match: (job: string) => boolean,
 ): { pid: number; profile: string; job: string }[] {
   try {
-    const out = execFileSync("pnpm", ["-s", "autobrowse", "browsers", "--json"], {
-      cwd: AUTOBROWSE,
+    const out = execFileSync(join(AUTOBROWSE, "bin/autobrowse"), ["browsers", "--json"], {
       encoding: "utf8",
       timeout: 20_000,
       stdio: ["ignore", "pipe", "ignore"],

@@ -36,7 +36,7 @@ Build a code page only when the page needs a layout, a calculator or media a tem
    - Lander repo: a push to main deploys. Push only when he says to.
    - Standalone dir: use the autobrowse `do` ability `wrangler-pages-deploy`. It is on autobrowse branch `sites-pages-deploy`, not merged yet. If it isn't on main, ask William before using that branch.
      ```sh
-     cd ../autobrowse && pnpm -s autobrowse do "deploy this site to cloudflare pages" --input dir=<abs dir> --input project=<project> --dry-run
+     autobrowse do "deploy this site to cloudflare pages" --input dir=<abs dir> --input project=<project> --dry-run
      ```
      Run without `--dry-run` only after his yes for this deploy.
 7. **Register.** Run `./bin/wren sites add --url <live https url> --repo-path <repo>/<path> --offer <id> --title "<name>" --kind lander`. It prints the page id. Put it in `data-page` and the form's hidden `page`, then redeploy, with the same yes. Running `add` again updates the same page.

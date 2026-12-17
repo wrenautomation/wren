@@ -58,10 +58,9 @@ export function registerCapture(
   canon: CanonWrites,
 ): void {
   const site = (name: string, path: string, account: string, body: Record<string, unknown>) => {
-    const args = ["-s", "autobrowse", "site", "call", name, "GET", path, "--account", account];
+    const args = ["site", "call", name, "GET", path, "--account", account];
     args.push("--body", JSON.stringify(body));
-    const r = spawnSync("pnpm", args, {
-      cwd: resolve(rootDir, settings.autobrowseDir),
+    const r = spawnSync(resolve(rootDir, settings.autobrowseDir, "bin/autobrowse"), args, {
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
     });
