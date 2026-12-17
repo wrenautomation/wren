@@ -112,3 +112,9 @@ variable "alarm_calls_per_hour" {
   type        = number
   default     = 10000
 }
+
+variable "alarm_box_gb_per_day" {
+  description = "GB the box may send in a UTC day before alarms.tf emails: about 2x normal."
+  type        = number
+  default     = 5
+}

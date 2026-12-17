@@ -617,8 +617,10 @@ Lander leads always @mention him (`DISCORD_PING_USER_ID` Pages secret).
   14:00 loses up to a day of ledger.
 - **Lambda invoker.** The box's instance role invokes the Lambda (the Lambda lane). The Cloud
   invoker role `wren-prod-restate-invoker` and its Terraform are gone (2026-11-09).
-- **AWS account.** IAM user + MFA done. Budgets (console only, not Terraform): `Monthly cost 15 USD`
-  mails at 100% actual and forecast; `My Monthly Cost Budget` ($30) at 85% and 100%. Use the IAM user for the CLI
+- **AWS account.** IAM user + MFA done. Cost budgets (console only, not Terraform): `Monthly cost 15 USD`
+  mails at 50%, 85% and 100% actual and at 100% forecast; `My Monthly Cost Budget` ($30) at 85% and 100%.
+  Free-limit budgets (`budgets.tf`: data out, Lambda compute, Lambda requests) mail at 50%, 85% and 100% forecast.
+  `alarms.tf` mails sooner: box over 5 GB out in a day, worker over 10k calls in an hour. Use the IAM user for the CLI
   (`aws login` as that user, or an access key + `aws configure`), keep root
   for billing only.
 - **Terraform state is local** (`deploy/terraform/terraform.tfstate`,
