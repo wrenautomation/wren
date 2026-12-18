@@ -65,7 +65,7 @@ desk pulls its calls from the door, so it needs no inbound tunnel.
 | EBS gp3 20 GB | DB data, survives instance rebuild | $2 |
 | Elastic IP | fixed DB address | $0 while attached |
 | Security group | 5432 (TLS Postgres), 6432 (TLS PgBouncer), 80/443 (Caddy: the door) only | $0 |
-| S3 bucket | nightly `pg_dump -Fc`, 30-day lifecycle | pennies |
+| S3 bucket | nightly `pg_dump -Fc`, kept 7 days (`backup_retention_days`); a monthly copy in `keep/` (Deep Archive, never expired); a weekly copy to B2 `wren-pg-offsite-jin` (locked 56 days, from the Mac: `~/.config/b2mount/pg-offsite.sh`) | pennies |
 | Lambda `wren-prod-worker` + log group | the worker | ≈ $0 at this volume |
 | SSM params `/wren/prod/{pg_password,env}` | secrets | $0 |
 | Lambda `wren-prod-turbo-cache` + function URL + bucket `wren-prod-turbo-cache` (30-day expiry) | turbo's shared remote cache for CI and the Mac (`deploy/terraform/turbo-cache.tf`; code `deploy/turbo-cache/deploy.sh`; Mac `node scripts/turbo-login.mjs`). Token `TURBO_TOKEN`, URL `TURBO_API`, both in env-2 and GitHub secrets. Down: turbo uses its local cache | ≈ $0.30 |

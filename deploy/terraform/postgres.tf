@@ -165,6 +165,18 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
       days = 14
     }
   }
+  # Retired repos' data: straight to Deep Archive, never expired (added by CLI 12-18).
+  rule {
+    id     = "legacy-deep-archive"
+    status = "Enabled"
+    filter {
+      prefix = "legacy/"
+    }
+    transition {
+      days          = 0
+      storage_class = "DEEP_ARCHIVE"
+    }
+  }
 }
 
 data "aws_iam_policy_document" "ec2_assume" {
