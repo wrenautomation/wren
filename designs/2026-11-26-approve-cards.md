@@ -18,7 +18,7 @@ The two calls fit: one page gets cards, and it gets one view, not a switch.
 
 ## Source order
 
-The page's structure comes from the style set's v116 Today, cards mode (https://0af8df62.wren-style-set.pages.dev/v116/; canon `topics/ui-design/builds/2026-11-25-wren-style/layouts-d.mjs`, `draftCard`). His 11-26 quote picks it for this page. The design-language artifact still judges the parts inside the card (buttons, tags, type).
+The page's structure comes from the style set's v116 Today, cards mode (https://0af8df62.wren-style-set.pages.dev/v116/; canon `artifacts/wren-style/layouts-d.mjs`, `draftCard`). His 11-26 quote picks it for this page. The design-language artifact still judges the parts inside the card (buttons, tags, type).
 
 ## Precedent
 

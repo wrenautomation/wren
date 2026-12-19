@@ -24,7 +24,7 @@ Earlier (via the sidecar session): "we're not gonna make a whole new ui system, 
 
 ## Source order for this look
 
-The style set's v116 (`raycast-light-jira`) and v119 (`raycast-jira`) give colour and material for the `raycast` looks: https://0af8df62.wren-style-set.pages.dev/v116/, canon `topics/ui-design/builds/2026-11-25-wren-style/` (`variants.mjs`). The design-language artifact stays the judge for structure, and for every other look. `designs/2026-10-21-artifact-match.md` carries this line.
+The style set's v116 (`raycast-light-jira`) and v119 (`raycast-jira`) give colour and material for the `raycast` looks: https://0af8df62.wren-style-set.pages.dev/v116/, canon `artifacts/wren-style/` (`variants.mjs`). The design-language artifact stays the judge for structure, and for every other look. `designs/2026-10-21-artifact-match.md` carries this line.
 
 ## D1. Where the look lives (built)
 
