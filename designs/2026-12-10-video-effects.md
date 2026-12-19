@@ -4,7 +4,7 @@ Status: picked (12-11): Pick 1 A, Pick 2 A. Ready to build.
 
 ## Goal
 
-The 13 mockups in canon `topics/video-editing/builds/2026-12-10-granule-video` become effects the
+The 13 mockups in films `builds/2026-12-10-granule-video` become effects the
 agent places on a real edit, and William tunes on the Finish page. Same knob table, same look,
 on Wren's own frame runtime.
 

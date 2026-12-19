@@ -1,7 +1,7 @@
 # Film studio: the ref card and the agent's film view (WA-1766, WA-1767)
 
 Status: building. William picked Part 1 A and Part 2 A (12-16).
-Parent: `designs/2026-12-11-film-studio.md`. Evidence: canon `topics/video-editing/builds/2026-12-16-kit-floor/` (SCORE.md, TOOLS-CHECK.md, `runs/*/notes.md`). Stack: TypeScript (parent log 12-16); the cut format and the change log carry over from the Rust spike.
+Parent: `designs/2026-12-11-film-studio.md`. Evidence: films `builds/2026-12-16-kit-floor/` (SCORE.md, TOOLS-CHECK.md, `runs/*/notes.md`). Stack: TypeScript (parent log 12-16); the cut format and the change log carry over from the Rust spike.
 
 ## William's words (12-16)
 
